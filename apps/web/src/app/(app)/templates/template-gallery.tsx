@@ -393,7 +393,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
       <nav
         className={
           inApp
-            ? 'sticky top-14 z-20 -mx-4 mt-4 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-16 lg:-mx-10 lg:px-10'
+            ? 'sticky top-14 z-20 -mx-4 mt-4 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10'
             : 'sticky top-16 z-20 -mx-6 mt-4 border-b border-ink/10 bg-ivory/90 px-6 backdrop-blur-xl lg:-mx-12 lg:px-12'
         }
         aria-label={L('Occasion')}
@@ -453,7 +453,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
       <div className="mt-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
         {/* Desktop filters */}
         <aside className="hidden lg:block" aria-label={L('Filters')}>
-          <div className="sticky top-[8.5rem] max-h-[calc(100dvh-10rem)] overflow-y-auto pb-6 [scrollbar-width:none]">
+          <div className={clsx('sticky overflow-y-auto pb-6 [scrollbar-width:none]', inApp ? 'top-[4.5rem] max-h-[calc(100dvh-6rem)]' : 'top-[8.5rem] max-h-[calc(100dvh-10rem)]')}>
             <div className="mb-4 flex h-6 items-center justify-between">
               <p className="kicker !text-ink">{L('Filters')}</p>
               {nRefine > 0 && (
