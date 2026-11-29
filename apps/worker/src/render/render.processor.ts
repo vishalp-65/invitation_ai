@@ -19,7 +19,14 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
     if (render.status === 'completed') return; // idempotent on retries
 
     const log = ctx.log.child({ renderId: render.id, format: render.format });
-    await ctx.db.update(renders).set({ status: 'processing', progress: 1, error: null }).where(eq(renders.id, render.id));
+    // Only a row still waiting or being worked on: deleting the invitation settles it as completed,
+    // and that must not be undone here.
+    const [claimed] = await ctx.db
+      .update(renders)
+      .set({ status: 'processing', progress: 1, error: null })
+      .where(and(eq(renders.id, render.id), inArray(renders.status, ['queued', 'processing'])))
+      .returning({ id: renders.id });
+    if (!claimed) return;
     const dir = await mkdtemp(join(tmpdir(), 'cardai-'));
     let lastProgress = 0;
     const setProgress = async (p: number) => {
@@ -36,9 +43,11 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
         .set({ status: 'completed', progress: 100, outputs, completedAt: new Date() })
         .where(and(eq(renders.id, render.id), eq(renders.status, 'processing')))
         .returning({ id: renders.id });
-      // The host deleted the invitation while this was being made: the new files go too.
-      if (!saved && (await isDeleted(ctx, render.eventId))) {
+      // The row was settled meanwhile (the host deleted the invitation, or a stalled attempt was
+      // marked failed): nothing records these files, so they go, and nobody is told it is done.
+      if (!saved) {
         await Promise.allSettled(outputs.map((o) => ctx.storage.delete(o.key)));
+        log.info({ deleted: await isDeleted(ctx, render.eventId) }, 'render settled elsewhere; outputs dropped');
         return;
       }
       await ctx.notifications.add('render.completed', { kind: 'render.completed', renderId: render.id });

@@ -49,12 +49,14 @@ export function useDesignFonts(design: DesignDoc, data: DesignData | null, holdR
 }
 
 function Watermark({ text }: { text: string }) {
+  // Sized for the 1080 px card; previews lay the frame out at half size, so scale with it.
+  const u = useVideoConfig().width / DESIGN_W;
   return (
     <>
-      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: 'rotate(-30deg)', fontSize: 97, fontFamily: 'sans-serif', fontWeight: 700, color: 'rgba(255,255,255,0.08)', textShadow: '0 0 2px rgba(0,0,0,0.08)', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: 'rotate(-30deg)', fontSize: 97 * u, fontFamily: 'sans-serif', fontWeight: 700, color: 'rgba(255,255,255,0.08)', textShadow: `0 0 ${2 * u}px rgba(0,0,0,0.08)`, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
         {text.split(' · ')[0]}
       </AbsoluteFill>
-      <div style={{ position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', padding: '9px 26px', borderRadius: 999, background: 'rgba(0,0,0,0.45)', color: '#fff', fontFamily: 'sans-serif', fontSize: 24, letterSpacing: '0.04em' }}>{text}</div>
+      <div style={{ position: 'absolute', bottom: 24 * u, left: '50%', transform: 'translateX(-50%)', padding: `${9 * u}px ${26 * u}px`, borderRadius: 999, background: 'rgba(0,0,0,0.45)', color: '#fff', fontFamily: 'sans-serif', fontSize: 24 * u, letterSpacing: '0.04em' }}>{text}</div>
     </>
   );
 }

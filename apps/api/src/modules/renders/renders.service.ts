@@ -211,12 +211,14 @@ export class RendersService {
 
   /** Public cover image for link previews (OG image) — first page of the newest completed image render. */
   async coverUrl(eventId: string): Promise<string | null> {
-    // The full-quality image when one was made, else the preview (it still beats no link card).
+    // The full-quality image when one was made since the last edit, else the newest one (often the
+    // preview: it still beats no link card, and an older full file would show an outdated design).
+    const current = sql<boolean>`(${renders.freeCounted} and ${renders.createdAt} >= (select updated_at from events where id = ${eventId}))`;
     const [row] = await this.db
       .select()
       .from(renders)
       .where(and(eq(renders.eventId, eventId), eq(renders.format, 'image'), eq(renders.status, 'completed')))
-      .orderBy(desc(renders.freeCounted), desc(renders.createdAt))
+      .orderBy(desc(current), desc(renders.createdAt))
       .limit(1);
     const first = row?.outputs[0];
     return first ? this.storage.publicUrl(first.key) : null;

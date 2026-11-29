@@ -38,7 +38,7 @@ export class EventDeletionService {
   async remove(user: AuthUser, eventId: string): Promise<{ ok: true }> {
     const event = await this.events.getOwned(user, eventId, 'owner');
     // Codes are read before the guests and custom link go: they are the cached redirects to drop.
-    const [, codes] = await Promise.all([this.refuseIfMoneyPending(eventId), this.links.codesOfEvent(eventId)]);
+    const [, codes] = await Promise.all([this.refuseIfMoneyPending(this.db, eventId), this.links.codesOfEvent(eventId)]);
 
     const files = await this.db.transaction(async (tx) => {
       // Locks the row, so a double tap deletes once.
@@ -60,6 +60,8 @@ export class EventDeletionService {
         .where(and(eq(events.id, eventId), sql`${events.deletedAt} is null`))
         .returning({ id: events.id });
       if (!live) throw new NotFoundException('Event not found');
+      // Again under the row lock: a checkout started since the first look rolls the delete back.
+      await this.refuseIfMoneyPending(tx, eventId);
       return this.erase(tx, eventId, event.userId);
     });
 
@@ -81,8 +83,8 @@ export class EventDeletionService {
     if (failed) this.logger.warn(`Delete ${eventId}: ${failed} file(s) could not be removed`);
   }
 
-  private async refuseIfMoneyPending(eventId: string): Promise<void> {
-    const res = await this.db.execute(sql`
+  private async refuseIfMoneyPending(db: Pick<Database, 'execute'> | Tx, eventId: string): Promise<void> {
+    const res = await db.execute(sql`
       select
         exists(select 1 from print_orders where event_id = ${eventId} and status not in ('delivered', 'cancelled')) as printing,
         exists(select 1 from orders where event_id = ${eventId} and status = 'created'
