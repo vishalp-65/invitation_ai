@@ -195,7 +195,7 @@ export default function DashboardPage() {
       )}
 
       {isLoading && (
-        <ul className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-busy aria-label="Loading your invitations">
+        <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]" aria-busy aria-label="Loading your invitations">
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="overflow-clip border border-ink/10 bg-ink/[0.02]">
               <div className="skeleton aspect-[4/5] rounded-none" />
@@ -228,7 +228,7 @@ export default function DashboardPage() {
       )}
 
       {shown.length > 0 && (
-        <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
           {shown.map((e, i) => (
             <InviteCard key={e.id} e={e} priority={i < 4} />
           ))}
@@ -258,8 +258,9 @@ function UpNext({ e }: { e: EventSummary }) {
   const d = daysUntil(e.firstStartsAt!);
   return (
     <section aria-label="Up next" className="mt-6 grid overflow-clip border border-ink/10 bg-ink/[0.02] md:grid-cols-[220px_1fr]">
-      <div className="relative hidden overflow-clip bg-black md:block">
-        <Thumb e={e} sizes="180px" className="absolute inset-x-5 top-5 border border-white/10" />
+      <div className="relative hidden min-h-64 overflow-clip border-r border-ink/10 bg-ink/[0.04] md:block">
+        {/* The card is portrait: fit it whole inside the panel (the img's width attr otherwise beats inset-x and it spills over). */}
+        <Thumb e={e} sizes="220px" fit="contain" className="absolute inset-0 size-full p-4" />
       </div>
       <div className="flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
@@ -337,7 +338,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 // ---------------------------------------------------------------- Card
 
-function Thumb({ e, sizes, className, priority }: { e: EventSummary; sizes: string; className?: string; priority?: boolean }) {
+function Thumb({ e, sizes, className, priority, fit = 'cover' }: { e: EventSummary; sizes: string; className?: string; priority?: boolean; fit?: 'cover' | 'contain' }) {
   const [broken, setBroken] = useState(false);
   const builtIn = !e.templateId.startsWith('adm-');
   return builtIn && !broken ? (
@@ -349,7 +350,7 @@ function Thumb({ e, sizes, className, priority }: { e: EventSummary; sizes: stri
       sizes={sizes}
       priority={priority}
       onError={() => setBroken(true)}
-      className={clsx('object-cover object-top', className)}
+      className={clsx(fit === 'contain' ? 'object-contain' : 'object-cover object-top', className)}
     />
   ) : (
     <div className={clsx('grid aspect-[9/16] place-items-center bg-mist text-4xl', className)} aria-hidden>
@@ -379,7 +380,7 @@ function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
   return (
     <li className="group relative flex flex-col overflow-clip border border-ink/10 bg-ink/[0.02] transition-colors duration-300 hover:border-ink/40">
       <div className="relative aspect-[4/5] overflow-clip border-b border-ink/10 bg-ink/[0.04]">
-        <Thumb e={e} sizes="(max-width: 768px) 50vw, 280px" priority={priority} className="size-full transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]" />
+        <Thumb e={e} sizes="(max-width: 640px) 50vw, 260px" priority={priority} className="size-full transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]" />
         <span
           className={clsx(
             'absolute left-2.5 top-2.5 inline-flex h-6 items-center gap-1.5 px-2 font-mono text-[0.625rem] uppercase tracking-wider backdrop-blur',

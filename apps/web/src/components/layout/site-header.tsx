@@ -95,7 +95,7 @@ const initials = (name: string | null, email: string | null) =>
     .join('');
 
 /** Closes a popover on outside press and Esc (Esc hands focus back to the popover's trigger button). */
-function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
+export function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && close();
@@ -581,7 +581,7 @@ export function AccountMenu({
 }
 
 /** Arrow keys / Home / End move between a menu's items (WAI-ARIA menu pattern). */
-function menuKeys(e: React.KeyboardEvent<HTMLElement>) {
+export function menuKeys(e: React.KeyboardEvent<HTMLElement>) {
   const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
   if (!items.length) return;
   const i = items.indexOf(document.activeElement as HTMLElement);
