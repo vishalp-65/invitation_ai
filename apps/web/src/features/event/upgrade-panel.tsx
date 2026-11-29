@@ -1,11 +1,11 @@
 'use client';
 
-import { formatINR, type CouponQuoteDto, type EventDto, type ProductCode } from '@cardai/shared';
+import { customPlans, formatINR, type CouponQuoteDto, type EventDto, type ProductCode } from '@cardai/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Check, ShieldCheck, Tag, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api';
@@ -19,7 +19,7 @@ import { Panel, StatusPill } from './panel-ui';
 const ORDER: ProductCode[] = ['combo', 'website', 'website_royale', 'royale_upgrade', 'card', 'video', 'ai_clip', 'ai_backgrounds', 'site_year', 'print'];
 
 /** Hide offers that don't apply to this invitation (e.g. the Royale upgrade before Premium). */
-function visible(code: ProductCode, features: string[]) {
+function visible(code: string, features: string[]) {
   const premium = features.includes('website_premium');
   const royale = features.includes('website_royale');
   if (code === 'royale_upgrade') return premium && !royale;
@@ -31,12 +31,20 @@ function visible(code: ProductCode, features: string[]) {
 export function UpgradePanel({ event }: { event: EventDto }) {
   const qc = useQueryClient();
   const t = useTranslations('upgrade');
-  const [busy, setBusy] = useState<ProductCode | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const { data: offers } = useOffers();
   const products = offers!.products;
-  const codes = ORDER.filter((code) => visible(code, event.features));
+  // Admin-made plans first (they are usually the campaign bundle), then add-ons after the built-in ones.
+  const codes = [
+    ...customPlans(products, 'plan').map((p) => p.code),
+    ...ORDER.filter((code) => visible(code, event.features)),
+    ...customPlans(products, 'addon').map((p) => p.code),
+  ];
+  useEffect(() => {
+    track('upgrade_view', { props: { eventId: event.id } });
+  }, [event.id]);
   const [couponInput, setCouponInput] = useState('');
-  const [coupon, setCoupon] = useState<{ code: string; quotes: Partial<Record<ProductCode, CouponQuoteDto>> } | null>(null);
+  const [coupon, setCoupon] = useState<{ code: string; quotes: Partial<Record<string, CouponQuoteDto>> } | null>(null);
   const [checking, setChecking] = useState(false);
 
   /** Checks the code against every product shown; it may only apply to some of them. */
@@ -58,7 +66,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
     toast.success(t('couponApplied', { code }));
   }
 
-  async function purchase(code: ProductCode) {
+  async function purchase(code: string) {
     setBusy(code);
     try {
       const paid = await buy(event.id, code, coupon?.quotes[code] ? coupon.code : undefined);
@@ -125,8 +133,8 @@ export function UpgradePanel({ event }: { event: EventDto }) {
       </Panel>
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {codes.filter((code) => !products[code].disabled).map((code) => {
-          const p = products[code];
+        {codes.filter((code) => products[code] && !products[code].disabled).map((code) => {
+          const p = products[code]!;
           const q = coupon?.quotes[code];
           const pay = q ? q.totalPaise : p.pricePaise;
           const was = q ? p.pricePaise : p.mrpPaise;

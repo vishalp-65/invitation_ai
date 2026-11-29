@@ -656,6 +656,23 @@
 [data-theme='dark'] .tip-layer kbd {
   background: rgb(30 21 36 / 0.1);
 }
+/* Touch: long-press shows the tooltip, so it must not also select text or open the iOS callout. */
+@media (hover: none) and (pointer: coarse) {
+  .tip-layer {
+    max-width: min(280px, calc(100vw - 12px));
+    padding: 0.4rem 0.7rem;
+    font-size: 0.82rem;
+  }
+  button,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [data-tip] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 
 /* Phones: lighter blur keeps scrolling at 60fps on budget Android. */
 @media (max-width: 640px) {
@@ -846,8 +863,9 @@
 }
 
 /* ================= App shell (signed-in pages) =================
- * Sidebar width is one variable; <html data-sidebar="collapsed"> (set before paint) narrows it.
- * Only width/margin animate, and only on the user's toggle — not on first paint. */
+ * Below lg the sidebar is an off-canvas drawer ([data-open] slides it in); from lg up it is a
+ * fixed rail whose width is one variable. <html data-sidebar="collapsed"> (set before paint)
+ * narrows it. Only width/margin animate on desktop, and only on the user's toggle. */
 .app-frame {
   --sb: 248px;
 }
@@ -855,34 +873,62 @@
   --sb: 72px;
 }
 .app-sidebar {
-  width: var(--sb);
-  transition: width 0.25s var(--ease-out-quint);
+  width: min(300px, 86vw);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.3s var(--ease-out-quint),
+    visibility 0s linear 0.3s;
+}
+[dir='rtl'] .app-sidebar {
+  transform: translateX(100%);
+}
+.app-sidebar[data-open] {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.3s var(--ease-out-quint);
+}
+.app-sidebar .sb-mark {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-sidebar[data-open] {
+    transition: none;
+  }
 }
 @media (min-width: 1024px) {
+  .app-sidebar,
+  [dir='rtl'] .app-sidebar {
+    width: var(--sb);
+    transform: none;
+    visibility: visible;
+    transition: width 0.25s var(--ease-out-quint);
+  }
   /* Logical side: the sidebar sits on the right in Urdu (dir="rtl"). */
   .app-main {
     margin-inline-start: var(--sb);
     transition: margin-inline-start 0.25s var(--ease-out-quint);
   }
-}
-/* Collapsed layout is pure CSS off <html data-sidebar>, so a reload in collapsed mode paints
- * correctly on the first frame (React state only drives tooltips/labels after hydration). */
-.app-sidebar .sb-mark {
-  display: none;
-}
-[data-sidebar='collapsed'] .app-sidebar .sb-label {
-  display: none;
-}
-[data-sidebar='collapsed'] .app-sidebar .sb-mark {
-  display: flex;
-}
-[data-sidebar='collapsed'] .app-sidebar .sb-item {
-  justify-content: center;
-  padding-inline: 0;
-}
-[data-sidebar='collapsed'] .app-sidebar .sb-head {
-  justify-content: center;
-  padding-inline: 0;
+  /* Collapsed layout is pure CSS off <html data-sidebar>, so a reload in collapsed mode paints
+   * correctly on the first frame (React state only drives tooltips/labels after hydration). */
+  [data-sidebar='collapsed'] .app-sidebar .sb-label {
+    display: none;
+  }
+  [data-sidebar='collapsed'] .app-sidebar .sb-mark {
+    display: flex;
+  }
+  [data-sidebar='collapsed'] .app-sidebar .sb-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  [data-sidebar='collapsed'] .app-sidebar .sb-head {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  [data-sidebar='collapsed'] .app-sidebar .sb-prefs {
+    flex-direction: column;
+  }
 }
 
 /* Hero scene: pieces settle into place once on load. */

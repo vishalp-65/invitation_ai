@@ -1,6 +1,6 @@
 'use client';
 
-import { EMPTY_DESIGN_VISIBILITY, PRODUCTS, priceProducts, type ActiveOffersDto, type DesignVisibilityDto, type PricedProduct, type ProductCode } from '@cardai/shared';
+import { EMPTY_DESIGN_VISIBILITY, PRODUCTS, priceProducts, type ActiveOffersDto, type DesignVisibilityDto, type PricedProduct, type PricedProducts, type ProductCode } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 
@@ -21,8 +21,14 @@ export function usePrice(code: ProductCode): PricedProduct {
   return data?.products[code] ?? { ...PRODUCTS[code], basePricePaise: PRODUCTS[code].pricePaise };
 }
 
-export function useProducts(): Record<ProductCode, PricedProduct> {
+export function useProducts(): PricedProducts {
   return (useOffers().data ?? FALLBACK).products;
+}
+
+/** Name of any plan code (built-in or admin-made), falling back to the code for deleted plans. */
+export function usePlanName(): (code: string) => string {
+  const products = useProducts();
+  return (code) => products[code]?.name ?? (PRODUCTS as Record<string, { name: string } | undefined>)[code]?.name ?? code;
 }
 
 /** Which demo templates / design packs an admin has hidden or featured. Same cached request as prices. */

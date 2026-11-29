@@ -12,7 +12,7 @@ import {
   users,
   type Database,
 } from '@cardai/db';
-import { PRODUCTS, productName, type CheckoutDto, type Feature, type CreateOrderInput, type ProductCode, type VerifyPaymentInput } from '@cardai/shared';
+import { builtinPlanDef, productName, type CheckoutDto, type Feature, type CreateOrderInput, type PlanDef, type VerifyPaymentInput } from '@cardai/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -51,17 +51,22 @@ export type RevocationStep = { feature: Feature; action: 'delete' } | { feature:
  *   an admin grant (`order_id` null; a purchase on top of a grant keeps it null);
  * - a kept row that pointed at the refunded order is re-pointed at an order that still grants it.
  */
-export function revocationPlan(
-  refunded: { id: string; productCode: ProductCode },
-  otherPaid: Array<{ id: string; productCode: ProductCode }>,
-  rows: EntitlementRow[],
-): RevocationStep[] {
-  const product = PRODUCTS[refunded.productCode];
+type SoldOrder = { id: string; productCode: string; planSnapshot?: PlanSnapshot | null };
+type PlanSnapshot = { name: string; features: string[]; credits?: Record<string, number> };
+
+/** What an order unlocked: its stored snapshot, else the built-in plan (orders before snapshots). */
+export function soldPlan(o: SoldOrder): PlanDef | undefined {
+  return (o.planSnapshot as PlanDef | null | undefined) ?? builtinPlanDef(o.productCode);
+}
+
+export function revocationPlan(refunded: SoldOrder, otherPaid: SoldOrder[], rows: EntitlementRow[]): RevocationStep[] {
+  const product = soldPlan(refunded);
   const steps: RevocationStep[] = [];
+  if (!product) return steps;
   for (const feature of product.features) {
     const row = rows.find((r) => r.feature === feature);
     if (!row) continue;
-    const stillGranted = otherPaid.filter((o) => PRODUCTS[o.productCode]?.features.includes(feature));
+    const stillGranted = otherPaid.filter((o) => soldPlan(o)?.features.includes(feature));
     const credits = Math.max(0, row.credits - (product.credits?.[feature] ?? 0));
     const adminGrant = row.orderId === null;
     if (!stillGranted.length && !adminGrant && credits === 0) {
@@ -158,6 +163,7 @@ export class PaymentsService {
         saleId: product.sale?.id ?? null,
         provider: this.gateway.name,
         templateId: event.templateId,
+        planSnapshot: await this.offers.planDef(product.code),
       })
       .returning();
 
@@ -294,7 +300,7 @@ export class PaymentsService {
     await this.mail.toUser(
       order.userId,
       'payment.refund',
-      (u) => ({ name: u.name, product: productName(order.productCode), eventTitle, amountPaise: amount, full, refundId }),
+      (u) => ({ name: u.name, product: order.planSnapshot?.name ?? productName(order.productCode), eventTitle, amountPaise: amount, full, refundId }),
       { key: `refund-${refundId}` },
     );
     this.logger.log(`Order ${orderId} refunded ${amount} paise (${full ? 'full' : 'partial'})`);
@@ -306,16 +312,16 @@ export class PaymentsService {
    * Entitlement rows are one per (event, feature) and repeat purchases only add credits, so the
    * row's `order_id` is not this order's grant: see `revocationPlan`.
    */
-  private async revokeOrderAccess(order: { id: string; eventId: string; productCode: string }) {
+  private async revokeOrderAccess(order: SoldOrder & { eventId: string }) {
     await this.db.transaction(async (tx) => {
       const [rows, others] = await Promise.all([
         tx.select({ feature: entitlements.feature, credits: entitlements.credits, orderId: entitlements.orderId }).from(entitlements).where(eq(entitlements.eventId, order.eventId)),
         tx
-          .select({ id: orders.id, productCode: orders.productCode })
+          .select({ id: orders.id, productCode: orders.productCode, planSnapshot: orders.planSnapshot })
           .from(orders)
           .where(and(eq(orders.eventId, order.eventId), eq(orders.status, 'paid'), ne(orders.id, order.id))),
       ]);
-      for (const step of revocationPlan({ id: order.id, productCode: order.productCode as ProductCode }, others as Array<{ id: string; productCode: ProductCode }>, rows)) {
+      for (const step of revocationPlan(order, others, rows)) {
         const where = and(eq(entitlements.eventId, order.eventId), eq(entitlements.feature, step.feature));
         if (step.action === 'delete') await tx.delete(entitlements).where(where);
         else await tx.update(entitlements).set({ credits: step.credits, orderId: step.orderId }).where(where);
@@ -383,7 +389,9 @@ export class PaymentsService {
       if (!order) return undefined; // already fulfilled, or refunded
       let earning: Paid['earning'];
 
-      await this.entitlements.grantProduct(tx, order.eventId, order.productCode as ProductCode, order.id);
+      // The plan as sold (snapshot); orders made before snapshots fall back to the plan's definition now.
+      const plan = soldPlan(order) ?? (await this.offers.planDef(order.productCode, tx));
+      await this.entitlements.grantProduct(tx, order.eventId, plan, order.id);
 
       // Marketplace revenue share for the template used at purchase time.
       if (order.templateId?.startsWith('mkt-')) {
@@ -449,7 +457,7 @@ export class PaymentsService {
   }
 
   private async queueReceipt(order: typeof orders.$inferSelect, key: string) {
-    const [eventTitle, product] = [await this.eventTitle(order.eventId), productName(order.productCode)];
+    const [eventTitle, product] = [await this.eventTitle(order.eventId), order.planSnapshot?.name ?? productName(order.productCode)];
     await this.mail.toUser(
       order.userId,
       'payment.receipt',

@@ -1,10 +1,10 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, EVENT_CATEGORIES, EVENT_TYPES, type EventTypeId, LANGUAGES, type LanguageCode } from '@cardai/shared';
+import { BUILTIN_TEMPLATES, EVENT_TYPES, OCCASION_GROUPS, upcomingFestivals, type EventTypeId, LANGUAGES, type LanguageCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowRight, Check, ChevronDown, ImagePlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Select } from '@/components/ui/field';
 import { useDraft } from './draft-store';
 import { CardUpload } from './scan/card-upload';
@@ -26,7 +26,8 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
   const hasPhotos = useScanPhotos((s) => s.photos.length > 0);
   const [scanOpen, setScanOpen] = useState(hasPhotos);
   // A draft for a less common occasion opens with the full list, so its tile is visible.
-  const [all, setAll] = useState(!POPULAR.includes(d.type) && d.step > 0);
+  const coming = useMemo(() => upcomingFestivals(new Date(), 4), []);
+  const [all, setAll] = useState(!POPULAR.includes(d.type) && !coming.includes(d.type) && d.step > 0);
 
   // Plain occasion buttons, not card art: designs are chosen once, later, with the user's own names on them.
   const tile = (id: EventTypeId) => {
@@ -114,13 +115,21 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
 
         {all ? (
           <div className="flex flex-col gap-10">
-            {EVENT_CATEGORIES.map((cat) => {
-              const items = EVENT_TYPES.filter((e) => e.category === cat);
+            {/* Jump to a group: 55 occasions stay easy to scan. */}
+            <nav aria-label={t('allOccasions')} className="-mb-4 flex flex-wrap gap-2">
+              {OCCASION_GROUPS.map((g) => (
+                <a key={g.id} href={`#grp-${g.id}`} className="inline-flex h-9 items-center rounded-full border border-ink/15 px-3.5 text-sm transition-colors hover:border-ink/40">
+                  {t(`grp.${g.id}`)}
+                </a>
+              ))}
+            </nav>
+            {OCCASION_GROUPS.map((g) => {
+              const items = EVENT_TYPES.filter((e) => e.group === g.id);
               if (!items.length) return null;
               return (
-                <section key={cat} aria-labelledby={`cat-${cat}`}>
-                  <h3 id={`cat-${cat}`} className="mb-4 font-mono text-xs uppercase tracking-wider text-ink-soft">
-                    {t(`cat.${cat}`)}
+                <section key={g.id} id={`grp-${g.id}`} aria-labelledby={`grp-h-${g.id}`} className="scroll-mt-24">
+                  <h3 id={`grp-h-${g.id}`} className="mb-4 font-mono text-xs uppercase tracking-wider text-ink-soft">
+                    {t(`grp.${g.id}`)}
                   </h3>
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.map((e) => tile(e.id))}</ul>
                 </section>
@@ -130,12 +139,15 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
         ) : (
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{POPULAR.map(tile)}</ul>
+            {/* The festivals of this month and next: greetings people want to send now. */}
+            <h3 className="mb-4 mt-8 font-mono text-xs uppercase tracking-wider text-ink-soft">{t('comingUp')}</h3>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{coming.map(tile)}</ul>
             <button
               type="button"
               onClick={() => setAll(true)}
               className="press mt-4 flex h-12 w-full rounded-[var(--radius-control)] sm:mt-5 items-center justify-center gap-2 border border-ink/15 text-sm transition-colors hover:border-ink/40"
             >
-              {t('moreOccasions', { n: EVENT_TYPES.length - POPULAR.length })}
+              {t('moreOccasions', { n: EVENT_TYPES.length - POPULAR.length - coming.length })}
               <ChevronDown className="size-4" aria-hidden />
             </button>
           </>

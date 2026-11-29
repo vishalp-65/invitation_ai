@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRODUCT_CODES } from '../constants/products.js';
+import { CUSTOM_PLAN_CODE_RE, PRODUCT_CODES } from '../constants/products.js';
 import { RENDER_FORMATS } from '../constants/render.js';
 import { LAYOUTS, themeSchema } from '../templates/types.js';
 import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
@@ -64,7 +64,8 @@ export interface MediaAssetDto {
 // ---------- Payments ----------
 export const createOrderSchema = z.object({
   eventId: z.uuid(),
-  productCode: z.enum(PRODUCT_CODES),
+  /** Built-in code or an admin-made `x-…` plan. */
+  productCode: z.union([z.enum(PRODUCT_CODES), z.string().regex(CUSTOM_PLAN_CODE_RE)]),
   couponCode: z.string().trim().toUpperCase().min(1).max(24).optional(),
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

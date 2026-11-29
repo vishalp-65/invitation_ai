@@ -54,7 +54,7 @@ export function SiteDesignTile({
   const art = (
     <div className="template-card aspect-[9/16] bg-ink/[0.04]" data-selected={selected || undefined}>
       {/* Frozen until hovered: 40 animated scenes at once would be heavy on phones. */}
-      {hydrated && <DesignPoster design={design} still={!playing} />}
+      {hydrated && <DesignPoster design={design} still={!playing} eventType={eventType} />}
       <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-black/60 text-white backdrop-blur" title={format === 'video' ? L('Video') : L('Website')}>
         <Icon className="size-3" aria-hidden />
         <span className="sr-only">{format === 'video' ? L('Video') : L('Website')}</span>
@@ -211,7 +211,7 @@ export function SiteDesignPreview({
               )}
               <div className="relative aspect-[9/16] overflow-hidden rounded-xl border border-ink/10 bg-ink/[0.04]">
                 {shown === 'video' ? (
-                  <DesignPoster key={design.id} design={design} />
+                  <DesignPoster key={design.id} design={design} eventType={eventType} />
                 ) : (
                   // The real sample site at phone width, so its mobile layout is what guests get.
                   <iframe

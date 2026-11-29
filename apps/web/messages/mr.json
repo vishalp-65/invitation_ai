@@ -811,7 +811,8 @@
     "gGreetingHint": "WhatsApp वर पाठवण्यासाठी शुभेच्छा. ठिकाण किंवा RSVP नाही.",
     "gParty": "पार्टी निमंत्रण",
     "gPartyHint": "लोकांना बोलवा: तारीख, ठिकाण, नकाशा आणि RSVP.",
-    "gFrom": "कोणाकडून (कुटुंब किंवा व्यवसाय)"
+    "gFrom": "कोणाकडून (कुटुंब किंवा व्यवसाय)",
+    "comingUp": "येणारे सण"
   },
   "picker": {
     "chooseDate": "तारीख निवडा",
@@ -1617,7 +1618,29 @@
     "Interactive": "इंटरॅक्टिव्ह",
     "A one-of-a-kind invitation website, made to be shared on WhatsApp": "एक वेगळी निमंत्रण वेबसाइट, WhatsApp वर शेअर करण्यासाठी बनवलेली",
     "RSVP, map and countdown built in": "RSVP, नकाशा आणि काउंटडाउन सोबत",
-    "Website-only design: your card and video keep their own designs": "फक्त वेबसाइटचे डिझाइन: तुमचे कार्ड आणि व्हिडिओ आपापल्या डिझाइनमध्ये राहतील"
+    "Website-only design: your card and video keep their own designs": "फक्त वेबसाइटचे डिझाइन: तुमचे कार्ड आणि व्हिडिओ आपापल्या डिझाइनमध्ये राहतील",
+    "Search diwali, haldi, shaadi, ganesha, maroon, floral…": "शोधा: दिवाळी, हळद, लग्न, गणपती, मरून, फुले…",
+    "Quick filters": "झटपट फिल्टर",
+    "Show {n} designs": "{n} डिझाइन पहा",
+    "Loading designs…": "डिझाइन लोड होत आहेत…",
+    "Sort": "क्रम",
+    "Sort designs": "डिझाइनचा क्रम",
+    "Occasion": "प्रसंग",
+    "Festivals": "सण",
+    "Travel": "प्रवास",
+    "All occasions": "सर्व प्रसंग",
+    "Price": "किंमत",
+    "Show all {n}": "सर्व {n} पहा",
+    "Remove": "काढा",
+    "Name A–Z": "नाव A–Z",
+    "Recommended": "सुचवलेले",
+    "Most popular": "सर्वात लोकप्रिय",
+    "Free first": "आधी मोफत",
+    "{n} designs · {m} colourways": "{n} डिझाइन · {m} रंग",
+    "Occasion type": "प्रसंगाचा प्रकार",
+    "Mood": "मूड",
+    "With your photo": "तुमच्या फोटोसह",
+    "No photo needed": "फोटोची गरज नाही"
   },
   "deleteInvite": {
     "action": "निमंत्रण हटवा",

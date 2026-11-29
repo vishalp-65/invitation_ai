@@ -43,6 +43,43 @@ export interface Product {
   highlight?: boolean;
 }
 
+/** What a plan unlocks; stored on every order so a later admin edit never changes a past purchase. */
+export interface PlanDef {
+  name: string;
+  features: Feature[];
+  credits?: Partial<Record<Feature, number>>;
+}
+
+/**
+ * Admin-made plans live in the database with codes like `x-wedding-pack-k3f9`; built-in plans are
+ * the PRODUCT_CODES above. Every place that accepts a plan code accepts both.
+ */
+export const CUSTOM_PLAN_PREFIX = 'x-';
+export const CUSTOM_PLAN_CODE_RE = /^x-[a-z0-9-]{2,40}$/;
+export const isCustomPlanCode = (code: string) => CUSTOM_PLAN_CODE_RE.test(code);
+export const isBuiltinPlanCode = (code: string): code is ProductCode => (PRODUCT_CODES as readonly string[]).includes(code);
+
+/** Where a plan is shown: the main plan cards, or the add-on list. */
+export const PLAN_PLACEMENTS = ['plan', 'addon'] as const;
+export type PlanPlacement = (typeof PLAN_PLACEMENTS)[number];
+
+/** Features that are spent one at a time; a plan granting them should carry a credit count. */
+export const CREDIT_FEATURES = ['ai_clip', 'ai_background', 'site_extra_year'] as const satisfies readonly Feature[];
+
+/** Plain-language names of what each feature unlocks (admin plan builder, receipts). */
+export const FEATURE_LABELS: Record<Feature, string> = {
+  image_hd: 'HD image card + PDF, no watermark',
+  video_hd: 'HD video invite, no watermark',
+  website_premium: 'Site Premium (all themes, unlimited visitors)',
+  website_royale: 'Site Royale (travel, live updates, no branding)',
+  site_extra_year: 'Website online one more year',
+  rsvp: 'RSVP + guest management',
+  personalized_links: 'Personal guest links',
+  print_pdf: 'Print-ready PDF',
+  ai_clip: 'AI cinematic intro clip',
+  ai_background: 'Extra AI backgrounds',
+};
+
 export const PRODUCTS: Record<ProductCode, Product> = {
   card: {
     code: 'card',
@@ -129,6 +166,12 @@ export const PRODUCTS: Record<ProductCode, Product> = {
 /** Display name for a stored product code; falls back to the code for retired products. */
 export function productName(code: string): string {
   return (PRODUCTS as Record<string, Product | undefined>)[code]?.name ?? code;
+}
+
+/** What a built-in plan unlocks (undefined for admin-made codes: read those from the DB or the order). */
+export function builtinPlanDef(code: string): PlanDef | undefined {
+  const p = (PRODUCTS as Record<string, Product | undefined>)[code];
+  return p ? { name: p.name, features: p.features, ...(p.credits ? { credits: p.credits } : {}) } : undefined;
 }
 
 /** Share of the order value paid to the template designer (marketplace). */

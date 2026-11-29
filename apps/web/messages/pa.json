@@ -811,7 +811,8 @@
     "gGreetingHint": "WhatsApp ’ਤੇ ਭੇਜਣ ਲਈ ਵਧਾਈ। ਥਾਂ ਜਾਂ RSVP ਨਹੀਂ।",
     "gParty": "ਪਾਰਟੀ ਸੱਦਾ",
     "gPartyHint": "ਸੱਦਾ ਦਿਓ: ਤਾਰੀਖ਼, ਥਾਂ, ਨਕਸ਼ਾ ਅਤੇ RSVP।",
-    "gFrom": "ਕਿਸ ਵੱਲੋਂ (ਪਰਿਵਾਰ ਜਾਂ ਕਾਰੋਬਾਰ)"
+    "gFrom": "ਕਿਸ ਵੱਲੋਂ (ਪਰਿਵਾਰ ਜਾਂ ਕਾਰੋਬਾਰ)",
+    "comingUp": "ਆਉਣ ਵਾਲੇ ਤਿਉਹਾਰ"
   },
   "picker": {
     "chooseDate": "ਤਾਰੀਖ਼ ਚੁਣੋ",
@@ -1617,7 +1618,29 @@
     "Interactive": "ਇੰਟਰੈਕਟਿਵ",
     "A one-of-a-kind invitation website, made to be shared on WhatsApp": "WhatsApp ਉੱਤੇ ਸਾਂਝੀ ਕਰਨ ਲਈ ਬਣੀ ਇੱਕ ਨਿਵੇਕਲੀ ਸੱਦਾ ਵੈੱਬਸਾਈਟ",
     "RSVP, map and countdown built in": "RSVP, ਨਕਸ਼ਾ ਅਤੇ ਕਾਊਂਟਡਾਊਨ ਨਾਲ",
-    "Website-only design: your card and video keep their own designs": "ਸਿਰਫ਼ ਵੈੱਬਸਾਈਟ ਦਾ ਡਿਜ਼ਾਈਨ: ਤੁਹਾਡਾ ਕਾਰਡ ਅਤੇ ਵੀਡੀਓ ਆਪਣੇ ਡਿਜ਼ਾਈਨ ਵਿੱਚ ਰਹਿਣਗੇ"
+    "Website-only design: your card and video keep their own designs": "ਸਿਰਫ਼ ਵੈੱਬਸਾਈਟ ਦਾ ਡਿਜ਼ਾਈਨ: ਤੁਹਾਡਾ ਕਾਰਡ ਅਤੇ ਵੀਡੀਓ ਆਪਣੇ ਡਿਜ਼ਾਈਨ ਵਿੱਚ ਰਹਿਣਗੇ",
+    "Search diwali, haldi, shaadi, ganesha, maroon, floral…": "ਖੋਜੋ: ਦੀਵਾਲੀ, ਹਲਦੀ, ਵਿਆਹ, ਗਣੇਸ਼, ਮਰੂਨ, ਫੁੱਲ…",
+    "Quick filters": "ਤੁਰੰਤ ਫ਼ਿਲਟਰ",
+    "Show {n} designs": "{n} ਡਿਜ਼ਾਈਨ ਵੇਖੋ",
+    "Loading designs…": "ਡਿਜ਼ਾਈਨ ਲੋਡ ਹੋ ਰਹੇ ਹਨ…",
+    "Sort": "ਕ੍ਰਮ",
+    "Sort designs": "ਡਿਜ਼ਾਈਨਾਂ ਦਾ ਕ੍ਰਮ",
+    "Occasion": "ਮੌਕਾ",
+    "Festivals": "ਤਿਉਹਾਰ",
+    "Travel": "ਯਾਤਰਾ",
+    "All occasions": "ਸਾਰੇ ਮੌਕੇ",
+    "Price": "ਕੀਮਤ",
+    "Show all {n}": "ਸਾਰੇ {n} ਵੇਖੋ",
+    "Remove": "ਹਟਾਓ",
+    "Name A–Z": "ਨਾਮ A–Z",
+    "Recommended": "ਸੁਝਾਏ ਗਏ",
+    "Most popular": "ਸਭ ਤੋਂ ਮਸ਼ਹੂਰ",
+    "Free first": "ਪਹਿਲਾਂ ਮੁਫ਼ਤ",
+    "{n} designs · {m} colourways": "{n} ਡਿਜ਼ਾਈਨ · {m} ਰੰਗ",
+    "Occasion type": "ਮੌਕੇ ਦੀ ਕਿਸਮ",
+    "Mood": "ਮੂਡ",
+    "With your photo": "ਤੁਹਾਡੀ ਫ਼ੋਟੋ ਨਾਲ",
+    "No photo needed": "ਫ਼ੋਟੋ ਦੀ ਲੋੜ ਨਹੀਂ"
   },
   "deleteInvite": {
     "action": "ਸੱਦਾ ਮਿਟਾਓ",

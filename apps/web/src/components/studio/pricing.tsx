@@ -1,6 +1,6 @@
 'use client';
 
-import { formatINR, type Product } from '@cardai/shared';
+import { formatINR, type PricedProduct } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import Link from 'next/link';
@@ -16,7 +16,7 @@ const bullets = (d: string) =>
     .slice(0, 7);
 
 /** "Free to make. Pay for HD." — live prices from the offers API. */
-export function StudioPricing({ hi, plans }: { hi: boolean; plans: Product[] }) {
+export function StudioPricing({ hi, plans }: { hi: boolean; plans: PricedProduct[] }) {
   const [ref, on] = useInView<HTMLElement>();
   return (
     <section id="pricing" ref={ref} className="relative py-24 sm:py-32 lg:py-40">

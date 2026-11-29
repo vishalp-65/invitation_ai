@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND, type CheckoutDto, type ProductCode } from '@cardai/shared';
+import { BRAND, type CheckoutDto } from '@cardai/shared';
 import { api } from './api';
 import { track } from './track';
 
@@ -25,9 +25,13 @@ function loadRazorpay(): Promise<void> {
  * Opens Razorpay Checkout (UPI, cards, wallets) and verifies on the server.
  * In local development without keys the API returns keyId "mock" and we skip the popup.
  */
-export async function buy(eventId: string, productCode: ProductCode, couponCode?: string): Promise<boolean> {
+export async function buy(eventId: string, productCode: string, couponCode?: string): Promise<boolean> {
   track('checkout_start', { props: { product: productCode, coupon: couponCode ?? null } });
-  const order = await api<CheckoutDto>('/payments/orders', { method: 'POST', json: { eventId, productCode, ...(couponCode ? { couponCode } : {}) } });
+  const failed = (stage: string) => (err: unknown) => {
+    track('checkout_error', { props: { product: productCode, reason: `${stage}: ${(err as Error)?.message ?? 'error'}`.slice(0, 120) } });
+    throw err;
+  };
+  const order = await api<CheckoutDto>('/payments/orders', { method: 'POST', json: { eventId, productCode, ...(couponCode ? { couponCode } : {}) } }).catch(failed('start'));
 
   const verify = (paymentId: string, signature: string) =>
     api('/payments/verify', {
@@ -36,11 +40,11 @@ export async function buy(eventId: string, productCode: ProductCode, couponCode?
     });
 
   if (order.keyId === 'mock') {
-    await verify('pay_mock', 'mock');
+    await verify('pay_mock', 'mock').catch(failed('verify'));
     return true;
   }
 
-  await loadRazorpay();
+  await loadRazorpay().catch(failed('load'));
   return new Promise<boolean>((resolve, reject) => {
     const rzp = new window.Razorpay!({
       key: order.keyId,
@@ -53,9 +57,23 @@ export async function buy(eventId: string, productCode: ProductCode, couponCode?
       theme: { color: '#B5121B' },
       config: { display: { preferences: { show_default_blocks: true } } },
       handler: (res: { razorpay_payment_id: string; razorpay_signature: string }) => {
-        verify(res.razorpay_payment_id, res.razorpay_signature).then(() => resolve(true), reject);
+        verify(res.razorpay_payment_id, res.razorpay_signature).then(
+          () => resolve(true),
+          (err) => {
+            try {
+              failed('verify')(err);
+            } catch {
+              reject(err);
+            }
+          },
+        );
       },
-      modal: { ondismiss: () => resolve(false) },
+      modal: {
+        ondismiss: () => {
+          track('checkout_dismissed', { props: { product: productCode, coupon: couponCode ?? null } });
+          resolve(false);
+        },
+      },
     });
     rzp.open();
   });

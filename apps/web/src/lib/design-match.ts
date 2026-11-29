@@ -9,6 +9,7 @@ import {
   type SiteDesign,
   type SiteDesignId,
   type TemplateDefinition,
+  occasionOfPack,
 } from '@cardai/shared';
 
 /**
@@ -41,7 +42,12 @@ export function cardForSiteDesign(id: string, eventType?: string): TemplateDefin
 export function siteDesignsForOccasion(eventType?: string, community?: string | null): SiteDesign[] {
   if (!eventType) return [...LIVE_SITE_DESIGNS];
   const faith = faithOf(eventType, community);
-  return LIVE_SITE_DESIGNS.filter((d) => d.faith === null || d.faith === faith).sort((a, b) => Number(a.faith === null) - Number(b.faith === null));
+  // The occasion's own pack first, then its faith's art, neutral art, and other occasions' packs last.
+  const rank = (d: SiteDesign) => {
+    const own = occasionOfPack(d.id);
+    return own === eventType ? -1 : own ? 2 : d.faith === null ? 1 : 0;
+  };
+  return LIVE_SITE_DESIGNS.filter((d) => d.faith === null || d.faith === faith).sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -49,6 +55,9 @@ export function siteDesignsForOccasion(eventType?: string, community?: string | 
  * ceremony for faith-specific art, a wedding otherwise.
  */
 export function occasionForSiteDesign(d: SiteDesign): string {
+  // Occasion packs (Diwali, Haldi, trips…) start on their own occasion.
+  const own = occasionOfPack(d.id);
+  if (own) return own;
   return d.faith === 'muslim' ? 'nikah' : d.faith === 'sikh' ? 'anand-karaj' : d.faith === 'christian' ? 'christian-wedding' : 'wedding';
 }
 

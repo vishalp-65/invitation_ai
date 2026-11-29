@@ -206,6 +206,8 @@ function Wizard() {
           community: d.community,
           templateId: d.templateId,
           siteDesign: d.siteDesign,
+          // Festival / holiday greeting card: no RSVP or venue asks on the card, site and messages.
+          ...(d.greeting ? { settings: { greeting: true } } : {}),
           title,
           content: { ...d.content, primaryNames: d.names.filter(Boolean).slice(0, 2), primaryDetails: d.parentage.filter(Boolean) },
           functions: d.functions.map((f) => ({

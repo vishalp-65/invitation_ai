@@ -18,6 +18,7 @@ import {
   MEDIA_SLOT_KEYS,
   mediaPresignSchema,
   musicTrackSchema,
+  customPlanInputSchema,
   PRODUCT_CODES,
   productOverrideSchema,
   publishTemplateSchema,
@@ -148,6 +149,12 @@ export class AdminController {
   @AdminScopes('marketing', 'support')
   revenue(@ZQuery(rangeQuery) q: z.infer<typeof rangeQuery>) {
     return this.insights.revenue(q.range);
+  }
+
+  @Get('analytics/plans')
+  @AdminScopes('marketing', 'support')
+  planStats(@ZQuery(rangeQuery) q: z.infer<typeof rangeQuery>) {
+    return this.stats.plans(q.range);
   }
 
   @Get('operations')
@@ -449,6 +456,24 @@ export class AdminController {
   @AdminScopes('marketing')
   setPrice(@CurrentUser() me: AuthUser, @Param('code') code: string, @ZBody(productOverrideSchema) body: z.output<typeof productOverrideSchema>) {
     return this.admin.setPrice(me, z.enum(PRODUCT_CODES).parse(code) as ProductCode, body);
+  }
+
+  @Post('plans')
+  @AdminScopes('marketing')
+  createPlan(@CurrentUser() me: AuthUser, @ZBody(customPlanInputSchema) body: z.output<typeof customPlanInputSchema>) {
+    return this.admin.createPlan(me, body);
+  }
+
+  @Put('plans/:code')
+  @AdminScopes('marketing')
+  updatePlan(@CurrentUser() me: AuthUser, @Param('code') code: string, @ZBody(customPlanInputSchema) body: z.output<typeof customPlanInputSchema>) {
+    return this.admin.updatePlan(me, code, body);
+  }
+
+  @Delete('plans/:code')
+  @AdminScopes('marketing')
+  deletePlan(@CurrentUser() me: AuthUser, @Param('code') code: string) {
+    return this.admin.deletePlan(me, code);
   }
 
   // ---- Orders ----

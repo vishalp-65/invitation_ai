@@ -1381,6 +1381,12 @@ export const SITE_DESIGNS: readonly SiteDesign[] = [
 let occasionPacks: Set<string> | null = null;
 // Built on first use: the design and site modules import each other (no init-order surprises).
 const isOccasionPack = (id: string) => (occasionPacks ??= new Set(Object.values(OCCASION_HEADLINERS))).has(id);
+let packOccasion: Map<string, string> | null = null;
+/** The occasion a pack was made for (Diwali pack → 'diwali'); null for the general packs. */
+export function occasionOfPack(id: string | null | undefined): string | null {
+  packOccasion ??= new Map(Object.entries(OCCASION_HEADLINERS).map(([occ, pack]) => [pack, occ]));
+  return (id && packOccasion.get(id)) || null;
+}
 
 export function getSiteDesign(id: string | null | undefined): SiteDesign | null {
   if (!id) return null;

@@ -36,14 +36,17 @@ export const RESERVED_LINK_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Occasion landing pages are `/<occasion>-invitation`, format landing pages `/<format>-maker`
- * (invitation-card-maker, shadi-card-maker...); keep both families for them.
+ * Occasion landing pages are `/<occasion>-invitation` (festivals: `/<festival>-greeting-card`),
+ * format landing pages `/<format>-maker` (invitation-card-maker, shadi-card-maker...); keep these
+ * families for them. A plain `-card` stays free: hosts already use links like "rahul-card".
  */
-const OCCASION_PAGE = /-(?:invitations?|maker)$/;
+const OCCASION_PAGE = /-(?:invitations?|maker|greeting-cards?)$/;
+/** Festival pages whose slug doesn't fit the families above. */
+const OCCASION_PAGE_WORDS: ReadonlySet<string> = new Set(['christmas-card', 'eid-mubarak-card']);
 
 export function isReservedLink(word: string): boolean {
   const w = word.toLowerCase();
-  return RESERVED_LINK_WORDS.has(w) || OCCASION_PAGE.test(w);
+  return RESERVED_LINK_WORDS.has(w) || OCCASION_PAGE_WORDS.has(w) || OCCASION_PAGE.test(w);
 }
 
 export type AliasProblem = 'short' | 'long' | 'format' | 'reserved';

@@ -811,7 +811,8 @@
     "gGreetingHint": "WhatsAppలో పంపడానికి శుభాకాంక్ష. వేదిక లేదా RSVP లేదు.",
     "gParty": "పార్టీ ఆహ్వానం",
     "gPartyHint": "ఆహ్వానించండి: తేదీ, వేదిక, మ్యాప్, RSVP.",
-    "gFrom": "ఎవరి నుండి (కుటుంబం లేదా వ్యాపారం)"
+    "gFrom": "ఎవరి నుండి (కుటుంబం లేదా వ్యాపారం)",
+    "comingUp": "రాబోయే పండుగలు"
   },
   "picker": {
     "chooseDate": "తేదీ ఎంచుకోండి",
@@ -1617,7 +1618,29 @@
     "Interactive": "ఇంటరాక్టివ్",
     "A one-of-a-kind invitation website, made to be shared on WhatsApp": "WhatsAppలో పంచుకోవడానికి తయారైన ప్రత్యేకమైన ఆహ్వాన వెబ్‌సైట్",
     "RSVP, map and countdown built in": "RSVP, మ్యాప్, కౌంట్‌డౌన్ లోపలే",
-    "Website-only design: your card and video keep their own designs": "వెబ్‌సైట్ కోసం మాత్రమే డిజైన్: మీ కార్డ్, వీడియో వాటి సొంత డిజైన్‌లోనే ఉంటాయి"
+    "Website-only design: your card and video keep their own designs": "వెబ్‌సైట్ కోసం మాత్రమే డిజైన్: మీ కార్డ్, వీడియో వాటి సొంత డిజైన్‌లోనే ఉంటాయి",
+    "Search diwali, haldi, shaadi, ganesha, maroon, floral…": "వెతకండి: దీపావళి, పసుపు, పెళ్లి, గణేశ, మెరూన్, పూలు…",
+    "Quick filters": "త్వరిత ఫిల్టర్లు",
+    "Show {n} designs": "{n} డిజైన్‌లు చూపించు",
+    "Loading designs…": "డిజైన్‌లు లోడ్ అవుతున్నాయి…",
+    "Sort": "క్రమం",
+    "Sort designs": "డిజైన్‌ల క్రమం",
+    "Occasion": "సందర్భం",
+    "Festivals": "పండుగలు",
+    "Travel": "ప్రయాణం",
+    "All occasions": "అన్ని సందర్భాలు",
+    "Price": "ధర",
+    "Show all {n}": "మొత్తం {n} చూపించు",
+    "Remove": "తీసివేయి",
+    "Name A–Z": "పేరు A–Z",
+    "Recommended": "సూచించినవి",
+    "Most popular": "అత్యంత ప్రసిద్ధమైనవి",
+    "Free first": "ముందుగా ఉచితం",
+    "{n} designs · {m} colourways": "{n} డిజైన్‌లు · {m} రంగులు",
+    "Occasion type": "సందర్భ రకం",
+    "Mood": "మూడ్",
+    "With your photo": "మీ ఫోటోతో",
+    "No photo needed": "ఫోటో అవసరం లేదు"
   },
   "deleteInvite": {
     "action": "ఆహ్వానాన్ని తొలగించు",

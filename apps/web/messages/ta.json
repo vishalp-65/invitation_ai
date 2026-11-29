@@ -811,7 +811,8 @@
     "gGreetingHint": "WhatsApp-இல் அனுப்ப வாழ்த்து. இடம் அல்லது RSVP இல்லை.",
     "gParty": "விருந்து அழைப்பு",
     "gPartyHint": "அழைக்கவும்: தேதி, இடம், வரைபடம், RSVP.",
-    "gFrom": "யாரிடமிருந்து (குடும்பம் அல்லது நிறுவனம்)"
+    "gFrom": "யாரிடமிருந்து (குடும்பம் அல்லது நிறுவனம்)",
+    "comingUp": "வரவிருக்கும் பண்டிகைகள்"
   },
   "picker": {
     "chooseDate": "தேதியைத் தேர்ந்தெடுங்கள்",
@@ -1617,7 +1618,29 @@
     "Interactive": "ஊடாடும்",
     "A one-of-a-kind invitation website, made to be shared on WhatsApp": "WhatsApp-இல் பகிர்வதற்காக உருவான தனித்துவமான அழைப்பிதழ் இணையதளம்",
     "RSVP, map and countdown built in": "RSVP, வரைபடம், கவுண்ட்டவுன் உள்ளே",
-    "Website-only design: your card and video keep their own designs": "இணையதளத்துக்கு மட்டுமான வடிவமைப்பு: உங்கள் அட்டையும் வீடியோவும் தங்கள் வடிவமைப்பிலேயே இருக்கும்"
+    "Website-only design: your card and video keep their own designs": "இணையதளத்துக்கு மட்டுமான வடிவமைப்பு: உங்கள் அட்டையும் வீடியோவும் தங்கள் வடிவமைப்பிலேயே இருக்கும்",
+    "Search diwali, haldi, shaadi, ganesha, maroon, floral…": "தேடுங்கள்: தீபாவளி, மஞ்சள், திருமணம், விநாயகர், மெரூன், பூக்கள்…",
+    "Quick filters": "விரைவு வடிகட்டிகள்",
+    "Show {n} designs": "{n} வடிவமைப்புகளைக் காட்டு",
+    "Loading designs…": "வடிவமைப்புகள் ஏற்றப்படுகின்றன…",
+    "Sort": "வரிசை",
+    "Sort designs": "வடிவமைப்புகளை வரிசைப்படுத்து",
+    "Occasion": "நிகழ்வு",
+    "Festivals": "பண்டிகைகள்",
+    "Travel": "பயணம்",
+    "All occasions": "எல்லா நிகழ்வுகளும்",
+    "Price": "விலை",
+    "Show all {n}": "அனைத்து {n} காட்டு",
+    "Remove": "நீக்கு",
+    "Name A–Z": "பெயர் A–Z",
+    "Recommended": "பரிந்துரைக்கப்பட்டவை",
+    "Most popular": "மிகவும் பிரபலமானவை",
+    "Free first": "இலவசம் முதலில்",
+    "{n} designs · {m} colourways": "{n} வடிவமைப்புகள் · {m} நிறங்கள்",
+    "Occasion type": "நிகழ்வு வகை",
+    "Mood": "மனநிலை",
+    "With your photo": "உங்கள் புகைப்படத்துடன்",
+    "No photo needed": "புகைப்படம் தேவையில்லை"
   },
   "deleteInvite": {
     "action": "அழைப்பிதழை நீக்கு",

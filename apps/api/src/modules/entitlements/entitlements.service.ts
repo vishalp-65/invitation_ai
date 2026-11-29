@@ -1,5 +1,5 @@
 import { and, entitlements, eq, events, gt, sql, users, type Database } from '@cardai/db';
-import { FEATURES, PRODUCTS, type Feature, type ProductCode } from '@cardai/shared';
+import { builtinPlanDef, FEATURES, type Feature, type PlanDef, type ProductCode } from '@cardai/shared';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type { DbExecutor } from '../../common/db.js';
 import { DB } from '../../infra/infra.module.js';
@@ -62,9 +62,12 @@ export class EntitlementsService {
     }
   }
 
-  /** Grants product features; credits accumulate on repeat purchases. Idempotent per order via caller. */
-  async grantProduct(tx: DbExecutor, eventId: string, productCode: ProductCode, orderId: string | null): Promise<void> {
-    const product = PRODUCTS[productCode];
+  /**
+   * Grants a plan's features; credits accumulate on repeat purchases. Idempotent per order via caller.
+   * Pass the order's plan snapshot (or an admin-made plan's definition); a built-in code also works.
+   */
+  async grantProduct(tx: DbExecutor, eventId: string, plan: ProductCode | PlanDef, orderId: string | null): Promise<void> {
+    const product = typeof plan === 'string' ? builtinPlanDef(plan)! : plan;
     for (const feature of product.features) {
       const credits = product.credits?.[feature] ?? 0;
       await tx

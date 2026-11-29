@@ -1,4 +1,4 @@
-import { EVENT_TYPE_IDS, type TemplateDefinition } from '@cardai/shared';
+import type { CompactTemplate } from '@cardai/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { GallerySkeleton } from '@/components/ui/skeletons';
@@ -16,26 +16,24 @@ export const metadata: Metadata = {
 };
 
 /**
- * The first page of designs for the requested occasion, fetched on the server so the gallery is in
- * the HTML (crawlers, link previews, slow phones) rather than a "Loading designs…" placeholder.
- * Null when the API is unreachable: the gallery then loads in the browser as before.
+ * Every design, fetched on the server so the gallery is in the HTML (crawlers, link previews,
+ * slow phones) rather than a "Loading designs…" placeholder. The gallery filters occasions in the
+ * browser, so one list serves every ?type=. It is compact: built-ins travel as references and are
+ * filled in from the bundle, which keeps the page payload small. Null when the API is unreachable:
+ * the gallery then loads in the browser as before.
  */
-async function initialTemplates(type: string | undefined): Promise<InitialTemplates | null> {
-  const eventType = type && (EVENT_TYPE_IDS as readonly string[]).includes(type) ? type : undefined;
+async function initialTemplates(): Promise<InitialTemplates | null> {
   try {
-    const { items } = await serverApi<{ items: TemplateDefinition[] }>(`/templates${eventType ? `?eventType=${eventType}` : ''}`, 300);
-    return { eventType, items };
+    const { items } = await serverApi<{ items: CompactTemplate[] }>('/templates?compact=1', 300);
+    return { eventType: undefined, items };
   } catch {
     return null;
   }
 }
 
-type Props = LocaleParams & { searchParams: Promise<{ type?: string | string[] }> };
-
-export default async function TemplatesPage({ params, searchParams }: Props) {
+export default async function TemplatesPage({ params }: LocaleParams) {
   await enterLocale(params, EN_ONLY);
-  const { type } = await searchParams;
-  const initial = await initialTemplates(typeof type === 'string' ? type : undefined);
+  const initial = await initialTemplates();
   return (
     <>
       <SiteHeader />
@@ -52,7 +50,6 @@ export default async function TemplatesPage({ params, searchParams }: Props) {
         <Suspense fallback={<GallerySkeleton />}>
           <TemplateGallery initial={initial} />
         </Suspense>
-
       </main>
       <SiteFooter />
     </>

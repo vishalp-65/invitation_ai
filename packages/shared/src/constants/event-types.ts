@@ -120,3 +120,39 @@ export const COMMUNITIES = [
   'modern',
 ] as const;
 export type Community = (typeof COMMUNITIES)[number];
+
+/**
+ * When each festival usually falls (months 1–12; lunar dates move, so a window). Eid moves
+ * through the year and is always offered. Used for "Coming up" rows and seasonal sorting.
+ */
+export const FESTIVAL_MONTHS: Partial<Record<EventTypeId, number[]>> = {
+  lohri: [1],
+  sankranti: [1],
+  holi: [3],
+  'raksha-bandhan': [8],
+  janmashtami: [8, 9],
+  onam: [8, 9],
+  'ganesh-chaturthi': [8, 9],
+  navratri: [9, 10],
+  'durga-puja': [9, 10],
+  'karva-chauth': [10, 11],
+  diwali: [10, 11],
+  'bhai-dooj': [10, 11],
+  gurpurab: [11],
+  christmas: [12],
+  'new-year': [12, 1],
+};
+
+/** Festivals in this month or the next (Eid always), soonest first. */
+export function upcomingFestivals(now: Date = new Date(), limit = 4): EventTypeId[] {
+  const m = now.getMonth() + 1;
+  const next = (m % 12) + 1;
+  const score = (months: number[]) => (months.includes(m) ? 0 : months.includes(next) ? 1 : 9);
+  return (Object.entries(FESTIVAL_MONTHS) as Array<[EventTypeId, number[]]>)
+    .map(([id, months]) => [id, score(months)] as const)
+    .filter(([, s]) => s < 9)
+    .sort((a, b) => a[1] - b[1])
+    .map(([id]) => id)
+    .concat('eid' as EventTypeId)
+    .slice(0, limit);
+}

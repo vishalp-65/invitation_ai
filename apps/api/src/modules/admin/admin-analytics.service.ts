@@ -155,6 +155,87 @@ export class AdminAnalyticsService {
     });
   }
 
+  /**
+   * How each plan sells: people who opened the upgrade panel, started checkout, closed the payment
+   * window, hit an error, and paid — plus orders, net revenue, discounts and refunds per plan.
+   */
+  plans(range: AnalyticsRange) {
+    return this.cached(`plans:${range}`, async () => {
+      const days = RANGE_DAYS[range];
+      const from = sql`now() - make_interval(days => ${days})`;
+      const who = sql.raw(`coalesce(user_id::text, visitor_id)`);
+      const [steps, panel, sold, reasons] = await Promise.all([
+        this.rows<{ code: string; started: string; dismissed: string; errors: string; couponTried: string }>(sql`
+          select props->>'product' as code,
+            count(distinct ${who}) filter (where name = 'checkout_start') as started,
+            count(distinct ${who}) filter (where name = 'checkout_dismissed') as dismissed,
+            count(distinct ${who}) filter (where name = 'checkout_error') as errors,
+            count(distinct ${who}) filter (where name = 'checkout_start' and props->>'coupon' is not null) as "couponTried"
+          from analytics_events
+          where created_at >= ${from} and name in ('checkout_start', 'checkout_dismissed', 'checkout_error') and props ? 'product'
+          group by 1`),
+        this.rows<{ viewed: string; coupon: string }>(sql`
+          select count(distinct ${who}) filter (where name = 'upgrade_view') as viewed,
+                 count(distinct ${who}) filter (where name = 'coupon_applied') as coupon
+          from analytics_events where created_at >= ${from} and name in ('upgrade_view', 'coupon_applied')`),
+        this.rows<{ code: string; orders: string; buyers: string; revenue: string; discount: string; couponOrders: string; refunds: string; abandoned: string; name: string | null }>(sql`
+          select product_code as code,
+            count(*) filter (where status in ('paid', 'refunded')) as orders,
+            count(distinct user_id) filter (where status in ('paid', 'refunded')) as buyers,
+            coalesce(sum(amount_paise - refunded_paise) filter (where status in ('paid', 'refunded')), 0) as revenue,
+            coalesce(sum(discount_paise) filter (where status in ('paid', 'refunded')), 0) as discount,
+            count(*) filter (where status in ('paid', 'refunded') and coupon_code is not null) as "couponOrders",
+            count(*) filter (where refunded_paise > 0) as refunds,
+            count(*) filter (where status = 'failed' or (status = 'created' and created_at < now() - interval '30 minutes')) as abandoned,
+            max(plan_snapshot->>'name') as name
+          from orders where created_at >= ${from} group by product_code`),
+        this.rows<{ reason: string; count: string }>(sql`
+          select coalesce(props->>'reason', 'Unknown') as reason, count(*) as count
+          from analytics_events where created_at >= ${from} and name = 'checkout_error'
+          group by 1 order by 2 desc limit 8`),
+      ]);
+      const st = new Map(steps.map((r) => [r.code, r]));
+      const codes = new Set([...steps.map((r) => r.code), ...sold.map((r) => r.code)]);
+      const items = [...codes]
+        .filter(Boolean)
+        .map((code) => {
+          const a = st.get(code);
+          const o = sold.find((r) => r.code === code);
+          const started = n(a?.started);
+          const orders = n(o?.orders);
+          return {
+            code,
+            name: o?.name ?? null,
+            started,
+            dismissed: n(a?.dismissed),
+            errors: n(a?.errors),
+            couponTried: n(a?.couponTried),
+            orders,
+            buyers: n(o?.buyers),
+            revenuePaise: n(o?.revenue),
+            discountPaise: n(o?.discount),
+            couponOrders: n(o?.couponOrders),
+            refunds: n(o?.refunds),
+            abandoned: n(o?.abandoned),
+            // Paid people out of those who started checkout (can't exceed 100 %).
+            conversion: started ? Math.min(1, n(o?.buyers) / started) : null,
+            avgOrderPaise: orders ? Math.round(n(o?.revenue) / orders) : 0,
+          };
+        })
+        .sort((x, y) => y.revenuePaise - x.revenuePaise || y.started - x.started);
+      const p = panel[0];
+      return {
+        range,
+        viewedUpgrade: n(p?.viewed),
+        appliedCoupon: n(p?.coupon),
+        startedCheckout: items.reduce((t, i) => t + i.started, 0),
+        paidOrders: items.reduce((t, i) => t + i.orders, 0),
+        items,
+        errorReasons: reasons.map((r) => ({ reason: r.reason, count: n(r.count) })),
+      };
+    });
+  }
+
   /** Distinct visitors reaching each step in the window (users counted via their linked visitor id). */
   private async funnel(from: SQL) {
     const [r] = await this.rows<Record<string, string>>(sql`

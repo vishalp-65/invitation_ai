@@ -1,12 +1,16 @@
-import { and, announcements, coupons, desc, eq, gte, isNull, lte, or, orders, productOverrides, sales, siteDesignOverrides, siteMedia, sql, templateOverrides, type Database } from '@cardai/db';
+import { and, announcements, asc, coupons, customPlans, desc, eq, gte, isNull, lte, or, orders, productOverrides, sales, siteDesignOverrides, siteMedia, sql, templateOverrides, type Database } from '@cardai/db';
 import {
+  builtinPlanDef,
   couponDiscount,
   priceProducts,
+  type CustomPlan,
+  type Feature,
+  type PlanDef,
+  type PlanPlacement,
   type ActiveOffersDto,
   type AnnouncementDto,
   type CouponQuoteDto,
   type PricedProduct,
-  type ProductCode,
   type SaleDto,
 } from '@cardai/shared';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
@@ -19,13 +23,30 @@ const CACHE_MS = 30_000;
 export const COUPON_HOLD_SEC = 30 * 60;
 
 type SaleRow = typeof sales.$inferSelect;
+type CustomPlanRow = typeof customPlans.$inferSelect;
+
+export function customPlanOf(r: CustomPlanRow): CustomPlan {
+  return {
+    code: r.code,
+    name: r.name,
+    description: r.description,
+    pricePaise: r.pricePaise,
+    mrpPaise: r.mrpPaise,
+    features: r.features as Feature[],
+    credits: r.credits as CustomPlan['credits'],
+    placement: r.placement as PlanPlacement,
+    highlight: r.highlight,
+    active: r.active,
+    sortOrder: r.sortOrder,
+  };
+}
 
 function saleDto(s: SaleRow): SaleDto {
   return {
     id: s.id,
     name: s.name,
     percentOff: s.percentOff,
-    productCodes: s.productCodes as ProductCode[],
+    productCodes: s.productCodes,
     startsAt: s.startsAt.toISOString(),
     endsAt: s.endsAt.toISOString(),
   };
@@ -49,8 +70,9 @@ export class OffersService {
   async active(): Promise<ActiveOffersDto> {
     if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
     const now = new Date();
-    const [overrides, running, banners, hiddenTemplates, designOv, media, flags] = await Promise.all([
+    const [overrides, custom, running, banners, hiddenTemplates, designOv, media, flags] = await Promise.all([
       this.db.select().from(productOverrides),
+      this.db.select().from(customPlans).where(isNull(customPlans.deletedAt)).orderBy(asc(customPlans.sortOrder), asc(customPlans.createdAt)),
       this.db
         .select()
         .from(sales)
@@ -76,7 +98,7 @@ export class OffersService {
     ]);
     const sale = running[0] ? saleDto(running[0]) : null;
     const value: ActiveOffersDto = {
-      products: priceProducts(Object.fromEntries(overrides.map((o) => [o.code, o])), sale),
+      products: priceProducts(Object.fromEntries(overrides.map((o) => [o.code, o])), sale, custom.map(customPlanOf)),
       sale,
       announcements: banners.map(
         (b): AnnouncementDto => ({
@@ -101,19 +123,35 @@ export class OffersService {
     return value;
   }
 
-  async product(code: ProductCode): Promise<PricedProduct> {
-    return (await this.active()).products[code];
+  /** Live price of a plan; unknown or deleted codes are a friendly 400. */
+  async product(code: string): Promise<PricedProduct> {
+    const p = (await this.active()).products[code];
+    if (!p) throw new BadRequestException('This plan is not available any more.');
+    return p;
+  }
+
+  /**
+   * What a plan unlocks, for grants: built-in from code, admin-made from the DB (deleted ones too,
+   * so an order paid just before a delete is still fulfilled).
+   */
+  async planDef(code: string, tx: DbExecutor = this.db): Promise<PlanDef> {
+    const builtin = builtinPlanDef(code);
+    if (builtin) return builtin;
+    const [row] = await tx.select().from(customPlans).where(eq(customPlans.code, code));
+    if (!row) throw new BadRequestException('Unknown plan.');
+    const c = customPlanOf(row);
+    return { name: c.name, features: c.features, ...(Object.keys(c.credits).length ? { credits: c.credits } : {}) };
   }
 
   /** Validates a coupon for this user and product; throws a friendly 400 when it can't be used. */
-  async quote(userId: string, rawCode: string, productCode: ProductCode): Promise<CouponQuoteDto & { couponId: string }> {
+  async quote(userId: string, rawCode: string, productCode: string): Promise<CouponQuoteDto & { couponId: string }> {
     const code = rawCode.trim().toUpperCase();
     const [c] = await this.db.select().from(coupons).where(eq(coupons.code, code));
     const now = new Date();
     if (!c || !c.active) throw new BadRequestException('This coupon code is not valid.');
     if (c.startsAt && c.startsAt > now) throw new BadRequestException('This coupon is not active yet.');
     if (c.endsAt && c.endsAt < now) throw new BadRequestException('This coupon has expired.');
-    const codes = c.productCodes as ProductCode[];
+    const codes = c.productCodes;
     if (codes.length && !codes.includes(productCode)) throw new BadRequestException('This coupon does not apply to this product.');
     // `usedCount` only moves when a payment lands, so checkouts still open hold a use too: otherwise
     // many checkouts started together could all pay with a one-time coupon.
@@ -126,6 +164,12 @@ export class OffersService {
     if (mine >= c.perUserLimit) throw new BadRequestException('You have already used this coupon.');
 
     const price = (await this.product(productCode)).pricePaise;
+    if (c.minAmountPaise != null && price < c.minAmountPaise) {
+      throw new BadRequestException(`This coupon works on plans of ₹${Math.round(c.minAmountPaise / 100)} or more.`);
+    }
+    if (c.firstOrderOnly && (await this.db.$count(orders, and(eq(orders.userId, userId), eq(orders.status, 'paid'))))) {
+      throw new BadRequestException('This coupon is for your first purchase only.');
+    }
     const discountPaise = couponDiscount({ kind: c.kind, value: c.value }, price);
     if (discountPaise <= 0) throw new BadRequestException('This coupon does not lower the price of this product.');
     return { couponId: c.id, code, pricePaise: price, discountPaise, totalPaise: price - discountPaise, description: c.description };

@@ -33,6 +33,10 @@ describe('custom link rules', () => {
     expect(aliasProblem('login')).toBe('reserved');
     expect(aliasProblem('rahul-weds-priya')).toBeNull();
   });
+  it('keeps occasion and festival page slugs off-limits, but not every -card link', () => {
+    for (const w of ['haldi-invitation', 'diwali-greeting-card', 'makar-sankranti-greeting-card', 'christmas-card', 'eid-mubarak-card', 'shadi-card-maker']) expect(isReservedLink(w), w).toBe(true);
+    expect(isReservedLink('rahul-card')).toBe(false);
+  });
   it('normalises typing', () => {
     expect(normaliseAlias('  Rahul Weds  Priya ')).toBe('rahul-weds-priya');
     expect(normaliseAlias('R&P')).toBe('r-p');

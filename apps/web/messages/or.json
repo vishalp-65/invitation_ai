@@ -811,7 +811,8 @@
     "gGreetingHint": "WhatsApp ରେ ପଠାଇବା ପାଇଁ ଶୁଭେଚ୍ଛା। ସ୍ଥାନ ବା RSVP ନାହିଁ।",
     "gParty": "ପାର୍ଟି ନିମନ୍ତ୍ରଣ",
     "gPartyHint": "ନିମନ୍ତ୍ରଣ କରନ୍ତୁ: ତାରିଖ, ସ୍ଥାନ, ମାନଚିତ୍ର ଓ RSVP।",
-    "gFrom": "କାହା ତରଫରୁ (ପରିବାର ବା ବ୍ୟବସାୟ)"
+    "gFrom": "କାହା ତରଫରୁ (ପରିବାର ବା ବ୍ୟବସାୟ)",
+    "comingUp": "ଆସନ୍ତା ପର୍ବ"
   },
   "picker": {
     "chooseDate": "ତାରିଖ ବାଛନ୍ତୁ",
@@ -1617,7 +1618,29 @@
     "Interactive": "ଇଣ୍ଟରାକ୍ଟିଭ୍",
     "A one-of-a-kind invitation website, made to be shared on WhatsApp": "WhatsApp ରେ ସେୟାର କରିବା ପାଇଁ ତିଆରି ଏକ ଅନନ୍ୟ ନିମନ୍ତ୍ରଣ ୱେବସାଇଟ୍",
     "RSVP, map and countdown built in": "RSVP, ମାନଚିତ୍ର ଓ କାଉଣ୍ଟଡାଉନ୍ ସହ",
-    "Website-only design: your card and video keep their own designs": "କେବଳ ୱେବସାଇଟ୍ ଡିଜାଇନ୍: ଆପଣଙ୍କ କାର୍ଡ ଓ ଭିଡିଓ ନିଜ ଡିଜାଇନରେ ରହିବ"
+    "Website-only design: your card and video keep their own designs": "କେବଳ ୱେବସାଇଟ୍ ଡିଜାଇନ୍: ଆପଣଙ୍କ କାର୍ଡ ଓ ଭିଡିଓ ନିଜ ଡିଜାଇନରେ ରହିବ",
+    "Search diwali, haldi, shaadi, ganesha, maroon, floral…": "ଖୋଜନ୍ତୁ: ଦୀପାବଳି, ହଳଦୀ, ବିବାହ, ଗଣେଶ, ମେରୁନ, ଫୁଲ…",
+    "Quick filters": "ଶୀଘ୍ର ଫିଲ୍ଟର",
+    "Show {n} designs": "{n}ଟି ଡିଜାଇନ୍ ଦେଖନ୍ତୁ",
+    "Loading designs…": "ଡିଜାଇନ୍ ଲୋଡ୍ ହେଉଛି…",
+    "Sort": "କ୍ରମ",
+    "Sort designs": "ଡିଜାଇନ୍ କ୍ରମ",
+    "Occasion": "ଅବସର",
+    "Festivals": "ପର୍ବପର୍ବାଣି",
+    "Travel": "ଯାତ୍ରା",
+    "All occasions": "ସମସ୍ତ ଅବସର",
+    "Price": "ମୂଲ୍ୟ",
+    "Show all {n}": "ସମସ୍ତ {n} ଦେଖନ୍ତୁ",
+    "Remove": "ହଟାନ୍ତୁ",
+    "Name A–Z": "ନାମ A–Z",
+    "Recommended": "ପରାମର୍ଶିତ",
+    "Most popular": "ସବୁଠୁ ଲୋକପ୍ରିୟ",
+    "Free first": "ପ୍ରଥମେ ମାଗଣା",
+    "{n} designs · {m} colourways": "{n}ଟି ଡିଜାଇନ୍ · {m}ଟି ରଙ୍ଗ",
+    "Occasion type": "ଅବସରର ପ୍ରକାର",
+    "Mood": "ମୁଡ୍",
+    "With your photo": "ଆପଣଙ୍କ ଫଟୋ ସହିତ",
+    "No photo needed": "ଫଟୋ ଦରକାର ନାହିଁ"
   },
   "deleteInvite": {
     "action": "ନିମନ୍ତ୍ରଣ ବିଲୋପ କରନ୍ତୁ",

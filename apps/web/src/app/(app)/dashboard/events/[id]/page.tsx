@@ -96,7 +96,7 @@ function EventWorkspace() {
           <EventHeader event={event} />
 
           {/* Underline tabs on a solid strip: sticky under the header, no blur. */}
-          <div className="sticky top-14 z-10 lg:top-16 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <div className="sticky top-14 z-10 lg:top-0 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             <div role="tablist" aria-label="Invitation tools" className="-mb-px flex gap-6 sm:gap-7">
               {tabs.filter((tb) => PRIMARY_TABS.has(tb.id)).map((tb) => (
                 <button

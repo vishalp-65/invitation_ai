@@ -51,7 +51,6 @@ export default async function OccasionOgImage({ params }: { params: Promise<{ oc
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           {shots.map((src, k) => (
-            // eslint-disable-next-line @next/next/no-img-element
             <img key={k} src={src} width={k === 1 ? 232 : 200} height={k === 1 ? 412 : 356} style={{ borderRadius: 10, objectFit: 'cover', marginTop: k === 1 ? 0 : 56 }} alt="" />
           ))}
         </div>
