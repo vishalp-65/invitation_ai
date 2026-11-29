@@ -108,13 +108,15 @@ export function useDismiss(open: boolean, close: () => void, ref: React.RefObjec
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (ref.current?.contains(document.activeElement)) ref.current.querySelector<HTMLElement>('[aria-expanded]')?.focus();
+      // Claim the key so a surrounding drawer/sheet doesn't close on the same press.
+      e.preventDefault();
       close();
     };
     window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', key);
+    window.addEventListener('keydown', key, true);
     return () => {
       window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
     };
   }, [open, close, ref]);
 }

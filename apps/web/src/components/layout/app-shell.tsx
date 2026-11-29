@@ -5,7 +5,7 @@ import { LayoutGrid, Menu, Package, Palette, PanelLeftClose, PanelLeftOpen, Plus
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { useMe } from '@/lib/hooks';
 import { ThemeToggle } from '@/lib/theme';
 import { Logo } from './logo';
@@ -109,7 +109,23 @@ function useDrawer() {
       if (!mq.matches) back?.focus({ preventScroll: true });
     };
   }, [open]);
-  return { open, setOpen, close, trigger, panel };
+  // Swipe the drawer back toward its edge to close it (left in LTR, right in Urdu).
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = useCallback((e: TouchEvent) => {
+    const p = e.touches[0];
+    touch.current = e.touches.length === 1 && p ? { x: p.clientX, y: p.clientY } : null;
+  }, []);
+  const onTouchEnd = useCallback((e: TouchEvent) => {
+    const start = touch.current;
+    const p = e.changedTouches[0];
+    touch.current = null;
+    if (!start || !p) return;
+    const dx = p.clientX - start.x;
+    // Mostly sideways, so scrolling the nav never closes it.
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(p.clientY - start.y) * 1.5) return;
+    if (document.documentElement.dir === 'rtl' ? dx > 0 : dx < 0) setOpen(false);
+  }, []);
+  return { open, setOpen, close, trigger, panel, onTouchStart, onTouchEnd };
 }
 
 /**
@@ -147,6 +163,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         ref={drawer.panel}
         aria-label={t('dashboard')}
         data-open={drawer.open ? '' : undefined}
+        // Modal only while it's the open drawer; on desktop it's a plain landmark.
+        role={drawer.open ? 'dialog' : undefined}
+        aria-modal={drawer.open || undefined}
+        onTouchStart={drawer.onTouchStart}
+        onTouchEnd={drawer.onTouchEnd}
         data-tip-side={rtl ? 'left' : 'right'}
         data-tip-delay="150"
         className="app-sidebar fixed inset-y-0 start-0 z-50 flex flex-col border-e border-ink/10 bg-ivory lg:z-40"
@@ -216,7 +237,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ---------------- Main column ---------------- */}
-      <div className="app-main flex min-h-dvh flex-col">
+      {/* Inert behind the open drawer, so Tab and screen readers stay inside it. */}
+      <div className="app-main flex min-h-dvh flex-col" inert={drawer.open}>
         {/* Slim top bar on phones / tablets only; the drawer holds everything else. */}
         <header className="sticky top-0 z-30 border-b border-ink/10 bg-ivory/85 backdrop-blur-xl lg:hidden">
           <div className="flex h-14 items-center gap-1.5 px-2 sm:px-4">
@@ -250,6 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ---------------- Tab bar (phones / tablets) ---------------- */}
       <nav
         aria-label="Dashboard"
+        inert={drawer.open}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-ivory/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">

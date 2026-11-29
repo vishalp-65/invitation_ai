@@ -141,7 +141,7 @@ function EventWorkspace() {
             {showPreview ? t('hidePreview') : t('showPreview')}
             <ChevronDown className={`size-5 transition-transform ${showPreview ? 'rotate-180' : ''}`} />
           </button>
-          <div className={`${showPreview ? 'mt-4 block' : 'hidden'} sticky top-24 mx-auto max-w-[280px] lg:mt-0 lg:block lg:max-w-none`}>
+          <div className={`${showPreview ? 'mt-4 block' : 'hidden'} sticky top-24 mx-auto lg:top-16 max-w-[280px] lg:mt-0 lg:block lg:max-w-none`}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="kicker max-lg:!hidden">{t('preview')}</span>
               <div className="grid grid-cols-2 border border-ink/15" role="radiogroup" aria-label="Preview type">
