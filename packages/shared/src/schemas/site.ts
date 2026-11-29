@@ -48,6 +48,8 @@ export interface PublicSiteDto {
     videoUrl: string | null;
     /** Public URLs of photos used inside sections (couple, story, custom...), by asset id. */
     assets: Record<string, string>;
+    /** Full photo URL → ~480 px copy, for grids (photos uploaded before thumbnails have none). */
+    thumbs?: Record<string, string>;
   };
   guest: {
     name: string;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
 import { LANGUAGE_CODES } from '../constants/languages.js';
+import { AI_PHOTO_STYLE_IDS } from '../constants/ai-styles.js';
 
 export const WORDING_TONES = ['traditional', 'warm', 'poetic', 'modern', 'fun'] as const;
 export type WordingTone = (typeof WORDING_TONES)[number];
@@ -43,6 +44,8 @@ export const generateImageSchema = z.object({
   prompt: z.string().trim().max(400).optional(),
   /** Required for caricature/portrait/painting: the uploaded photo to stylise. */
   sourceAssetId: z.uuid().optional(),
+  /** `painting` only: which art style (watercolour when left out). */
+  style: z.enum(AI_PHOTO_STYLE_IDS).optional(),
 });
 export type GenerateImageInput = z.infer<typeof generateImageSchema>;
 

@@ -50,12 +50,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
   const matched = meta && siteDesignOfCard(t);
 
   const art = (
-    <div
-      className={clsx(
-        'relative overflow-clip border bg-ink/[0.04] transition-[transform,border-color] duration-500 ease-[var(--ease-out-quint)] group-hover:-translate-y-1.5',
-        isSelected ? 'border-ink ring-1 ring-ink' : 'border-ink/10 group-hover:border-ink/30',
-      )}
-    >
+    <div className="template-card bg-ink/[0.04]" data-selected={isSelected || undefined}>
       {t.source === 'marketplace' ? (
         <InviteThumb props={sampleInviteProps(t, 'en')} />
       ) : t.doc ? (
@@ -64,23 +59,23 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
         <TemplateCover
           id={t.id}
           name={t.name}
-          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
+          sizes="(max-width: 640px) 46vw, 200px"
           priority={priority}
-          className="transition-transform duration-700 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
         />
       )}
       {t.premium && (
-        <span className="absolute right-2 top-2 flex items-center gap-1 bg-black/70 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
+        <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
           <Crown className="size-3 text-amber" /> Premium
         </span>
       )}
       {matched && !isSelected && (
-        <span className="absolute left-2 top-2 flex items-center gap-1 bg-black/60 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur" title={L('Matching video and website')}>
-          <Film className="size-3" aria-hidden /> {L('+ Video & site')}
+        <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-black/60 text-white backdrop-blur" title={L('Matching video and website')}>
+          <Film className="size-3" aria-hidden />
+          <span className="sr-only">{L('+ Video & site')}</span>
         </span>
       )}
       {isSelected && (
-        <span className="absolute left-2 top-2 inline-flex h-7 animate-pop items-center gap-1 bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
+        <span className="absolute left-2 top-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
           <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> Selected
         </span>
       )}
@@ -88,7 +83,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
   );
 
   return (
-    <li className="group/tile">
+    <li className="template-tile group/tile min-w-0">
       <div className="relative">
         {onOpen ? (
           <button
@@ -118,10 +113,10 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
           <Link
             href={href(t)}
             onClick={() => track('template_select', { templateId: t.id })}
-            className="absolute inset-x-2.5 bottom-2.5 hidden h-10 items-center justify-center gap-1.5 rounded-full bg-primary text-sm font-medium text-on-primary opacity-0 transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
+            className="absolute inset-x-2 bottom-2 hidden h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-xs font-medium text-on-primary opacity-0 transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
           >
             {hi ? 'यह डिज़ाइन चुनें' : 'Use this design'}
-            <ArrowRight className="size-4" aria-hidden />
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         )}
         {onUse && (
@@ -151,9 +146,9 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
           </button>
         )}
       </div>
-      <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mt-2.5 flex flex-col gap-1.5">
         <div className="min-w-0">
-          <p className="truncate">{name}</p>
+          <p className="truncate text-sm">{name}</p>
           {meta && (
             <p className="mt-1 truncate font-mono text-[0.6875rem] text-ink-soft">
               {variants.length > 1 ? (hi ? `${variants.length} रंग` : `${variants.length} colourways`) : hi ? '1 रंग' : '1 colourway'}
@@ -163,7 +158,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
           )}
         </div>
         {variants.length > 1 && (
-          <div className="flex shrink-0 gap-1.5 lg:gap-1" role="group" aria-label={`${name} colours`}>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${name} colours`}>
             {variants.map((v, i) => (
               <button
                 key={v.id}
@@ -174,7 +169,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
                   setActive(i);
                   if (onPick && isSelected) onPick(v);
                 }}
-                className="size-7 rounded-full border-2 border-white shadow-[0_0_0_1px_var(--color-line)] transition-transform aria-pressed:scale-110 aria-pressed:shadow-[0_0_0_2px_var(--color-ink)] lg:size-5"
+                className="size-7 rounded-full border-2 border-white shadow-[0_0_0_1px_var(--color-line)] transition-transform hover:scale-125 aria-pressed:scale-110 aria-pressed:shadow-[0_0_0_2px_var(--color-ink)] lg:size-5"
                 style={{ background: `linear-gradient(135deg, ${v.theme.palette.background} 55%, ${v.theme.palette.primary} 55%)` }}
               />
             ))}

@@ -92,8 +92,9 @@ export class AdminManageService {
   }
 
   async updateInvitation(admin: AuthUser, id: string, input: { title?: string; slug?: string; status?: 'draft' | 'published' | 'archived' }) {
-    const [ev] = await this.db.select({ id: events.id, slug: events.slug, title: events.title, suspendedAt: events.suspendedAt }).from(events).where(eq(events.id, id));
+    const [ev] = await this.db.select({ id: events.id, slug: events.slug, title: events.title, suspendedAt: events.suspendedAt, deletedAt: events.deletedAt }).from(events).where(eq(events.id, id));
     if (!ev) throw new NotFoundException('Invitation not found');
+    if (ev.deletedAt) throw new BadRequestException('The host deleted this invitation. Only its order records remain.');
     if (input.status === 'published' && ev.suspendedAt) throw new BadRequestException('Restore it from the take-down first, then publish.');
     if (input.slug && input.slug !== ev.slug) {
       const [taken] = await this.db.select({ id: events.id }).from(events).where(eq(events.slug, input.slug));

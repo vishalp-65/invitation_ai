@@ -2,7 +2,7 @@
 
 import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Brush, CalendarDays, Check, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Users } from 'lucide-react';
+import { Brush, CalendarDays, Check, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -13,6 +13,7 @@ import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { PageSkeleton } from '@/components/ui/skeletons';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { EventDesignPreview } from '@/features/event/design-preview';
+import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
 import { qk, useEvent, useRenders } from '@/lib/hooks';
 import { api } from '@/lib/api';
 import { track } from '@/lib/track';
@@ -124,6 +125,8 @@ function EventWorkspace() {
             {current === 'upgrade' && <UpgradePanel event={event} />}
             {current === 'print' && <PrintPanel event={event} onUpgrade={goUpgrade} />}
           </div>
+
+          {event.access === 'owner' && <DeleteInvitation event={event} />}
         </div>
 
         {/* Phones: preview is collapsed behind a button so the tools come first and Remotion
@@ -178,7 +181,8 @@ function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>
   // Phones: share the card image with the link in one go (people open a picture far more than a
   // bare link). The file is fetched ahead so the share sheet opens within the tap.
   const { data: renders } = useRenders(event.id);
-  const img = renders?.find((r) => r.format === 'image' && r.status === 'completed' && !r.stale);
+  // Only a full-quality file is ever shared; with just the app's preview, the link goes instead.
+  const img = renders?.find((r) => r.format === 'image' && r.status === 'completed' && !r.stale && !r.preview);
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => {
     const o = img?.outputs[0];
@@ -291,6 +295,27 @@ function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>
         )}
       </div>
     </section>
+  );
+}
+
+/** Kept apart at the bottom, away from the everyday actions. */
+function DeleteInvitation({ event }: { event: NonNullable<ReturnType<typeof useEvent>['data']> }) {
+  const t = useTranslations('deleteInvite');
+  const router = useRouter();
+  const { remove, deleting } = useDeleteInvitation();
+  return (
+    <div className="mt-12 border-t border-ink/10 pt-5">
+      <button
+        type="button"
+        disabled={deleting}
+        // Leave first: this page would otherwise refetch the invitation and say it was not found.
+        onClick={() => void remove({ id: event.id, title: event.title, paid: event.features.length > 0 }, () => router.replace('/dashboard'))}
+        className={buttonClass('line', 'sm', 'press !text-sindoor')}
+      >
+        {deleting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
+        {t('action')}
+      </button>
+    </div>
   );
 }
 

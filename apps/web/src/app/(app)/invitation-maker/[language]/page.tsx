@@ -123,19 +123,21 @@ export default async function LanguageLandingPage({ params }: Props) {
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
             </div>
-            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+            <ul className="template-grid mt-10">
               {designs.map((d) => {
                 const family = d.family?.name ?? d.name;
                 return (
-                  <li key={d.id}>
+                  <li key={d.id} className="template-tile min-w-0">
                     <Link href={`/create?type=wedding&template=${d.id}`} className="group block">
-                      <CardShot
-                        id={d.id}
-                        alt={`${family} wedding invitation card design`}
-                        sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 300px"
-                        className="w-full border border-hairline transition-transform duration-500 group-hover:-translate-y-1"
-                      />
-                      <span className="mt-3 block truncate text-sm">{family}</span>
+                      <div className="template-card">
+                        <CardShot
+                          id={d.id}
+                          alt={`${family} wedding invitation card design`}
+                          sizes="(max-width: 640px) 45vw, 200px"
+                          className="w-full"
+                        />
+                      </div>
+                      <span className="mt-2.5 block truncate text-sm">{family}</span>
                     </Link>
                   </li>
                 );

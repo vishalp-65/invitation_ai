@@ -2,11 +2,15 @@ import { createEventSchema, saveDesignSchema, updateEventSchema, type CreateEven
 import { Controller, Delete, Get, Patch, Post, Put } from '@nestjs/common';
 import { CurrentUser, RateLimit, type AuthUser } from '../../common/auth.decorators.js';
 import { UuidParam, ZBody } from '../../common/zod.js';
+import { EventDeletionService } from './event-deletion.service.js';
 import { EventsService } from './events.service.js';
 
 @Controller('events')
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly deletion: EventDeletionService,
+  ) {}
 
   @Post()
   @RateLimit({ limit: 30, windowSec: 3600 })
@@ -51,8 +55,10 @@ export class EventsController {
     return this.events.duplicate(user, id);
   }
 
+  /** Permanent: erases the invitation and frees its links (owner only). */
   @Delete(':id')
-  archive(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
-    return this.events.setStatus(user, id, 'archived');
+  @RateLimit({ limit: 60, windowSec: 3600 })
+  remove(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
+    return this.deletion.remove(user, id);
   }
 }

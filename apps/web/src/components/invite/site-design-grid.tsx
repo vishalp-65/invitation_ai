@@ -52,25 +52,20 @@ export function SiteDesignTile({
   const card = cardForSiteDesign(design.id, eventType);
   const Icon = format === 'video' ? Film : Globe;
   const art = (
-    <div
-      className={clsx(
-        'relative aspect-[9/16] overflow-clip border bg-ink/[0.04] transition-[transform,border-color] duration-500 ease-[var(--ease-out-quint)] group-hover:-translate-y-1.5',
-        selected ? 'border-ink ring-1 ring-ink' : 'border-ink/10 group-hover:border-ink/30',
-      )}
-    >
+    <div className="template-card aspect-[9/16] bg-ink/[0.04]" data-selected={selected || undefined}>
       {/* Frozen until hovered: 40 animated scenes at once would be heavy on phones. */}
       {hydrated && <DesignPoster design={design} still={!playing} />}
-      <span className="absolute left-2 top-2 flex items-center gap-1 bg-black/60 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
+      <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-black/60 text-white backdrop-blur" title={format === 'video' ? L('Video') : L('Website')}>
         <Icon className="size-3" aria-hidden />
-        {format === 'video' ? L('Video') : L('Website')}
+        <span className="sr-only">{format === 'video' ? L('Video') : L('Website')}</span>
       </span>
       {premium && (
-        <span className="absolute right-2 top-2 flex items-center gap-1 bg-black/70 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
+        <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
           <Crown className="size-3 text-amber" aria-hidden /> {L('Premium')}
         </span>
       )}
       {selected && (
-        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
+        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
           <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> {L('Selected')}
         </span>
       )}
@@ -83,7 +78,7 @@ export function SiteDesignTile({
   );
   const main = onPick ? () => onPick(design) : onOpen ? () => onOpen(design) : undefined;
   return (
-    <li className="group/tile" onPointerEnter={(e) => e.pointerType === 'mouse' && setPlaying(true)} onPointerLeave={() => setPlaying(false)}>
+    <li className="template-tile group/tile min-w-0" onPointerEnter={(e) => e.pointerType === 'mouse' && setPlaying(true)} onPointerLeave={() => setPlaying(false)}>
       <div className="relative">
         <button
           type="button"
@@ -101,7 +96,7 @@ export function SiteDesignTile({
           <Link
             href={href(design)}
             onClick={() => track('template_select', { templateId: `site:${design.id}` })}
-            className="absolute inset-x-2.5 bottom-2.5 hidden h-10 items-center justify-center gap-1.5 rounded-full bg-primary text-sm font-medium text-on-primary opacity-0 transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
+            className="absolute inset-x-2 bottom-2 hidden h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-xs font-medium text-on-primary opacity-0 transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
           >
             {L('Use this design')}
             <ArrowRight className="size-4" aria-hidden />
@@ -118,8 +113,8 @@ export function SiteDesignTile({
           </button>
         )}
       </div>
-      <div className="mt-3 min-w-0">
-        <p className="truncate">{design.name}</p>
+      <div className="mt-2.5 min-w-0">
+        <p className="truncate text-sm">{design.name}</p>
         <p className="mt-1 truncate font-mono text-[0.6875rem] text-ink-soft">
           {premium ? L('Premium') : L('Free')}
           {card && (

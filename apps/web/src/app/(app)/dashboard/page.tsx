@@ -3,12 +3,14 @@
 import { EVENT_TYPES, getEventType, LANGUAGES, SHOWCASE } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { CalendarDays, Check, ExternalLink, Eye, Link2, Plus, Search, Users } from 'lucide-react';
+import { CalendarDays, Check, ExternalLink, Eye, Link2, Loader2, Plus, Search, Trash2, Users } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { ButtonLink } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
 import { api } from '@/lib/api';
 import { qk, useHydrated, useMe } from '@/lib/hooks';
 
@@ -25,6 +27,9 @@ interface EventSummary {
   firstStartsAt: string | null;
   guestCount: number;
   comingCount: number;
+  /** A co-host's view of someone else's invitation (only the owner can delete). */
+  shared: boolean;
+  paid: boolean;
 }
 
 type Filter = 'all' | 'upcoming' | 'live' | 'draft';
@@ -357,6 +362,8 @@ function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
   const type = getEventType(e.type);
   const live = e.status === 'published';
   const [copied, setCopied] = useState(false);
+  const { remove, deleting } = useDeleteInvitation();
+  const td = useTranslations('deleteInvite');
   const days = e.firstStartsAt ? daysUntil(e.firstStartsAt) : null;
 
   const copy = async () => {
@@ -435,6 +442,18 @@ function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
             {e.viewCount.toLocaleString('en-IN')}
             <span className="sr-only">views</span>
           </span>
+          {!e.shared && (
+            <button
+              type="button"
+              onClick={() => void remove(e)}
+              disabled={deleting}
+              aria-label={`${td('action')}: ${e.title}`}
+              data-tip={td('action')}
+              className="press relative z-10 -my-2 -mr-2 ml-auto grid size-9 place-items-center rounded-[var(--radius-control)] text-ink-soft transition-colors hover:bg-sindoor/10 hover:text-sindoor disabled:opacity-50"
+            >
+              {deleting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
+            </button>
+          )}
         </div>
       </div>
     </li>

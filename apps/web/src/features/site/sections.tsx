@@ -7,6 +7,7 @@ import { BedDouble, Bus, CalendarPlus, ChevronDown, Clock, Hotel, MapPin, Phone,
 import { useEffect, useState, type ReactNode } from 'react';
 import { safeHref, useSite } from './context';
 import { HeroPhotoBg } from './photo-bg';
+import { CoverPhoto } from './cover-photo';
 import { mapsUrl, useCountdown } from './utils';
 import { VenueMap } from './venue-map';
 import { lookOf, PhotoHero, PhotoMask } from './photo-look';
@@ -223,17 +224,11 @@ function Hero({ section, doc, started }: { section: SiteSectionOf<'hero'>; doc: 
 
         {photo && (
           <div className="inv-enter mt-9" style={{ '--delay': '1900ms' } as React.CSSProperties}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <CoverPhoto
               src={photo}
-              alt=""
-              className={
-                section.variant === 'arch'
-                  ? 'h-64 w-48 rounded-t-full border-4 border-[var(--inv-primary)] object-cover'
-                  : section.variant === 'photo'
-                    ? 'h-72 w-56 rounded-[28px] border-4 border-[var(--inv-primary)] object-cover sm:h-96 sm:w-72'
-                    : 'size-44 rounded-full border-4 border-[var(--inv-primary)] object-cover'
-              }
+              frame={section.photoFrame ?? (section.variant === 'arch' ? 'arch' : section.variant === 'photo' ? 'rounded' : 'circle')}
+              size={section.variant === 'photo' ? 'lg' : 'md'}
+              color="var(--inv-primary)"
             />
           </div>
         )}
@@ -491,11 +486,13 @@ function Lightbox({ src, onClose }: { src: string | null; onClose: () => void })
 }
 
 export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout: 'grid' | 'masonry' | 'carousel'; motion: SiteSection['motion'] }) {
+  const { thumb } = useSite();
   const [open, setOpen] = useState<string | null>(null);
-  const img = (src: string, cls: string) => (
+  // Grid tiles load the ~480 px copy (a tenth of the bytes); the big carousel and the lightbox use the full photo.
+  const img = (src: string, cls: string, small = true) => (
     <button type="button" onClick={() => setOpen(src)} className="block w-full overflow-hidden rounded-[16px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" loading="lazy" className={`${cls} w-full object-cover transition-transform duration-700 hover:scale-105`} />
+      <img src={small ? thumb(src) : src} alt="" loading="lazy" decoding="async" className={`${cls} w-full object-cover transition-transform duration-700 hover:scale-105`} />
     </button>
   );
   return (
@@ -504,7 +501,7 @@ export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout
         <div className="inv-carousel -mx-5 flex gap-4 overflow-x-auto px-5 pb-2">
           {photos.map((src) => (
             <div key={src} className="w-[78%] shrink-0 sm:w-[46%]">
-              {img(src, 'aspect-[3/4]')}
+              {img(src, 'aspect-[3/4]', false)}
             </div>
           ))}
         </div>

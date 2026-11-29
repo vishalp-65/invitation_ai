@@ -25,6 +25,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Images,
   LayoutList,
   Lock,
   Monitor,
@@ -49,8 +50,8 @@ import { qk, useEvent } from '@/lib/hooks';
 import { useTemplate } from '@/lib/template-hooks';
 import { AiPanel, LivePanel, LookPanel, SharePanel } from './panels';
 import { PublishCard } from './publish-card';
-import { EventPhotos } from '@/features/event/event-photos';
-import { PhotoBgForEvent } from '@/features/event/photo-bg-settings';
+import { useEventMedia } from '@/features/event/use-event-props';
+import { PhotosPanel } from './photos-panel';
 import { LayoutPanel } from './layout-panel';
 import { QrSettingsCard } from '@/features/event/qr-settings';
 import type { PreviewMessage } from './protocol';
@@ -58,12 +59,13 @@ import { SectionEditor, type EditorCtx } from './section-editor';
 import { track } from '@/lib/track';
 
 /** The builder is a short path: pick a design, fill the page, fine-tune, publish; Live is for the day. */
-type Tab = 'design' | 'content' | 'style' | 'publish' | 'live';
+type Tab = 'design' | 'photos' | 'content' | 'style' | 'publish' | 'live';
 const TABS: Array<{ id: Tab; label: string; icon: typeof Sparkles }> = [
   { id: 'design', label: '1 Design', icon: Wand2 },
-  { id: 'content', label: '2 Content', icon: LayoutList },
-  { id: 'style', label: '3 Style', icon: Palette },
-  { id: 'publish', label: '4 Publish', icon: Share2 },
+  { id: 'photos', label: '2 Photos', icon: Images },
+  { id: 'content', label: '3 Content', icon: LayoutList },
+  { id: 'style', label: '4 Style', icon: Palette },
+  { id: 'publish', label: '5 Publish', icon: Share2 },
   { id: 'live', label: 'Live', icon: Radio },
 ];
 
@@ -105,6 +107,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
   const { data: cardTemplate } = useTemplate(event?.templateId);
   const settings = useQuery({ queryKey: ['site', eventId], queryFn: () => api<SiteSettingsDto>(`/events/${eventId}/site`) });
   const preview = useQuery({ queryKey: ['site', eventId, 'preview'], queryFn: () => api<PublicSiteDto>(`/events/${eventId}/site/preview`) });
+  const media = useEventMedia(eventId);
   const guests = useQuery({ queryKey: qk.guests(eventId), queryFn: () => api<{ items: GuestDto[] }>(`/events/${eventId}/guests`), select: (d) => d.items });
 
   const [doc, setDocState] = useState<SiteDoc | null>(null);
@@ -198,12 +201,15 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
 
   const tier = settings.data?.tier ?? 'free';
   const onUpgrade = useCallback(() => router.push(`/dashboard/events/${eventId}?upgrade=site`), [router, eventId]);
+  // Small copies for every picker in the builder (the full photo is only for the page itself).
+  const thumbs = useMemo(() => Object.fromEntries((media.data ?? []).filter((m) => m.thumbUrl).map((m) => [m.id, m.thumbUrl!])), [media.data]);
   const groups = useMemo(() => [...new Set((guests.data ?? []).map((g) => g.groupLabel?.trim()).filter((g): g is string => Boolean(g)))], [guests.data]);
   const ctx: EditorCtx = useMemo(
     () => ({
       eventId,
       functions: event?.functions ?? [],
       assets,
+      thumbs,
       addAsset: (id, url) => setAssets((a) => ({ ...a, [id]: url })),
       tier,
       groups,
@@ -211,7 +217,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
       names: event?.content.primaryNames.filter(Boolean) ?? [],
       photoCount: event?.settings.photoAssetIds.length ?? 0,
     }),
-    [eventId, event?.functions, assets, tier, groups, onUpgrade, event?.content.primaryNames, event?.settings.photoAssetIds.length],
+    [eventId, event?.functions, assets, thumbs, tier, groups, onUpgrade, event?.content.primaryNames, event?.settings.photoAssetIds.length],
   );
   const previewData = useMemo(() => (preview.data ? { ...preview.data, media: { ...preview.data.media, assets } } : null), [preview.data, assets]);
 
@@ -325,11 +331,17 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               </p>
             </div>
           )}
-          <EventPhotos event={event} compact onChange={() => void preview.refetch()} onUpgrade={onUpgrade} />
-          <PhotoBgForEvent event={event} onChange={() => void preview.refetch()} />
           <LookPanel part="design" doc={doc} tier={tier} setDoc={setDoc} palette={{ primary: palette.primary, accent: palette.accent, background: palette.background }} eventType={event.type} community={event.community} cardDesign={cardTemplate?.design} ctx={ctx} />
           {/* Layout designs (chat, boarding pass…): their own words, photos, colours and fonts. */}
-          <LayoutPanel doc={doc} setDoc={setDoc} ctx={ctx} language={event.language} photoUrls={previewData?.media.photos ?? []} />
+          <LayoutPanel doc={doc} setDoc={setDoc} ctx={ctx} language={event.language} photoUrls={(previewData?.media.photos ?? []).map((u, i) => thumbs[event.settings.photoAssetIds[i] ?? ''] ?? u)} />
+          <Button onClick={() => setTab('photos')} className="self-end">
+            Next: photos
+          </Button>
+        </>
+      )}
+      {tab === 'photos' && (
+        <>
+          <PhotosPanel event={event} doc={doc} setDoc={setDoc} onChange={() => void preview.refetch()} onUpgrade={onUpgrade} />
           <Button onClick={() => setTab('content')} className="self-end">
             Next: content
           </Button>
@@ -350,7 +362,6 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
           </div>
         ) : (
           <>
-            <EventPhotos event={event} onChange={() => void preview.refetch()} onUpgrade={onUpgrade} />
             <div className="rounded-[12px] border border-ink/10">
               <button type="button" onClick={() => setAiOpen((o) => !o)} aria-expanded={aiOpen} className="flex w-full items-center gap-3 p-4 text-left">
                 <Sparkles className="size-5 shrink-0" aria-hidden />

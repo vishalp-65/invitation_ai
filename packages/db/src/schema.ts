@@ -169,6 +169,8 @@ export const events = pgTable(
     /** Taken down by an admin: the public site, links and short codes stop working until restored. */
     suspendedAt: timestamp({ withTimezone: true }),
     suspendedReason: text(),
+    /** Deleted by its host: everything personal is erased, the empty row keeps orders and usage. */
+    deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

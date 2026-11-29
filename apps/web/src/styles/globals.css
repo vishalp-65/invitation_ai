@@ -392,6 +392,46 @@
       border-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
     }
   }
+  /* Design tiles (gallery, wizard, landing pages): as many compact columns as fit. */
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .template-grid {
+      grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+      gap: 1.75rem 1rem;
+    }
+  }
+  /* The art of one design: rounded; it rises with a slow zoom when its tile is hovered. */
+  .template-card {
+    position: relative;
+    overflow: clip;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+    transition: translate 0.35s var(--ease-out-quint), border-color 0.2s;
+  }
+  .template-card img {
+    transition: scale 0.6s var(--ease-out-quint);
+  }
+  @media (hover: hover) {
+    .template-tile:hover .template-card {
+      translate: 0 -4px;
+      border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+    }
+    .template-tile:hover .template-card img {
+      scale: 1.05;
+    }
+  }
+  .template-tile:has(:focus-visible) .template-card {
+    border-color: var(--color-ink);
+  }
+  .template-tile .template-card[data-selected] {
+    border-color: var(--color-ink);
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
   /* Dropdowns, popovers and context menus. */
   .menu {
     background: var(--color-surface);

@@ -268,9 +268,11 @@ export class ShortLinksService {
 
   /** Guests' codes for one event (for cache busting on slug change). */
   async codesOfEvent(eventId: string): Promise<string[]> {
-    const [ev] = await this.db.select({ code: events.shortCode }).from(events).where(eq(events.id, eventId));
-    const gs = await this.db.select({ code: guests.shortCode }).from(guests).where(eq(guests.eventId, eventId));
-    const aliases = await this.db.select({ alias: shortAliases.alias }).from(shortAliases).where(inArray(shortAliases.eventId, [eventId]));
+    const [[ev], gs, aliases] = await Promise.all([
+      this.db.select({ code: events.shortCode }).from(events).where(eq(events.id, eventId)),
+      this.db.select({ code: guests.shortCode }).from(guests).where(eq(guests.eventId, eventId)),
+      this.db.select({ alias: shortAliases.alias }).from(shortAliases).where(eq(shortAliases.eventId, eventId)),
+    ]);
     return [ev?.code, ...gs.map((g) => g.code), ...aliases.map((a) => a.alias)].filter((c): c is string => Boolean(c));
   }
 }

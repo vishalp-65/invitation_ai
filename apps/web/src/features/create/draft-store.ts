@@ -47,6 +47,11 @@ export interface Draft {
    * design, else the best one for the occasion — decided by the server.
    */
   siteDesign?: string;
+  /**
+   * The user already chose the design (a gallery "Use this design" link, or the design step), so the
+   * details step finishes with "Create" instead of asking for a design again.
+   */
+  designChosen?: boolean;
   /** Festival / holiday greeting card (no venue or RSVP) instead of a party invitation. */
   greeting?: boolean;
   /** How the user started: the form, or a photo of their printed card (changes the step order). */
@@ -119,6 +124,7 @@ const initial = (type: EventTypeId = 'wedding'): Draft => ({
   functions: getEventType(type).defaultFunctions.slice(0, 3).map((n) => emptyFunction(n)),
   templateId: SHOWCASE.defaultTemplate,
   siteDesign: undefined, // explicit, so reset() clears an earlier pick
+  designChosen: false,
   source: 'form',
   scan: undefined,
 });
@@ -174,6 +180,8 @@ export const useDraft = create<DraftStore>()(
           return {
             type,
             templateId,
+            // A chosen design that doesn't suit the new occasion is no longer the user's choice.
+            designChosen: templateId === s.templateId ? s.designChosen : false,
             greeting,
             // Untouched default wording is regenerated for the new occasion (empty headline triggers it).
             content: s.contentIsDefault ? { ...s.content, headline: '' } : s.content,
@@ -189,7 +197,7 @@ export const useDraft = create<DraftStore>()(
       // A deliberate fresh start: don't offer the latest invitation's details again.
       reset: () => set({ ...initial(), lastEvent: undefined, prefilled: true }),
       keepDetails: (event) =>
-        set((s) => ({ step: 2, siteDesign: undefined, scan: undefined, source: 'form', prefilled: true, newInvite: false, lastEvent: { ...event, key: detailsKey(s) } })),
+        set((s) => ({ step: 2, siteDesign: undefined, designChosen: false, scan: undefined, source: 'form', prefilled: true, newInvite: false, lastEvent: { ...event, key: detailsKey(s) } })),
       fromEvent: (ev) =>
         set((s) => {
           const names = ev.content.primaryNames;
@@ -208,6 +216,7 @@ export const useDraft = create<DraftStore>()(
             fnType: ev.type,
             templateId: ev.templateId,
             siteDesign: undefined,
+            designChosen: false,
             source: 'form',
             scan: undefined,
             prefilled: true,

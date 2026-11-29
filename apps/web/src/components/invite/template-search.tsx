@@ -68,8 +68,8 @@ export function TemplateSearchBar({
   const nFilters = state.styles.length + state.colors.length + (state.community ? 1 : 0);
   const chip = (selected: boolean) =>
     clsx(
-      'inline-flex h-9 shrink-0 items-center gap-1.5 border px-3.5 text-sm transition-colors',
-      selected ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/30',
+      'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
+      selected ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
     );
 
   return (
@@ -83,7 +83,7 @@ export function TemplateSearchBar({
             value={state.q}
             onChange={(e) => onChange({ ...state, q: e.target.value })}
             placeholder={L('Search: shaadi, ganesha, maroon, floral, nikah…')}
-            className="h-12 w-full border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full rounded-[12px] border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {state.q && (
@@ -93,9 +93,9 @@ export function TemplateSearchBar({
           )}
         </label>
         {compact && (
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={chip(nFilters > 0) + ' h-12'}>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={chip(nFilters > 0) + ' !h-11 !rounded-[12px]'}>
             <SlidersHorizontal className="size-4" aria-hidden />
-            {nFilters ? nFilters : L('Filters')}
+            {nFilters ? nFilters : <span className="max-sm:sr-only">{L('Filters')}</span>}
           </button>
         )}
       </div>
@@ -123,7 +123,7 @@ export function TemplateSearchBar({
               <Select
                 value={state.community}
                 onChange={(e) => onChange({ ...state, community: e.target.value })}
-                className="h-9 w-auto min-w-36 text-sm"
+                className="h-9 w-auto min-w-36 !rounded-[10px] text-sm"
               >
                 <option value="">{L('Any')}</option>
                 {COMMUNITIES.map((c) => (
@@ -150,7 +150,7 @@ export function TemplateSearchBar({
 export function NoTemplates({ onReset }: { hi?: boolean; onReset: () => void }) {
   const L = useL();
   return (
-    <div className="border border-dashed border-ink/15 px-6 py-14 text-center">
+    <div className="rounded-[12px] border border-dashed border-ink/15 px-6 py-14 text-center">
       <p className="text-2xl">{L('No designs match')}</p>
       <p className="mt-1 text-sm text-ink-soft">{L('Try fewer words or another colour.')}</p>
       <button type="button" onClick={onReset} className="mt-3 text-sm font-medium underline underline-offset-4">

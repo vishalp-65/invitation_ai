@@ -131,17 +131,19 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
             </div>
-            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 lg:gap-x-6">
+            <ul className="template-grid mt-10">
               {designs.slice(0, 8).map((d) => (
-                <li key={d.id}>
+                <li key={d.id} className="template-tile min-w-0">
                   <Link href={`/create?template=${d.id}`} className="group block">
-                    <CardShot
-                      id={d.id}
-                      alt={`${d.family?.name ?? d.name} invitation design`}
-                      sizes="(max-width: 640px) 45vw, 300px"
-                      className="w-full border border-hairline transition-transform duration-500 group-hover:-translate-y-1"
-                    />
-                    <span className="mt-3 block truncate text-sm">{d.family?.name ?? d.name}</span>
+                    <div className="template-card">
+                      <CardShot
+                        id={d.id}
+                        alt={`${d.family?.name ?? d.name} invitation design`}
+                        sizes="(max-width: 640px) 45vw, 200px"
+                        className="w-full"
+                      />
+                    </div>
+                    <span className="mt-2.5 block truncate text-sm">{d.family?.name ?? d.name}</span>
                   </Link>
                 </li>
               ))}

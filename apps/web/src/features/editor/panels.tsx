@@ -431,6 +431,10 @@ function PhotosPanel({ event, pickImage, close }: PanelProps) {
           compact
           event={event}
           photos={event.settings.photoAssetIds.map((id) => media?.find((m) => m.id === id)?.url).filter((u): u is string => Boolean(u))}
+          thumbs={event.settings.photoAssetIds.flatMap((id) => {
+            const m = media?.find((x) => x.id === id);
+            return m ? [m.thumbUrl ?? m.url] : [];
+          })}
           onAddPhoto={async () => {
             const before = event.settings.photoAssetIds.length;
             const url = await pickImage();

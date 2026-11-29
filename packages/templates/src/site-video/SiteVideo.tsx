@@ -6,6 +6,7 @@ import { loadFamily } from '../fonts';
 import { planPhotoStory, PhotoStory } from './PhotoStory';
 import { Ambient, Divider, Marker, SceneLayer, SceneStill, VintageCar, WaxSeal, type ImgLike } from '../scenes';
 import { BrandOutro } from '../components/BrandOutro';
+import { PreviewMark } from '../components/PreviewMark';
 
 /**
  * Cinematic 9:16 video invite built from a website design pack: the same painted scene,
@@ -31,6 +32,8 @@ export interface SiteVideoProps {
   musicUrl: string | null;
   watermark: boolean;
   watermarkText: string;
+  /** Automatic low-quality in-app preview: tiled PREVIEW mark over every frame. */
+  preview?: boolean;
   /** Short link printed on the last scene ("Open your invitation"). */
   link: string | null;
   /** cinematic (full film) | teaser (15 s save-the-date reel) | storybook (page turns). */
@@ -301,6 +304,7 @@ export function SiteVideo(props: SiteVideoProps) {
         musicUrl={props.musicUrl}
         watermark={props.watermark}
         watermarkText={props.watermarkText}
+        preview={props.preview}
         link={props.link}
         qr={props.qr ?? null}
         scriptFont={scriptFont}
@@ -520,6 +524,7 @@ export function SiteVideo(props: SiteVideoProps) {
           <div style={{ padding: '12px 32px', borderRadius: 999, background: 'rgba(0,0,0,0.45)', color: '#fff', fontFamily: 'sans-serif', fontSize: 32 }}>{props.watermarkText}</div>
         </AbsoluteFill>
       )}
+      {props.preview && <PreviewMark />}
       {props.watermark && <BrandOutro />}
       {props.musicUrl && (
         <Audio src={props.musicUrl} volume={(f) => interpolate(f, [0, fps, durationInFrames - fps * 1.5, durationInFrames], [0, 0.8, 0.8, 0], clamp)} />

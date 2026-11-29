@@ -60,7 +60,8 @@ export class EventsService {
 
   async access(user: AuthUser, eventId: string, need: Need = 'edit'): Promise<{ event: EventRow; access: Access }> {
     const [row] = await this.db.select().from(events).where(eq(events.id, eventId));
-    if (!row) throw new NotFoundException('Event not found');
+    // A deleted invitation is an empty shell kept for accounts: gone for everyone who used it.
+    if (!row || row.deletedAt) throw new NotFoundException('Event not found');
     let access: Access | null = row.userId === user.id ? 'owner' : null;
     if (!access) {
       const [m] = await this.db
@@ -160,6 +161,8 @@ export class EventsService {
         guestCount: sql<number>`(select count(*)::int from ${guests} where ${guests.eventId} = ${OUTER_EVENT_ID})`,
         comingCount: sql<number>`(select coalesce(sum(${rsvps.headcount}), 0)::int from ${rsvps} where ${rsvps.eventId} = ${OUTER_EVENT_ID} and ${rsvps.status} = 'yes')`,
         shared: sql<boolean>`${events.userId} <> ${user.id}`,
+        // Deleting a paid invitation gives up what was bought, so the app says so first.
+        paid: sql<boolean>`exists (select 1 from entitlements where event_id = ${OUTER_EVENT_ID})`,
       })
       .from(events)
       .where(and(or(eq(events.userId, user.id), inArray(events.id, shared)), ne(events.status, 'archived')))
@@ -247,8 +250,8 @@ export class EventsService {
     return { updatedAt: row!.updatedAt.toISOString() };
   }
 
-  async setStatus(user: AuthUser, eventId: string, status: 'published' | 'archived' | 'draft'): Promise<EventDto> {
-    const owned = await this.getOwned(user, eventId, status === 'archived' ? 'owner' : 'edit');
+  async setStatus(user: AuthUser, eventId: string, status: 'published' | 'draft'): Promise<EventDto> {
+    const owned = await this.getOwned(user, eventId);
     if (status === 'published' && owned.suspendedAt) {
       throw new ForbiddenException('This invitation was taken down by our team. Write to support if you think this is a mistake.');
     }

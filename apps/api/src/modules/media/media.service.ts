@@ -154,12 +154,24 @@ export class MediaService {
 
   /** Resolves asset ids to public URLs, preserving order and skipping missing ones. */
   async urlsFor(ids: string[]): Promise<Map<string, string>> {
-    if (!ids.length) return new Map();
+    return (await this.urlsWithThumbs(ids)).urls;
+  }
+
+  /** Like `urlsFor`, plus full URL → small copy for the photos that have one (grids, lists). */
+  async urlsWithThumbs(ids: string[]): Promise<{ urls: Map<string, string>; thumbs: Record<string, string> }> {
+    if (!ids.length) return { urls: new Map(), thumbs: {} };
     const rows = await this.db
-      .select({ id: mediaAssets.id, key: mediaAssets.storageKey })
+      .select({ id: mediaAssets.id, key: mediaAssets.storageKey, meta: mediaAssets.meta })
       .from(mediaAssets)
-      .where(and(inArray(mediaAssets.id, ids), eq(mediaAssets.ready, true)));
-    return new Map(rows.map((r) => [r.id, this.storage.publicUrl(r.key)]));
+      .where(and(inArray(mediaAssets.id, [...new Set(ids)]), eq(mediaAssets.ready, true)));
+    const urls = new Map<string, string>();
+    const thumbs: Record<string, string> = {};
+    for (const r of rows) {
+      const url = this.storage.publicUrl(r.key);
+      urls.set(r.id, url);
+      if ((r.meta as { thumb?: boolean } | null)?.thumb) thumbs[url] = this.storage.publicUrl(thumbKeyFor(r.key));
+    }
+    return { urls, thumbs };
   }
 
   async musicLibrary() {

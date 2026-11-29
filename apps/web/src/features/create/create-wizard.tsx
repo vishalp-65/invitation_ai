@@ -75,10 +75,12 @@ function Wizard() {
     else if (template) s.pickSiteDesign(undefined);
     const picked = template && (BUILTIN_TEMPLATES.some((x) => x.id === template) || /^adm-[a-f0-9]{8}$/.test(template));
     if (picked) s.pickTemplate(template);
+    // The design was chosen in the gallery: it is never asked for again (details end in "Create").
+    const chose = Boolean(picked || (site && getSiteDesign(site)));
     // The occasion is known: straight to the design when the details are in (asked once, not per
     // design), else to the details with the picked design shown beside them.
     const reuse = !detailsProblem(useDraft.getState());
-    s.set({ source: 'form', scan: undefined, step: reuse ? 2 : 1 });
+    s.set({ source: 'form', scan: undefined, step: reuse ? 2 : 1, ...(chose ? { designChosen: true } : {}) });
     if (reuse) track('details_reused', { templateId: template ?? undefined, props: { from: 'draft' } });
     // Consume the params so they can't override the user's own choice later.
     router.replace('/create', { scroll: false });
@@ -104,14 +106,17 @@ function Wizard() {
   const id = STEPS[step]!;
   const last = step === STEPS.length - 1;
   const template = findTemplate(d.templateId);
+  /** A design is already chosen: the details step is the last one and ends in "Create". */
+  const finishHere = id === 'details' && Boolean(d.designChosen);
+  const finishing = last || finishHere;
 
   // Back from a sign-in that left the page (Google redirect): carry on creating, no second tap.
   const { data: me } = useMe();
   const resumed = useRef(false);
   useEffect(() => {
     const at = Number(sessionStorage.getItem(PENDING_CREATE));
-    // Only a fresh tap (10 min), and only from the design step: never a surprise invitation later.
-    if (!me || resumed.current || !at || Date.now() - at > 10 * 60_000 || id !== 'design') return;
+    // Only a fresh tap (10 min), and only from a step that ends in Create: never a surprise invitation later.
+    if (!me || resumed.current || !at || Date.now() - at > 10 * 60_000 || !finishing) return;
     resumed.current = true;
     sessionStorage.removeItem(PENDING_CREATE);
     void create();
@@ -151,13 +156,13 @@ function Wizard() {
   const changeTarget = d.lastEvent && d.lastEvent.key === detailsKey(d) ? d.lastEvent : undefined;
   const changing = Boolean(changeTarget) && !d.newInvite;
 
-  // On the last step, warm up sign-in (providers + Google's script) so the dialog opens instantly.
+  // On the step that ends in Create, warm up sign-in (providers + Google's script) so the dialog opens instantly.
   const qc = useQueryClient();
   useEffect(() => {
-    if (id !== 'design' || me) return;
+    if (!finishing || me) return;
     void qc.prefetchQuery({ queryKey: ['auth-providers'], queryFn: () => api('/auth/providers'), staleTime: 60 * 60_000 });
     void loadGoogleScript().catch(() => undefined);
-  }, [id, me, qc]);
+  }, [finishing, me, qc]);
 
   // Funnel: which step people reach (admin dashboard → conversion funnel).
   useEffect(() => {
@@ -261,7 +266,7 @@ function Wizard() {
     go(step + 1);
   }
 
-  const primary = last ? (
+  const primary = finishing ? (
     <Button variant="solid" className="press group h-11 min-w-0 px-5 sm:px-6" onClick={create} loading={creating}>
       <span className="truncate">{changing ? t('changeDesign') : t('create')}</span>
       <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
@@ -305,7 +310,7 @@ function Wizard() {
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-12">
           <Logo compact className="sm:hidden" />
           <Logo className="max-sm:!hidden" />
-          <Stepper labels={STEPS.map(stepLabel)} step={step} onJump={go} />
+          <Stepper labels={STEPS.map(stepLabel)} step={step} onJump={go} chosen={d.designChosen ? STEPS.indexOf('design') : -1} />
           <div className="ml-auto flex items-center gap-2">
             {step > 0 && (
               <Button variant="line" className="h-11 px-5 max-lg:!hidden" onClick={() => go(step - 1)}>
@@ -345,11 +350,19 @@ function Wizard() {
             heading={heading}
             showErrors={showErrors}
             onRescan={() => go(0)}
+            onChangeDesign={() => go(2)}
             footer={
-              <Button variant="solid" className="press group h-12 self-end px-8 max-lg:!hidden" onClick={next}>
-                {t('chooseDesign')}
-                <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
-              </Button>
+              finishHere ? (
+                <Button variant="solid" className="press group h-12 self-end px-8 max-lg:!hidden" onClick={create} loading={creating}>
+                  {changing ? t('changeDesign') : t('create')}
+                  <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
+                </Button>
+              ) : (
+                <Button variant="solid" className="press group h-12 self-end px-8 max-lg:!hidden" onClick={next}>
+                  {t('chooseDesign')}
+                  <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
+                </Button>
+              )
             }
           />
         )}
@@ -368,11 +381,15 @@ function Wizard() {
             >
               <ArrowLeft className="size-4" />
             </button>
+            {/* Your card, tap to see it big (with "Change design" before the design step). */}
             <button type="button" onClick={() => setPreviewOpen(true)} className="press flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-label={t('preview')}>
-              <span className="shrink-0 border border-ink/15 p-0.5">
-                <DraftThumb className="w-[26px]" />
+              <span className="shrink-0 rounded-[3px] border border-ink/15 p-0.5">
+                <DraftThumb className="w-[28px]" />
               </span>
-              <span className="min-w-0 truncate text-sm text-ink-soft max-[420px]:sr-only">{template?.family?.name ?? template?.name}</span>
+              <span className="flex min-w-0 flex-col leading-tight max-[339px]:sr-only">
+                <span className="text-[0.6875rem] text-ink-soft">{t('yourCard')}</span>
+                <span className="truncate text-sm">{template?.family?.name ?? template?.name}</span>
+              </span>
             </button>
             {primary}
           </div>
@@ -382,8 +399,23 @@ function Wizard() {
       <Dialog open={previewOpen} onClose={() => setPreviewOpen(false)} title={t('yourCard')}>
         {/* Only while open: a closed dialog still mounts its children (and would fetch card fonts). */}
         {previewOpen && (
-          <div className="mx-auto max-w-[300px]">
-            <DraftPreview />
+          <div className="mx-auto flex max-w-[300px] flex-col gap-4">
+            {/* Sized by the sheet's height, so the card and its button both fit on a phone. */}
+            <DraftPreview className="mx-auto w-[min(100%,calc((75dvh-10rem)*0.5625))]" />
+            {/* Before the design step: the design can still be changed from here. */}
+            {id === 'details' && (
+              <Button
+                variant="line"
+                className="h-11 w-full"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  go(2);
+                }}
+              >
+                <Pencil className="size-4" aria-hidden />
+                {t('changeDesignLink')}
+              </Button>
+            )}
           </div>
         )}
       </Dialog>
@@ -437,12 +469,13 @@ function DetailsSummary({ onEdit, onNew }: { onEdit: () => void; onNew: () => vo
 }
 
 /** The three steps in one row: numbered dots joined by short lines; finished steps can be revisited. */
-function Stepper({ labels, step, onJump }: { labels: string[]; step: number; onJump: (i: number) => void }) {
+function Stepper({ labels, step, onJump, chosen }: { labels: string[]; step: number; onJump: (i: number) => void; chosen: number }) {
   return (
     <nav aria-label="Progress" className="min-w-0 sm:mx-auto">
       <ol className="flex items-center gap-2 sm:gap-3">
         {labels.map((label, i) => {
-          const done = i < step;
+          // A design picked before the details counts as done (and opens the design step to change it).
+          const done = i < step || (i === chosen && step === i - 1);
           const current = i === step;
           return (
             <li key={label} className="flex min-w-0 items-center gap-2 sm:gap-3">

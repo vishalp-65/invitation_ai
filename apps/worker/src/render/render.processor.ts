@@ -1,5 +1,5 @@
-import { and, eq, inArray, renders, type RenderOutput } from '@cardai/db';
-import { COMPOSITION_IDS, DESIGN_PRINT, RENDER_QUALITY, VIDEO, type RenderJobData } from '@cardai/shared';
+import { and, eq, events, inArray, lt, renders, type RenderOutput } from '@cardai/db';
+import { COMPOSITION_IDS, DESIGN_PRINT, isPreviewRender, PREVIEW_QUALITY, RENDER_QUALITY, VIDEO, type RenderJobData } from '@cardai/shared';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import type { Job } from 'bullmq';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -31,15 +31,29 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
     };
 
     const finish = async (outputs: RenderOutput[]) => {
-      await ctx.db.update(renders).set({ status: 'completed', progress: 100, outputs, completedAt: new Date() }).where(eq(renders.id, render.id));
+      const [saved] = await ctx.db
+        .update(renders)
+        .set({ status: 'completed', progress: 100, outputs, completedAt: new Date() })
+        .where(and(eq(renders.id, render.id), eq(renders.status, 'processing')))
+        .returning({ id: renders.id });
+      // The host deleted the invitation while this was being made: the new files go too.
+      if (!saved && (await isDeleted(ctx, render.eventId))) {
+        await Promise.allSettled(outputs.map((o) => ctx.storage.delete(o.key)));
+        return;
+      }
       await ctx.notifications.add('render.completed', { kind: 'render.completed', renderId: render.id });
       log.info({ outputs: outputs.length }, 'render completed');
+      if (isPreviewRender(render)) void dropOlderPreviews(ctx, render).catch((err: unknown) => log.warn({ err }, 'preview cleanup failed'));
     };
 
     const prefix = `renders/${render.eventId}/${render.id}`;
+    // Automatic in-app preview: half size, fast encode, tiled PREVIEW mark, cover page only.
+    const preview = isPreviewRender(render);
+    const markProps = preview ? { watermark: true, preview: true } : {};
 
-    /** One H.264 MP4 (card video or cinematic site video), uploaded; 1080p for everyone. */
-    const renderMp4 = async (browser: Browser, serveUrl: string, id: string, inputProps: Record<string, unknown>): Promise<RenderOutput> => {
+    /** One H.264 MP4 (card video or cinematic site video), uploaded; 1080p, or 540p for previews. */
+    const renderMp4 = async (browser: Browser, serveUrl: string, id: string, props: Record<string, unknown>): Promise<RenderOutput> => {
+      const inputProps = { ...props, ...markProps };
       const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser });
       const file = join(dir, 'invite.mp4');
       await renderMedia({
@@ -49,12 +63,15 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
         outputLocation: file,
         inputProps,
         puppeteerInstance: browser,
-        scale: 1, // free renders differ only by the watermark
+        // Free and paid differ only by the watermark. Previews are already a half-size
+        // composition (Remotion's scale below 1 was slower than full size).
+        scale: 1,
         // Bitrate budget keeps the MP4 under WhatsApp's forwarding limit regardless of length.
-        videoBitrate: `${videoKbps(composition.durationInFrames / composition.fps)}k`,
-        audioBitrate: '128k',
-        x264Preset: render.watermark ? 'medium' : 'slow',
-        jpegQuality: RENDER_QUALITY.videoFrameQuality,
+        videoBitrate: `${preview ? PREVIEW_QUALITY.videoKbps : videoKbps(composition.durationInFrames / composition.fps)}k`,
+        audioBitrate: preview ? `${PREVIEW_QUALITY.audioKbps}k` : '128k',
+        // 'slow' took ~2x the time of 'medium' for no difference visible on a phone.
+        x264Preset: preview ? PREVIEW_QUALITY.x264Preset : render.watermark ? 'faster' : 'medium',
+        jpegQuality: preview ? PREVIEW_QUALITY.videoFrameQuality : RENDER_QUALITY.videoFrameQuality,
         concurrency: ctx.env.REMOTION_CONCURRENCY,
         // Remotion's default frame cache is half of system RAM, far too much inside a container.
         offthreadVideoCacheSizeInBytes: ctx.env.OFFTHREAD_VIDEO_CACHE_MB * 1024 * 1024,
@@ -81,7 +98,7 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
 
       // Every card is a layered design now (saved from the editor, or the template's own layout).
       const props = await loadDesignProps(ctx, render.eventId, {
-        watermark: render.watermark,
+        watermark: render.watermark || preview,
         withQr: render.format === 'print_pdf' || render.format === 'pdf',
         output: render.format === 'video' ? 'video' : 'image',
       });
@@ -92,15 +109,23 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
         const print = render.format === 'print_pdf';
         const needsPdf = print || render.format === 'pdf';
         const compId = print ? COMPOSITION_IDS.designCardPrint : COMPOSITION_IDS.designCard;
-        const pages = props.design.pages;
+        const base: DesignRenderProps = { ...props, ...markProps };
+        // A preview only needs the cover (it is what the app shows); full files get every page.
+        const pages = preview ? [0] : props.design.pages.map((_, i) => i);
         // Paid stills render at 2x; print is already 300+ DPI and stays lossless at 1x.
-        const stillScale = print || render.watermark ? 1 : RENDER_QUALITY.stillScale;
+        // Previews: the composition is already half size (see previewSize in the templates).
+        const stillScale = preview || print || render.watermark ? 1 : RENDER_QUALITY.stillScale;
+        const jpegQuality = preview ? PREVIEW_QUALITY.stillJpegQuality : RENDER_QUALITY.stillJpegQuality;
         // Stills have fixed metadata (no calculateMetadata), so one lookup serves every page.
-        const composition = await selectComposition({ serveUrl, id: compId, inputProps: props, puppeteerInstance: browser });
-        const files: string[] = [];
+        const composition = await selectComposition({ serveUrl, id: compId, inputProps: base, puppeteerInstance: browser });
+        const files: string[] = new Array(pages.length);
+        const pageOutputs: RenderOutput[] = new Array(pages.length);
+        let done = 0;
 
-        for (let i = 0; i < pages.length; i++) {
-          const pageProps: DesignRenderProps = { ...props, page: i };
+        // Pages render side by side in tabs of the shared Chrome (each renderStill opens its own),
+        // and each page uploads while the next ones are still rendering.
+        await mapLimit(pages, Math.max(1, Math.min(ctx.env.REMOTION_CONCURRENCY, 3)), async (i, slot) => {
+          const pageProps: DesignRenderProps = { ...base, page: i };
           const file = join(dir, `page-${i + 1}.${print ? 'png' : 'jpg'}`);
           await renderStill({
             composition: { ...composition, props: pageProps },
@@ -108,13 +133,14 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
             output: file,
             inputProps: pageProps,
             puppeteerInstance: browser,
-            ...(print ? { imageFormat: 'png' as const } : { imageFormat: 'jpeg' as const, jpegQuality: RENDER_QUALITY.stillJpegQuality }),
+            ...(print ? { imageFormat: 'png' as const } : { imageFormat: 'jpeg' as const, jpegQuality }),
             scale: stillScale,
           });
-          files.push(file);
-          if (render.format === 'image') outputs.push(await upload(ctx, file, `${prefix}/page-${i + 1}.jpg`, 'image/jpeg'));
-          await setProgress((i + 1) / (pages.length + 1));
-        }
+          files[slot] = file;
+          if (render.format === 'image') pageOutputs[slot] = await upload(ctx, file, `${prefix}/page-${i + 1}.jpg`, 'image/jpeg');
+          await setProgress(++done / (pages.length + 1));
+        });
+        if (render.format === 'image') outputs.push(...pageOutputs);
 
         if (needsPdf) {
           // Pages stay on disk until now, so only the PDF build holds image bytes in memory.
@@ -132,11 +158,13 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
     } catch (err) {
       const final = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       log.error({ err, final }, 'render failed');
-      await ctx.db
+      // Only a row still being worked on: deleting the invitation settles it first.
+      const [open] = await ctx.db
         .update(renders)
         .set({ status: final ? 'failed' : 'queued', error: final ? 'Rendering failed. Please try again.' : null })
-        .where(eq(renders.id, render.id));
-      if (final) await ctx.notifications.add('render.failed', { kind: 'render.failed', renderId: render.id });
+        .where(and(eq(renders.id, render.id), eq(renders.status, 'processing')))
+        .returning({ id: renders.id });
+      if (open && final) await ctx.notifications.add('render.failed', { kind: 'render.failed', renderId: render.id });
       throw err;
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -157,6 +185,43 @@ export async function settleFailedRender(ctx: WorkerContext, job: Job<RenderJobD
     .where(and(eq(renders.id, job.data.renderId), inArray(renders.status, ['queued', 'processing'])))
     .returning({ id: renders.id });
   if (row) await ctx.notifications.add('render.failed', { kind: 'render.failed', renderId: row.id });
+}
+
+/**
+ * Every edit makes a new preview; the ones before it can never be shown again (the app shows the
+ * newest per format), so their rows and files go. Full files are kept: they may have been sent.
+ */
+async function dropOlderPreviews(ctx: WorkerContext, render: { id: string; eventId: string; format: string; createdAt: Date }): Promise<void> {
+  const old = await ctx.db
+    .delete(renders)
+    .where(
+      and(
+        eq(renders.eventId, render.eventId),
+        eq(renders.format, render.format as (typeof renders.$inferSelect)['format']),
+        eq(renders.freeCounted, false),
+        inArray(renders.status, ['completed', 'failed']),
+        lt(renders.createdAt, render.createdAt),
+      ),
+    )
+    .returning({ outputs: renders.outputs });
+  await Promise.allSettled(old.flatMap((r) => r.outputs.map((o) => ctx.storage.delete(o.key))));
+}
+
+async function isDeleted(ctx: WorkerContext, eventId: string): Promise<boolean> {
+  const [row] = await ctx.db.select({ deletedAt: events.deletedAt }).from(events).where(eq(events.id, eventId));
+  return !row || row.deletedAt !== null;
+}
+
+/** Runs `fn` over `items` with at most `limit` at a time; `slot` is the item's index. */
+async function mapLimit<T>(items: T[], limit: number, fn: (item: T, slot: number) => Promise<void>): Promise<void> {
+  let next = 0;
+  const lane = async () => {
+    while (next < items.length) {
+      const slot = next++;
+      await fn(items[slot]!, slot);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
 }
 
 /** Bitrate budget that keeps the MP4 under WhatsApp's forwarding limit regardless of length. */

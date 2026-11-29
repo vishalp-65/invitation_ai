@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, ne, renders, sql, type Database } from '@cardai/db';
-import { FREE_IMAGE_FORMATS, FREE_PLAN, FREE_VIDEO_FORMATS, QUEUES, VIDEO_FORMATS, type CreateRenderInput, type RenderDto, type RenderJobData } from '@cardai/shared';
+import { FREE_IMAGE_FORMATS, FREE_PLAN, FREE_VIDEO_FORMATS, isPreviewRender, QUEUES, VIDEO_FORMATS, type CreateRenderInput, type RenderDto, type RenderJobData } from '@cardai/shared';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Queue } from 'bullmq';
@@ -37,17 +37,40 @@ export class RendersService {
     }
     const isVideo = VIDEO_FORMATS.has(input.format);
     if (isVideo && user.role !== 'admin') await this.flags.require('video_render', 'Video rendering is paused for a short while. Your card and website still work.');
-    const { watermark, inputHash } = this.inputFor(event, features, input.format);
+    // `auto` (made by the app, not asked for) = a low-quality watermarked preview for the app
+    // only. It has its own hash, so sharing / downloading always renders the full-quality file.
+    const preview = Boolean(input.auto);
+    const full = this.inputFor(event, features, input.format);
+    const { watermark, inputHash } = preview ? this.inputFor(event, features, input.format, true) : full;
 
+    // Identical requests at the same moment (Create and an editor save, a double tap) share one
+    // render instead of both missing the lookup below and queueing two.
+    const key = `${user.id}:${event.id}:${inputHash}`;
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const work = this.findOrQueue(user, event, input, notify, { preview, full, watermark, inputHash, isVideo }).finally(() => this.inflight.delete(key));
+    this.inflight.set(key, work);
+    return work;
+  }
+
+  private readonly inflight = new Map<string, Promise<RenderDto>>();
+
+  private async findOrQueue(
+    user: AuthUser,
+    event: { id: string },
+    input: CreateRenderInput,
+    notify: { whatsapp?: string } | undefined,
+    { preview, full, watermark, inputHash, isVideo }: { preview: boolean; full: { watermark: boolean; inputHash: string }; watermark: boolean; inputHash: string; isVideo: boolean },
+  ): Promise<RenderDto> {
     const [existing] = await this.db
       .select()
       .from(renders)
       .where(and(eq(renders.eventId, event.id), eq(renders.inputHash, inputHash), inArray(renders.status, ['queued', 'processing', 'completed'])))
       .orderBy(desc(renders.createdAt))
       .limit(1);
-    const counts = watermark && !input.auto && user.role !== 'admin';
+    const counts = watermark && !preview && user.role !== 'admin';
     if (existing) {
-      // The automatic cover becomes a real download: it uses a free image now.
+      // Only renders made before previews existed match here: they were full quality already.
       if (counts && !existing.freeCounted) {
         await this.checkFreeAllowance(user.id, event.id, input.format);
         await this.db.update(renders).set({ freeCounted: true }).where(eq(renders.id, existing.id));
@@ -55,10 +78,20 @@ export class RendersService {
       return this.toDto(existing);
     }
     if (counts) await this.checkFreeAllowance(user.id, event.id, input.format);
+    // A preview is pointless once the full file for this exact version exists (or is on its way).
+    if (preview) {
+      const [made] = await this.db
+        .select()
+        .from(renders)
+        .where(and(eq(renders.eventId, event.id), eq(renders.inputHash, full.inputHash), inArray(renders.status, ['queued', 'processing', 'completed'])))
+        .orderBy(desc(renders.createdAt))
+        .limit(1);
+      if (made) return this.toDto(made);
+    }
 
     const [row] = await this.db
       .insert(renders)
-      .values({ eventId: event.id, userId: user.id, format: input.format, watermark, inputHash, notify: notify ?? null, freeCounted: !input.auto })
+      .values({ eventId: event.id, userId: user.id, format: input.format, watermark, inputHash, notify: notify ?? null, freeCounted: !preview })
       .returning();
 
     await this.queue.add(
@@ -66,8 +99,9 @@ export class RendersService {
       { renderId: row!.id },
       {
         jobId: row!.id,
-        // Paying customers jump the queue; video is heavier so it yields to quick stills.
-        priority: (watermark ? 10 : 1) + (isVideo ? 5 : 0),
+        // Paying customers jump the queue; video is heavier so it yields to quick stills. Previews
+        // are cheap but nobody is waiting to send them, so a real download goes first.
+        priority: (full.watermark ? 10 : 1) + (isVideo ? 5 : 0) + (preview ? 3 : 0),
       },
     );
     return this.toDto(row!);
@@ -143,11 +177,13 @@ export class RendersService {
    * What a render of `format` would be made from right now: the watermark and the hash of
    * everything that changes pixels. A render whose hash differs is out of date.
    */
-  private inputFor(event: { updatedAt: Date; templateId: string | null; site?: unknown }, features: Set<string>, format: RenderRow['format']) {
+  private inputFor(event: { updatedAt: Date; templateId: string | null; site?: unknown }, features: Set<string>, format: RenderRow['format'], preview = false) {
     const isVideo = VIDEO_FORMATS.has(format);
-    const watermark = isVideo ? !features.has('video_hd') : format === 'print_pdf' ? false : !features.has('image_hd');
+    // Previews are always marked, also on paid invitations.
+    const watermark = preview || (isVideo ? !features.has('video_hd') : format === 'print_pdf' ? false : !features.has('image_hd'));
     const inputHash = hashJson({
       v: 1,
+      preview: preview || undefined,
       format,
       watermark,
       eventUpdatedAt: event.updatedAt.toISOString(),
@@ -170,16 +206,17 @@ export class RendersService {
     ]);
     const seen = new Set<string>();
     const items = rows.filter((r) => (seen.has(r.format) ? false : (seen.add(r.format), true)));
-    return { items: items.map((r) => ({ ...this.toDto(r), stale: r.inputHash !== this.inputFor(event, features, r.format).inputHash })) };
+    return { items: items.map((r) => ({ ...this.toDto(r), stale: r.inputHash !== this.inputFor(event, features, r.format, isPreviewRender(r)).inputHash })) };
   }
 
   /** Public cover image for link previews (OG image) — first page of the newest completed image render. */
   async coverUrl(eventId: string): Promise<string | null> {
+    // The full-quality image when one was made, else the preview (it still beats no link card).
     const [row] = await this.db
       .select()
       .from(renders)
       .where(and(eq(renders.eventId, eventId), eq(renders.format, 'image'), eq(renders.status, 'completed')))
-      .orderBy(desc(renders.createdAt))
+      .orderBy(desc(renders.freeCounted), desc(renders.createdAt))
       .limit(1);
     const first = row?.outputs[0];
     return first ? this.storage.publicUrl(first.key) : null;
@@ -194,6 +231,7 @@ export class RendersService {
       progress: r.progress,
       watermark: r.watermark,
       freeCounted: r.freeCounted,
+      preview: isPreviewRender(r),
       outputs: r.outputs.map((o) => ({ url: this.storage.publicUrl(o.key), contentType: o.contentType, bytes: o.bytes })),
       error: r.error,
       createdAt: r.createdAt.toISOString(),

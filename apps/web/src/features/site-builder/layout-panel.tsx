@@ -69,7 +69,7 @@ export function LayoutPanel({ doc, setDoc, ctx, language, photoUrls }: { doc: Si
         <div className="flex flex-col gap-5">
           {kit.photos.map((slot) => {
             const v = custom.photos[slot.key];
-            const src = (v?.assetId ? ctx.assets[v.assetId] : undefined) ?? photoUrls[slot.from] ?? photoUrls[0];
+            const src = (v?.assetId ? (ctx.thumbs[v.assetId] ?? ctx.assets[v.assetId]) : undefined) ?? photoUrls[slot.from] ?? photoUrls[0];
             const fx = v?.fx ?? 50;
             const fy = v?.fy ?? 50;
             const zoom = v?.zoom ?? 1;

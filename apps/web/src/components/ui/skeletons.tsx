@@ -54,11 +54,11 @@ export function PageSkeleton({ variant = 'list' }: { variant?: 'list' | 'grid' |
 /** Fallback for a gallery of 9:16 cards (template pickers, design libraries). */
 export function GallerySkeleton({ count = 8 }: { count?: number }) {
   return (
-    <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4" aria-busy aria-label="Loading designs">
+    <ul className="template-grid mt-5" aria-busy aria-label="Loading designs">
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <div className="skeleton aspect-[9/16] w-full" />
-          <div className="skeleton mt-3 h-4 w-2/3" />
+          <div className="skeleton aspect-[9/16] w-full !rounded-[12px]" />
+          <div className="skeleton mt-2.5 h-4 w-2/3" />
         </li>
       ))}
     </ul>

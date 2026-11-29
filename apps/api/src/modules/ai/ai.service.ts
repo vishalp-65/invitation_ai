@@ -294,7 +294,7 @@ export class AiService {
       const source = await this.media.getOwnedAsset(user, input.sourceAssetId);
       const urls = await this.media.urlsFor([source.id]);
       references = [urls.get(source.id)!];
-      prompt = input.kind === 'caricature' ? caricaturePrompt(input.prompt) : input.kind === 'painting' ? paintingPrompt(input.prompt) : portraitCutoutPrompt();
+      prompt = input.kind === 'caricature' ? caricaturePrompt(input.prompt) : input.kind === 'painting' ? paintingPrompt(input.prompt, input.style) : portraitCutoutPrompt();
     }
 
     // Backgrounds and photo paintings share the invitation's AI allowance, then pack credits.
@@ -327,7 +327,7 @@ export class AiService {
         kind: 'ai_image',
         buffer: result.buffer,
         contentType: result.mediaType,
-        meta: { aiKind: input.kind, model },
+        meta: { aiKind: input.kind, model, ...(input.style ? { style: input.style } : {}), ...(input.sourceAssetId ? { sourceAssetId: input.sourceAssetId } : {}) },
       });
       const logRow = { eventId: event.id, model, costUsd: result.usage.costUsd?.toString(), assetId: asset.id, input: { kind: input.kind, ...(charge ? { paid: charge } : {}) } };
       if (charge === 'allowance') {

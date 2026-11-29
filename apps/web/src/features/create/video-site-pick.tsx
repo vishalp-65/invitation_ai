@@ -77,7 +77,7 @@ export function VideoSitePick({ compact }: { compact?: boolean } = {}) {
       <Dialog open={open && !previewId} onClose={() => setOpen(false)} title={t('vsTitle')} size="lg" focusField={false}>
         <p className="text-ink-soft">{t('vsBody')}</p>
         {open && <SiteDesignFonts designs={designs} />}
-        <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="template-grid mt-5">
           {open &&
             designs.map((x) => (
               <SiteDesignTile key={x.id} design={x} format="video" selected={x.id === current.id} onPick={choose} onOpen={(y) => setPreviewId(y.id)} eventType={d.type} />

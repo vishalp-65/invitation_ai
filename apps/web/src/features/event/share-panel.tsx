@@ -2,7 +2,7 @@
 
 import { FREE_PLAN, type EventDto, type RenderDto, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Crown, Download, ExternalLink, FileText, Film, Globe, Image as ImageIcon, Printer, RefreshCw, Share2, Sparkles, Timer } from 'lucide-react';
+import { Check, Copy, Crown, Download, ExternalLink, Eye, FileText, Film, Globe, Image as ImageIcon, Printer, RefreshCw, Share2, Sparkles, Timer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EventPhotos } from './event-photos';
 import { QrSettingsCard } from './qr-settings';
@@ -10,6 +10,8 @@ import { PhotoBgForEvent } from './photo-bg-settings';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { ProtectedMedia } from '@/components/ui/protected-media';
 import { api, ApiError } from '@/lib/api';
 import { qk, useCreateRender, useRenders } from '@/lib/hooks';
 import { track } from '@/lib/track';
@@ -51,6 +53,7 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   const live = event.status === 'published';
   const [copied, setCopied] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [viewing, setViewing] = useState<RenderDto | null>(null);
 
   // Free plan: how many of the account's watermarked images / videos are used (paid invitations skip it).
   const paid = event.features.includes('image_hd') && event.features.includes('video_hd');
@@ -100,8 +103,8 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   // An out-of-date file counts as "being made": it is remade automatically (below), never shared as is.
   const stateOf = (r?: RenderDto) => (!r ? 'none' : r.stale && r.status !== 'failed' ? 'busy' : r.status === 'completed' ? 'ready' : r.status === 'failed' ? 'none' : 'busy');
 
-  // After edits (editor, details, design), remake the card image and video that were already made.
-  // `auto`: like the first cover, it uses no free image/video until it is actually shared.
+  // After edits (editor, details, design), remake the preview of the image and video already made.
+  // `auto`: a cheap low-quality preview; the full file is made only when it is shared.
   const refreshed = useRef(new Set<string>());
   useEffect(() => {
     for (const r of [img, vid]) {
@@ -112,11 +115,24 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
         .catch(() => undefined);
     }
   }, [img, vid, event.id, qc]);
+  // Files asked for by Share that were still being made: offer to send each once it is ready
+  // (the browser opens the share sheet only from a tap, so it cannot send it by itself).
+  const waiting = useRef(new Set<string>());
+  useEffect(() => {
+    for (const r of [img, vid]) {
+      if (!r || !waiting.current.has(r.id) || (r.status !== 'completed' && r.status !== 'failed')) continue;
+      waiting.current.delete(r.id);
+      if (r.status === 'failed') toast.error(r.error ?? t('failed'));
+      else toast.success(t('fullReady'), { action: { label: t('hubShareFile'), onClick: () => void shareOut(r) }, duration: 15_000 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shareOut is recreated each render
+  }, [img, vid]);
   const shareOut = async (r0: RenderDto) => {
-    // The automatic link-preview cover uses a free image only once it is actually shared.
-    const r = (r0.watermark && !r0.freeCounted) || r0.stale ? await make(r0.format) : r0;
+    // A preview is never sent: sharing makes (or reuses) the full-quality file first.
+    const r = r0.preview || r0.stale ? await make(r0.format) : r0;
     if (r && r.status !== 'completed') {
-      toast(t('updating'));
+      toast(r0.preview ? t('makingFull') : t('updating'));
+      waiting.current.add(r.id);
       return;
     }
     const o = r?.outputs[0];
@@ -148,11 +164,17 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             status={stateOf(img) === 'ready' ? t('hubReady') : stateOf(img) === 'busy' ? t('hubMaking') : t('hubNotYet')}
             tone={stateOf(img) === 'ready' ? 'leaf' : 'muted'}
             thumb={img?.status === 'completed' ? img.outputs[0]?.url : undefined}
+            badge={img?.preview && img.status === 'completed' ? t('previewBadge') : undefined}
           >
             {img?.status === 'completed' ? (
-              <Button size="sm" className="w-full" onClick={() => void shareOut(img)}>
-                <Share2 className="size-4" /> {t('hubShareFile')}
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" className="flex-1" onClick={() => void shareOut(img)}>
+                  <Share2 className="size-4" /> {t('hubShareFile')}
+                </Button>
+                <Button size="sm" variant="line" onClick={() => setViewing(img)} aria-label={t('previewView')}>
+                  <Eye className="size-4" />
+                </Button>
+              </div>
             ) : (
               <Button size="sm" className="w-full" variant="line" loading={stateOf(img) === 'busy' || (create.isPending && create.variables === 'image')} onClick={() => make('image')}>
                 {t('hubMakeImage')}
@@ -165,11 +187,17 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             help={t('hubVideoHelp')}
             status={stateOf(vid) === 'ready' ? t('hubReady') : stateOf(vid) === 'busy' ? t('hubMaking') : t('hubNotYet')}
             tone={stateOf(vid) === 'ready' ? 'leaf' : 'muted'}
+            badge={vid?.preview && vid.status === 'completed' ? t('previewBadge') : undefined}
           >
             {vid?.status === 'completed' ? (
-              <Button size="sm" className="w-full" onClick={() => void shareOut(vid)}>
-                <Share2 className="size-4" /> {t('hubShareFile')}
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" className="flex-1" onClick={() => void shareOut(vid)}>
+                  <Share2 className="size-4" /> {t('hubShareFile')}
+                </Button>
+                <Button size="sm" variant="line" onClick={() => setViewing(vid)} aria-label={t('previewView')}>
+                  <Eye className="size-4" />
+                </Button>
+              </div>
             ) : (
               <Button size="sm" className="w-full" variant="line" loading={stateOf(vid) === 'busy' || (create.isPending && create.variables === 'video')} onClick={() => make('video')}>
                 {t('hubMakeVideo')}
@@ -248,7 +276,8 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           {FORMATS.map(({ format, icon, feature }) => {
             const label = t(`f_${format}`);
             const help = t(`f_${format}Help`);
-            const r = renders?.find((x) => x.format === format);
+            // Previews are for looking at in the app, not files: this list only offers full files.
+            const r = renders?.find((x) => x.format === format && !x.preview);
             const locked = feature && !event.features.includes(feature);
             const busy = r && (r.status === 'queued' || r.status === 'processing');
             const done = r?.status === 'completed';
@@ -314,6 +343,30 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           })}
         </ul>
       </Panel>
+
+      <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.format === 'image' ? t('hubImage') : t('hubVideo')}>
+        {viewing?.outputs[0] && (
+          <div className="flex flex-col items-center gap-3">
+            <ProtectedMedia
+              key={viewing.id}
+              src={viewing.outputs[0].url}
+              kind={viewing.outputs[0].contentType.startsWith('video/') ? 'video' : 'image'}
+              className="aspect-[9/16] w-full max-w-[300px] rounded-[12px] border border-ink/10 bg-ink/[0.03]"
+            />
+            {viewing.preview && <p className="text-center text-xs text-ink-soft">{t('previewNote')}</p>}
+            <Button
+              className="w-full"
+              onClick={() => {
+                const r = viewing;
+                setViewing(null);
+                void shareOut(r);
+              }}
+            >
+              <Share2 className="size-4" /> {t('hubShareFile')}
+            </Button>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }
@@ -361,6 +414,7 @@ function OutputTile({
   status,
   tone,
   thumb,
+  badge,
   children,
 }: {
   icon: typeof ImageIcon;
@@ -369,6 +423,8 @@ function OutputTile({
   status: string;
   tone: 'leaf' | 'muted';
   thumb?: string;
+  /** e.g. "Preview": what is ready is only the in-app preview, not the full file yet. */
+  badge?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -376,13 +432,16 @@ function OutputTile({
       <div className="flex items-start gap-3">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt="" className="size-10 shrink-0 rounded-[8px] border border-ink/10 object-cover" loading="lazy" />
+          <img src={thumb} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} className="pointer-events-none size-10 shrink-0 select-none rounded-[8px] border border-ink/10 object-cover" loading="lazy" />
         ) : (
           <IconTile icon={Icon} />
         )}
         <div className="min-w-0 flex-1">
           <h3 className="text-[1rem] leading-tight">{title}</h3>
-          <StatusPill tone={tone}>{status}</StatusPill>
+          <div className="flex flex-wrap gap-1">
+            <StatusPill tone={tone}>{status}</StatusPill>
+            {badge && <StatusPill tone="muted">{badge}</StatusPill>}
+          </div>
         </div>
       </div>
       <p className="flex-1 text-sm text-ink-soft">{help}</p>

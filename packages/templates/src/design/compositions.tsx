@@ -4,6 +4,7 @@ import { AbsoluteFill, Audio, continueRender, delayRender, interpolate, Offthrea
 import { loadFamily } from '../fonts';
 import { DesignPage, fontsForPages, type RenderGate } from './DesignPage';
 import { BrandOutro } from '../components/BrandOutro';
+import { PreviewMark } from '../components/PreviewMark';
 
 /** Serialisable props for designed cards (Remotion inputProps). */
 export interface DesignRenderProps {
@@ -14,6 +15,8 @@ export interface DesignRenderProps {
   page: number;
   watermark: boolean;
   watermarkText: string;
+  /** Automatic low-quality in-app preview: tiled PREVIEW mark over the whole card. */
+  preview?: boolean;
   musicUrl: string | null;
   aiClipUrl: string | null;
   /** Where the painted art (`/art/...`) is served (the web app); the renderer runs on another origin. */
@@ -71,6 +74,7 @@ export function DesignCard(props: DesignRenderProps) {
           <Watermark text={props.watermarkText} />
         </AbsoluteFill>
       )}
+      {props.preview && <PreviewMark />}
     </AbsoluteFill>
   );
 }
@@ -132,6 +136,7 @@ export function DesignVideo(props: DesignRenderProps) {
           <Watermark text={props.watermarkText} />
         </AbsoluteFill>
       )}
+      {props.preview && <PreviewMark />}
       {props.watermark && <BrandOutro />}
       {props.musicUrl && (
         <Audio

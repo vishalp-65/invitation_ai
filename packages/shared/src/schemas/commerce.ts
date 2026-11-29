@@ -10,8 +10,8 @@ export const createRenderSchema = z.object({
   eventId: z.uuid(),
   format: z.enum(RENDER_FORMATS),
   /**
-   * Made by the app, not asked for by the user (the link-preview cover on Finish). Doesn't use a
-   * free-plan image until the user downloads it.
+   * Made by the app, not asked for by the user: a low-quality, watermarked preview to show in the
+   * app. Uses no free-plan allowance; sharing or downloading renders the full-quality file.
    */
   auto: z.boolean().optional(),
 });
@@ -26,6 +26,8 @@ export interface RenderDto {
   watermark: boolean;
   /** False for the automatic link-preview cover until the user downloads it (free-plan count). */
   freeCounted: boolean;
+  /** Automatic low-quality, watermarked in-app preview: show it, never share or download it. */
+  preview: boolean;
   outputs: Array<{ url: string; contentType: string; bytes: number }>;
   error: string | null;
   createdAt: string;

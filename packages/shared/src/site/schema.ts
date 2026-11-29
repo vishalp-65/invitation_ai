@@ -103,6 +103,8 @@ export const siteSectionSchema = z.discriminatedUnion('type', [
     type: z.literal('hero'),
     variant: z.enum(['classic', 'photo', 'arch', 'split', 'scene']).default('classic'),
     showPhoto: z.boolean().default(true),
+    /** Frame for the cover photo (any design); left out, the layout picks one. */
+    photoFrame: z.enum(['arch', 'circle', 'rounded', 'polaroid']).optional(),
     showCountdown: z.boolean().default(true),
   }),
   z.object({ ...base, type: z.literal('welcome'), body: text(1200).default('') }),

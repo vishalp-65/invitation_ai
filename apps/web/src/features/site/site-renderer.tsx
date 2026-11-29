@@ -3,11 +3,12 @@
 import { getLanguage, getSiteDesign, RTL_LANGUAGES, siteMusicUrl, type LanguageCode, type PublicSiteDto, type SiteDoc } from '@cardai/shared';
 import { Ambient, Divider } from '@cardai/templates/scenes';
 import { CalendarHeart, Languages, MapPin, Music2, Pause, Share2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrandBar, BrandFooter, CappedNote } from './brand';
 import { safeHref, SiteProvider } from './context';
 import { EntryPass, SaveTheDateRibbon } from './interactive';
 import { MotionContext, Petals, useEffectiveMotion } from './motion';
+import { MusicProvider } from './music';
 import { Opening } from './opening';
 import { BandArt } from './photo-look';
 import { LiveBar } from './extras';
@@ -114,32 +115,75 @@ export function SiteRenderer({
   const monogram = names.length ? names.map((n) => [...n][0]).join('') : [...(content.headline || data.event.title)][0] ?? '';
   const first = data.functions[0];
 
-  function playMusic() {
-    if (!audio.current || !musicUrl || musicBroken) return;
-    void audio.current
-      .play()
-      .then(() => setPlaying(true))
-      .catch((e: unknown) => {
-        // Missing library file (not added yet) → hide the button; autoplay blocks are ignored.
-        if (e instanceof DOMException && e.name === 'NotSupportedError') setMusicBroken(true);
-      });
-  }
+  // Set once the guest pauses: we never restart music they turned off.
+  const pausedByGuest = useRef(false);
 
-  // Layouts with their own play button (Our Playlist) drive the page's music.
+  /** Resolves true once sound is playing. `playing` itself follows the element's play/pause events. */
+  const playMusic = useCallback(async (): Promise<boolean> => {
+    const el = audio.current;
+    if (!el) return false;
+    if (!el.paused) return true;
+    try {
+      await el.play();
+      pausedByGuest.current = false;
+      return true;
+    } catch (e) {
+      // Missing library file → hide the button. NotAllowedError (autoplay block) waits for a tap.
+      if (e instanceof DOMException && e.name === 'NotSupportedError') setMusicBroken(true);
+      return false;
+    }
+  }, []);
+
+  const toggleMusic = useCallback(() => {
+    const el = audio.current;
+    if (!el) return;
+    if (el.paused) void playMusic();
+    else {
+      pausedByGuest.current = true;
+      el.pause();
+    }
+  }, [playMusic]);
+
+  const hasMusic = Boolean(musicUrl) && !musicBroken;
+
+  // Start the music as soon as the page is open. Browsers block sound without a gesture, so if
+  // autoplay is refused, the guest's first tap / key anywhere on the page starts it (once).
   useEffect(() => {
-    const toggle = () => {
-      if (!audio.current) return;
-      if (playing) {
-        audio.current.pause();
-        setPlaying(false);
-      } else playMusic();
+    if (preview || !started || !hasMusic) return;
+    const ac = new AbortController();
+    const onGesture = (e: Event) => {
+      if (pausedByGuest.current) return ac.abort();
+      // A tap on a play button toggles music itself; starting here too would undo it.
+      if (e.target instanceof Element && e.target.closest('[data-music-toggle]')) return;
+      void playMusic().then((ok) => ok && ac.abort());
     };
-    window.addEventListener('inv:music-toggle', toggle);
-    return () => window.removeEventListener('inv:music-toggle', toggle);
-  });
+    for (const type of ['pointerdown', 'keydown', 'touchend']) {
+      window.addEventListener(type, onGesture, { capture: true, passive: true, signal: ac.signal });
+    }
+    void playMusic().then((ok) => ok && ac.abort());
+    return () => ac.abort();
+  }, [preview, started, hasMusic, musicUrl, playMusic]);
+
+  // Guest switches to another app / tab: pause, and pick up again when they come back.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('inv:music-state', { detail: playing }));
-  }, [playing]);
+    if (!hasMusic) return;
+    let resume = false;
+    const onVisibility = () => {
+      const el = audio.current;
+      if (!el) return;
+      if (document.hidden) {
+        resume = !el.paused;
+        if (resume) el.pause();
+      } else if (resume && !pausedByGuest.current) {
+        resume = false;
+        void playMusic();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [hasMusic, playMusic]);
+
+  const music = useMemo(() => ({ available: hasMusic, playing, toggle: toggleMusic }), [hasMusic, playing, toggleMusic]);
 
   async function share() {
     const url = data.shortUrl;
@@ -154,6 +198,7 @@ export function SiteRenderer({
 
   return (
     <MotionContext.Provider value={level}>
+      <MusicProvider value={music}>
       <SiteProvider data={ctxData} content={content} language={language} guestToken={guestToken} accessKey={accessKey} preview={preview}>
         <link rel="stylesheet" href={fontsHref} />
         <div
@@ -239,16 +284,20 @@ export function SiteRenderer({
           <div className="fixed right-3 top-3 z-40 flex flex-col gap-2">
             {musicUrl && !musicBroken && (
               <>
-                <audio ref={audio} src={musicUrl} loop preload="none" onError={() => setMusicBroken(true)} />
+                <audio
+                  ref={audio}
+                  src={musicUrl}
+                  loop
+                  playsInline
+                  preload="none"
+                  onPlay={() => setPlaying(true)}
+                  onPause={() => setPlaying(false)}
+                  onError={() => setMusicBroken(true)}
+                />
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!audio.current) return;
-                    if (playing) {
-                      audio.current.pause();
-                      setPlaying(false);
-                    } else playMusic();
-                  }}
+                  data-music-toggle=""
+                  onClick={toggleMusic}
                   className="grid size-11 place-items-center rounded-full bg-black/35 text-white"
                   aria-label={playing ? 'Pause music' : 'Play music'}
                 >
@@ -300,6 +349,7 @@ export function SiteRenderer({
           </div>
         </div>
       </SiteProvider>
+      </MusicProvider>
     </MotionContext.Provider>
   );
 }

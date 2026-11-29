@@ -161,8 +161,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
   return (
     <>
       {/* What to make: the card catalog, or the cinematic designs as a video or a website. */}
-      <div className={inApp ? 'mt-6' : 'mt-10'}>
-        <div className="grid max-w-md grid-cols-3 border border-ink/15" role="tablist" aria-label={L('What are you making?')}>
+      <div className={inApp ? 'mt-5' : 'mt-7'}>
+        <div className="grid max-w-sm grid-cols-3 gap-1 rounded-[12px] border border-ink/15 p-1" role="tablist" aria-label={L('What are you making?')}>
           {(
             [
               ['card', ImageIcon, L('Image card')],
@@ -177,8 +177,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
               aria-selected={format === f}
               onClick={() => setFormat(f)}
               className={clsx(
-                'inline-flex h-12 items-center justify-center gap-2 text-[0.95rem] transition-colors',
-                format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+                'inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm transition-colors',
+                format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink',
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -190,23 +190,23 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
       </div>
 
       {/* Search */}
-      <div className="mt-6 flex gap-2">
+      <div className="mt-4 flex gap-2">
         <label className="relative flex-1">
           <span className="sr-only">{hi ? 'डिज़ाइन खोजें' : 'Search designs'}</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-ink-soft" aria-hidden />
           <input
             type="search"
             value={state.q}
             onChange={(e) => setState({ ...state, q: e.target.value })}
             placeholder={siteMode ? L('Search palace, garden, night, floral…') : hi ? 'खोजें: शादी, गणेश, लाल, फूल, निकाह…' : 'Search shaadi, ganesha, maroon, floral…'}
-            className="h-14 w-full border border-ink/15 bg-transparent pl-12 pr-11 text-base text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full rounded-[12px] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {state.q && (
             <button
               type="button"
               onClick={() => setState({ ...state, q: '' })}
-              className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center text-ink-soft hover:bg-ink/[0.05] hover:text-ink"
+              className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[8px] text-ink-soft hover:bg-ink/[0.05] hover:text-ink"
               aria-label={hi ? 'साफ़ करें' : 'Clear search'}
             >
               <X className="size-4" />
@@ -216,7 +216,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="press inline-flex h-14 shrink-0 items-center gap-2 border border-ink/15 px-4 text-[0.95rem] transition-colors hover:border-ink/40 lg:hidden"
+          className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-[12px] border border-ink/15 px-4 text-[0.95rem] transition-colors hover:border-ink/40 lg:hidden"
         >
           <SlidersHorizontal className="size-4.5" aria-hidden />
           {hi ? 'फ़िल्टर' : 'Filters'}
@@ -228,8 +228,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
       <nav
         className={
           inApp
-            ? 'sticky top-14 z-20 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-16 lg:-mx-10 lg:px-10'
-            : 'sticky top-16 z-20 -mx-6 mt-8 border-b border-ink/10 bg-ivory/90 px-6 backdrop-blur-xl lg:-mx-12 lg:px-12'
+            ? 'sticky top-14 z-20 -mx-4 mt-4 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-16 lg:-mx-10 lg:px-10'
+            : 'sticky top-16 z-20 -mx-6 mt-4 border-b border-ink/10 bg-ivory/90 px-6 backdrop-blur-xl lg:-mx-12 lg:px-12'
         }
         aria-label={hi ? 'अवसर' : 'Occasion'}
       >
@@ -244,8 +244,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
                 aria-pressed={occasion === o}
                 onClick={() => setOccasion(o)}
                 className={clsx(
-                  'h-12 shrink-0 whitespace-nowrap border-b text-sm transition-colors',
-                  occasion === o ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink',
+                  'h-11 shrink-0 whitespace-nowrap border-b-2 text-sm transition-colors',
+                  occasion === o ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:border-ink/30 hover:text-ink',
                 )}
               >
                 {label}
@@ -255,7 +255,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
         </div>
       </nav>
 
-      <div className="mt-10 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
+      <div className="mt-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
         {/* Desktop filters */}
         <aside className="hidden lg:block" aria-label={hi ? 'फ़िल्टर' : 'Filters'}>
           <div className="sticky top-[8.5rem] max-h-[calc(100dvh-10rem)] overflow-y-auto pb-6 [scrollbar-width:none]">
@@ -291,7 +291,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
               <Select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as Sort)}
-                className="h-10 w-auto min-w-40 text-sm"
+                className="h-9 w-auto min-w-40 !rounded-[10px] text-sm"
                 aria-label={hi ? 'क्रम' : 'Sort designs'}
               >
                 {SORTS.map(([id, en, h]) => (
@@ -307,7 +307,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             ) : (
               <>
                 <SiteDesignFonts designs={siteDesigns} />
-                <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
+                <ul className="template-grid mt-5">
                   {siteDesigns.map((d) => (
                     <SiteDesignTile key={d.id} design={d} format={format} onOpen={(x) => setPreviewId(x.id)} href={siteHref} eventType={eventType} />
                   ))}
@@ -319,7 +319,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
           ) : families.length === 0 ? (
             <div className="mt-5"><NoTemplates hi={hi} onReset={resetAll} /></div>
           ) : (
-            <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
+            <ul className="template-grid mt-5">
               {families.map((f, i) => (
                 <FamilyTile
                   key={f.id}
@@ -367,7 +367,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="border-t border-ink/10 py-6 first:border-t-0 first:pt-0">
+    <fieldset className="border-t border-ink/10 py-5 first:border-t-0 first:pt-0">
       <legend className="float-left mb-4 w-full font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ink-soft">{title}</legend>
       <div className="clear-both">{children}</div>
     </fieldset>
@@ -406,7 +406,7 @@ function FilterPanel({
   return (
     <div>
       <Section title={hi ? 'कीमत' : 'Price'}>
-        <div className="grid grid-cols-3 border border-ink/15" role="radiogroup">
+        <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-ink/15 p-1" role="radiogroup">
           {prices.map(([id, label]) => (
             <button
               key={id}
@@ -415,8 +415,8 @@ function FilterPanel({
               aria-checked={price === id}
               onClick={() => onPrice(id)}
               className={clsx(
-                'h-10 text-sm transition-colors',
-                price === id ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+                'h-8 rounded-[7px] text-sm transition-colors',
+                price === id ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink',
               )}
             >
               {label}
@@ -443,8 +443,8 @@ function FilterPanel({
                 aria-pressed={look === id}
                 onClick={() => onLook?.(id)}
                 className={clsx(
-                  'h-9 border px-3 text-sm transition-colors',
-                  look === id ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/30',
+                  'h-8 rounded-full border px-3 text-sm transition-colors',
+                  look === id ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
                 )}
               >
                 {label}
@@ -468,7 +468,7 @@ function FilterPanel({
                 aria-pressed={on}
                 onClick={() => onChange({ ...state, colors: toggle(state.colors, c.id) })}
                 className={clsx(
-                  'relative grid aspect-square w-full place-items-center rounded-full ring-offset-2 ring-offset-ivory transition-[box-shadow]',
+                  'relative grid aspect-square w-full place-items-center rounded-full ring-offset-2 ring-offset-ivory transition-[box-shadow,scale] hover:scale-110',
                   on ? 'ring-2 ring-ink' : 'ring-1 ring-ink/15 hover:ring-ink/40',
                 )}
                 style={{ background: c.swatch }}
@@ -491,8 +491,8 @@ function FilterPanel({
                 aria-pressed={on}
                 onClick={() => onChange({ ...state, styles: toggle(state.styles, s.id) })}
                 className={clsx(
-                  'h-9 border px-3 text-sm transition-colors',
-                  on ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/30',
+                  'h-8 rounded-full border px-3 text-sm transition-colors',
+                  on ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
                 )}
               >
                 {hi ? s.labelHi : s.label}
@@ -506,7 +506,7 @@ function FilterPanel({
         <Select
           value={state.community}
           onChange={(e) => onChange({ ...state, community: e.target.value })}
-          className="h-11 w-full text-sm"
+          className="h-10 w-full !rounded-[10px] text-sm"
           aria-label={hi ? 'परंपरा' : 'Tradition'}
         >
           <option value="">{hi ? 'कोई भी' : 'Any tradition'}</option>
@@ -570,7 +570,7 @@ function ActiveChips({
           key={c.key}
           type="button"
           onClick={c.remove}
-          className="inline-flex h-8 items-center gap-1.5 border border-ink/15 pl-2.5 pr-1.5 font-mono text-xs text-ink transition-colors hover:border-ink/40"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-ink/15 pl-3 pr-2 font-mono text-xs text-ink transition-colors hover:border-ink/40"
           aria-label={`${hi ? 'हटाएँ' : 'Remove'} ${typeof c.label === 'string' ? c.label : ''}`.trim()}
         >
           {c.label}

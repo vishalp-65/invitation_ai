@@ -18,6 +18,8 @@ export interface SiteCtx {
   heading: (s: Pick<SiteSection, 'type' | 'title'>) => string;
   t: (en: string, hi: string) => string;
   asset: (id: string | undefined) => string | undefined;
+  /** The small copy of a photo URL when there is one (grids); the full photo otherwise. */
+  thumb: (src: string) => string;
   /** Cinematic design pack, or null for the classic look. */
   design: SiteDesign | null;
 }
@@ -72,6 +74,7 @@ export function SiteProvider({
       heading: (s) => sectionHeading(s, language),
       t: (en, h) => (hi ? h : en),
       asset: (id) => (id ? data.media.assets[id] : undefined),
+      thumb: (src) => data.media.thumbs?.[src] ?? src,
       design: getSiteDesign(data.site.design),
     };
   }, [data, content, language, guestToken, accessKey, preview]);

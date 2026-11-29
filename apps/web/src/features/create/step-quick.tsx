@@ -34,7 +34,20 @@ const TRADITION_CATEGORIES = new Set(['wedding', 'religious', 'family']);
  * Details, in short cards beside a live preview. Only names, date and venue are required;
  * everything else is edited on the card later. The design is picked after this, with these details on it.
  */
-export function StepQuick({ heading, showErrors, onRescan, footer }: { heading?: ReactNode; showErrors: boolean; onRescan: () => void; footer?: ReactNode }) {
+export function StepQuick({
+  heading,
+  showErrors,
+  onRescan,
+  onChangeDesign,
+  footer,
+}: {
+  heading?: ReactNode;
+  showErrors: boolean;
+  onRescan: () => void;
+  /** Open the design step (shown when a design was already chosen, e.g. in the gallery). */
+  onChangeDesign?: () => void;
+  footer?: ReactNode;
+}) {
   const d = useDraft();
   const t = useTranslations('create');
   const hi = useLocale() === 'hi';
@@ -288,9 +301,9 @@ export function StepQuick({ heading, showErrors, onRescan, footer }: { heading?:
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
-            className="press flex w-full items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-ink/15 p-4 text-left transition-colors hover:border-ink/40 sm:p-5"
+            className="press flex w-full items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/15 p-3.5 text-left transition-colors hover:border-ink/40 sm:gap-4 sm:p-5"
           >
-            <span className="grid size-10 shrink-0 place-items-center border border-ink/15 text-ink-soft">
+            <span className="grid size-8 shrink-0 place-items-center border border-ink/15 text-ink-soft sm:size-10">
               <Plus className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
@@ -314,11 +327,25 @@ export function StepQuick({ heading, showErrors, onRescan, footer }: { heading?:
           <div className="editor-stage rounded-[var(--radius-card)] border border-ink/10 p-5">
             <DraftPreview className="mx-auto w-[min(100%,calc((100dvh-13rem)*0.5625))]" />
           </div>
-          <p className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-soft">
-            <span className="size-1.5 animate-pulse rounded-full bg-gold" aria-hidden />
-            {t('livePreview')}
-            {template && <span className="truncate text-ink">· {template.family?.name ?? template.name}</span>}
-          </p>
+          {/* The design already chosen (gallery link or an earlier pick): name it, with one way to change it. */}
+          {d.designChosen && template ? (
+            <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+              <p className="min-w-0 truncate text-ink-soft">
+                {t('yourDesign')} <span className="text-ink">· {template.family?.name ?? template.name}</span>
+              </p>
+              {onChangeDesign && (
+                <button type="button" onClick={onChangeDesign} className="shrink-0 underline underline-offset-4 hover:text-ink">
+                  {t('changeDesignLink')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-soft">
+              <span className="size-1.5 animate-pulse rounded-full bg-gold" aria-hidden />
+              {t('livePreview')}
+              {template && <span className="truncate text-ink">· {template.family?.name ?? template.name}</span>}
+            </p>
+          )}
         </div>
       </aside>
     </div>
@@ -329,7 +356,7 @@ export function StepQuick({ heading, showErrors, onRescan, footer }: { heading?:
 function FunctionChips({ names, onAdd }: { names: string[]; onAdd: (name: string) => void }) {
   const t = useTranslations('create');
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4">
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4 sm:mt-5">
       <span className="mr-1 text-sm text-ink-soft">{t('addFunction')}</span>
       {names.map((name) => (
         <Chip key={name} onClick={() => onAdd(name)} className="h-9 gap-1.5">
@@ -349,22 +376,22 @@ function Section({ n, done, flag, icon, title, sub, optional, children }: { n: n
   const t = useTranslations('create');
   const hi = useLocale() === 'hi';
   return (
-    <section className={clsx('border bg-ink/[0.02] p-5 transition-colors duration-500 sm:p-7', flag ? 'border-gold/50' : done ? 'border-ink/20' : 'border-ink/10')}>
-      <header className="mb-6 flex items-start gap-4 sm:gap-5">
+    <section className={clsx('rounded-[var(--radius-card)] border bg-ink/[0.02] p-4 transition-colors duration-500 sm:p-7', flag ? 'border-gold/50' : done ? 'border-ink/20' : 'border-ink/10')}>
+      <header className="mb-4 flex items-start gap-3 sm:mb-6 sm:gap-5">
         <span
-          className={clsx('grid size-10 shrink-0 place-items-center border font-mono text-xs transition-colors duration-500', done ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft')}
+          className={clsx('grid size-8 shrink-0 sm:size-10 place-items-center border font-mono text-xs transition-colors duration-500', done ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft')}
           aria-hidden
         >
           {done ? <Check className="size-4 animate-pop" strokeWidth={2.5} /> : String(n).padStart(2, '0')}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-2.5 text-lg sm:text-xl">
+          <h2 className="flex flex-wrap items-center gap-2 text-[1.0625rem] leading-snug sm:gap-2.5 sm:text-xl">
             {title}
             {optional && <span className="border border-ink/15 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-ink-soft">{t('optional')}</span>}
             {flag && <CheckBadge hi={hi} />}
           </h2>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
-            <span className="text-ink-soft/70" aria-hidden>
+          <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-soft">
+            <span className="mt-0.5 text-ink-soft/70 max-sm:hidden" aria-hidden>
               {icon}
             </span>
             {sub}

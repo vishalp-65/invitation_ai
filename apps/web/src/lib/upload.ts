@@ -59,6 +59,12 @@ export async function uploadPhoto(eventId: string, original: File, onStatus?: On
   return send(eventId, file, file.type || original.type, onStatus);
 }
 
+/** An edited photo (already sized in the browser) goes up as a new photo; the original stays. */
+export async function uploadEditedPhoto(eventId: string, blob: Blob, onStatus?: OnUploadStatus): Promise<MediaAssetDto> {
+  if (blob.size > MAX_PHOTO_MB * 1024 * 1024) throw new Error(`That photo is too large. Keep it under ${MAX_PHOTO_MB} MB.`);
+  return send(eventId, blob, blob.type || 'image/jpeg', onStatus);
+}
+
 export interface BatchResult {
   done: MediaAssetDto[];
   failed: { name: string; message: string }[];
@@ -68,15 +74,19 @@ export interface BatchResult {
  * Uploads several photos a few at a time (phones on slow data choke when ten go up together) and
  * keeps the ones that worked when another fails. `onEach` fires as each file finishes.
  */
-export async function uploadPhotos(eventId: string, files: File[], opts: { concurrency?: number; onEach?: (finished: number, total: number) => void } = {}): Promise<BatchResult> {
+export async function uploadPhotos(eventId: string, files: File[], opts: { concurrency?: number; onEach?: (finished: number, total: number) => void; onStatus?: (index: number, s: UploadStatus) => void } = {}): Promise<BatchResult> {
   const out: BatchResult = { done: [], failed: [] };
+  const order = new Map<MediaAssetDto, number>();
   let next = 0;
   let finished = 0;
   const worker = async () => {
     while (next < files.length) {
-      const file = files[next++]!;
+      const index = next++;
+      const file = files[index]!;
       try {
-        out.done.push(await uploadPhoto(eventId, file));
+        const asset = await uploadPhoto(eventId, file, (st) => opts.onStatus?.(index, st));
+        order.set(asset, index);
+        out.done.push(asset);
       } catch (e) {
         out.failed.push({ name: file.name, message: (e as Error).message });
       }
@@ -84,6 +94,8 @@ export async function uploadPhotos(eventId: string, files: File[], opts: { concu
     }
   };
   await Promise.all(Array.from({ length: Math.min(opts.concurrency ?? 3, files.length) }, worker));
+  // Keep the order the host picked them in, whichever finished first.
+  out.done.sort((a, b) => order.get(a)! - order.get(b)!);
   return out;
 }
 

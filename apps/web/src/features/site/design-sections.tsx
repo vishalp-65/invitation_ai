@@ -1,12 +1,13 @@
 'use client';
 
-import { heroInk, type SiteDoc, type SiteSectionOf, type ThingIcon } from '@cardai/shared';
+import { heroInk, photoBgFor, type SiteDoc, type SiteSectionOf, type ThingIcon } from '@cardai/shared';
 import { Marker, WaxSeal } from '@cardai/templates/scenes';
 import { DressFigures, SceneLayer, SceneStill, VintageCar } from './lazy-art';
 import { AtSign, BedDouble, Baby, CalendarPlus, Camera, ChevronDown, CloudSun, Gift, Hash, Info, MapPin, Phone, SquareParking, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { safeHref, useSite } from './context';
 import { HeroPhotoBg } from './photo-bg';
+import { CoverPhoto } from './cover-photo';
 import { mapsUrl, useCountdown } from './utils';
 import { Letters, Reveal, useMotionLevel, useParallax, useScrollProgress } from './motion';
 import { RsvpForm } from './rsvp-form';
@@ -171,6 +172,8 @@ export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'h
   const night = design.scene.night;
   const greeting = data.guest ? data.guest.salutation || data.guest.name : null;
   const ink = heroInk(design);
+  // Every design can show the host's photo: framed on the cover, unless it is already the backdrop.
+  const cover = section.showPhoto && !photoBgFor(data.event.settings, data.media.photos, 'site') ? data.media.photos[0] : undefined;
   // The painted-edge filter is re-computed every frame under looping animations; the website
   // skips it (the video keeps it, rendering offline).
   const lite = true;
@@ -225,6 +228,11 @@ export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'h
               </>
             )}
           </p>
+        )}
+        {cover && (
+          <div className="inv-enter mt-6" style={delay(1900)}>
+            <CoverPhoto src={cover} frame={section.photoFrame ?? 'arch'} size="sm" color={ink} />
+          </div>
         )}
         {first && !shortDate && (
           <p className="inv-enter mt-4 text-lg" style={delay(2200)}>

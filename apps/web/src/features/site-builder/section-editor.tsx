@@ -9,18 +9,21 @@ import {
   type SiteSectionOf,
   type SiteTier,
 } from '@cardai/shared';
-import { ArrowDown, ArrowUp, ImagePlus, Lock, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Lock, Plus, Trash2, Wand2, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Chip, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { uploadPhoto } from '@/lib/upload';
+import { PhotoEditor, type EditablePhoto } from '@/features/event/photo-editor';
 
 export interface EditorCtx {
   eventId: string;
   functions: EventFunctionDto[];
   /** asset id → url (event photos). */
   assets: Record<string, string>;
+  /** asset id → small copy, for pickers and previews in the builder. */
+  thumbs: Record<string, string>;
   addAsset: (id: string, url: string) => void;
   tier: SiteTier;
   groups: string[];
@@ -46,7 +49,9 @@ export function PhotoField({ label, value, onChange, ctx }: { label: string; val
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [editing, setEditing] = useState<EditablePhoto | null>(null);
   const url = value ? ctx.assets[value] : undefined;
+  const thumb = value ? (ctx.thumbs[value] ?? url) : undefined;
   // Photos only (the asset map also holds the website song).
   const existing = Object.entries(ctx.assets).filter(([, u]) => !/\.mp3($|\?)/i.test(u));
 
@@ -69,7 +74,7 @@ export function PhotoField({ label, value, onChange, ctx }: { label: string; val
       <div className="mt-1.5 flex items-center gap-3">
         <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-ink/10 bg-ink/[0.03]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {url ? <img src={url} alt="" className="size-full object-cover" /> : <ImagePlus className="size-5 text-ink-soft" aria-hidden />}
+          {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : <ImagePlus className="size-5 text-ink-soft" aria-hidden />}
         </div>
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
@@ -79,6 +84,11 @@ export function PhotoField({ label, value, onChange, ctx }: { label: string; val
           {existing.length > 0 && (
             <Button size="sm" variant="line" onClick={() => setPicking((p) => !p)}>
               Choose
+            </Button>
+          )}
+          {value && url && (
+            <Button size="sm" variant="line" onClick={() => setEditing({ id: value, url })}>
+              <Wand2 className="size-4" /> Edit
             </Button>
           )}
           {value && (
@@ -101,11 +111,21 @@ export function PhotoField({ label, value, onChange, ctx }: { label: string; val
               className={`aspect-square overflow-hidden rounded-lg border-2 ${id === value ? 'border-primary' : 'border-transparent'}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="size-full object-cover" />
+              <img src={ctx.thumbs[id] ?? src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
             </button>
           ))}
         </div>
       )}
+      <PhotoEditor
+        eventId={ctx.eventId}
+        photo={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(a) => {
+          ctx.addAsset(a.id, a.url);
+          onChange(a.id);
+        }}
+        onUpgrade={ctx.onUpgrade}
+      />
     </div>
   );
 }
@@ -393,7 +413,7 @@ function TypeFields({ section, set, ctx }: { section: SiteSection; set: (patch: 
             <p className="text-[0.95rem] font-medium">Photos</p>
             <p className="text-sm text-ink-soft">Tap to include. None selected = your invitation’s gallery photos.</p>
             <div className="mt-2 grid grid-cols-4 gap-1.5">
-              {Object.entries(ctx.assets).map(([id, src]) => {
+              {Object.entries(ctx.assets).filter(([, u]) => !/\.mp3($|\?)/i.test(u)).map(([id, src]) => {
                 const on = section.assetIds.includes(id);
                 return (
                   <button
@@ -404,7 +424,7 @@ function TypeFields({ section, set, ctx }: { section: SiteSection; set: (patch: 
                     className={`relative aspect-square overflow-hidden rounded-lg border-2 ${on ? 'border-primary' : 'border-transparent opacity-70'}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="size-full object-cover" />
+                    <img src={ctx.thumbs[id] ?? src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                     {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-primary text-xs text-on-primary">{section.assetIds.indexOf(id) + 1}</span>}
                   </button>
                 );

@@ -187,15 +187,27 @@ export function caricaturePrompt(extra?: string) {
 }
 
 /** Photo → hand-painted watercolour portrait (the look of painted wedding invitations). */
-export function paintingPrompt(extra?: string) {
-  return [
-    'Repaint the reference photo as a delicate hand-painted watercolour portrait for a luxury Indian invitation card.',
-    'Keep every person exactly recognisable: same faces, expressions, skin tones, hairstyles, outfits, jewellery and pose.',
-    'Soft layered watercolour washes, fine ink-free brushwork, gentle paper texture, warm natural light; the background',
-    'becomes a soft impressionistic garden wash that fades to cream paper near the edges.',
-    'No text, no letters, no frame, no border, no watermark, no extra people.',
-    extra ?? '',
-  ].join(' ');
+const KEEP_PEOPLE = 'Keep every person exactly recognisable: same faces, expressions, skin tones, hairstyles, outfits, jewellery and pose.';
+const NO_TEXT = 'No text, no letters, no frame, no border, no watermark, no extra people.';
+
+/** One line per AI photo style (ids in @cardai/shared AI_PHOTO_STYLE_IDS). */
+const PAINT_STYLE: Record<string, string> = {
+  watercolour:
+    'Repaint the reference photo as a delicate hand-painted watercolour portrait for a luxury Indian invitation card. Soft layered watercolour washes, fine ink-free brushwork, gentle paper texture, warm natural light; the background becomes a soft impressionistic garden wash that fades to cream paper near the edges.',
+  oil: 'Repaint the reference photo as a classical oil painting on canvas: rich visible brushstrokes, warm gallery lighting, deep jewel tones, painterly background with soft bokeh of lamps and flowers.',
+  sketch: 'Redraw the reference photo as a fine graphite pencil sketch on off-white paper: confident hand-drawn lines, soft cross-hatched shading, a few light tonal washes, the background left mostly as blank paper.',
+  miniature:
+    'Repaint the reference photo as a Rajasthani / Mughal court miniature painting: flat jewel colours, gold leaf details, fine brush outlines, ornate palace arches and gardens behind the people, aged paper texture.',
+  madhubani:
+    'Repaint the reference photo in the Madhubani (Mithila) folk-art style: bold black outlines, flat bright colours, double-line borders inside shapes, fish, peacock and lotus motifs filling the background.',
+  cartoon: 'Turn the reference photo into a cute 3D animated-film still: soft rounded features, big expressive eyes, glossy studio lighting, gentle festive background with warm lights, family friendly.',
+  vintage: 'Restyle the reference photo as a 1960s Indian studio portrait: hand-tinted colours, soft film grain, painted studio backdrop, gentle vignette, slightly faded warm tones.',
+  retouch:
+    'Retouch the reference photo like a professional wedding photographer: clean even lighting, natural skin, brighter eyes, richer outfit colours, softly blurred background. It must still look like a real photo, not a painting.',
+};
+
+export function paintingPrompt(extra?: string, style = 'watercolour') {
+  return [PAINT_STYLE[style] ?? PAINT_STYLE.watercolour, KEEP_PEOPLE, NO_TEXT, extra ?? ''].join(' ');
 }
 
 export function portraitCutoutPrompt() {

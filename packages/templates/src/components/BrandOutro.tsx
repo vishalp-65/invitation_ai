@@ -1,5 +1,6 @@
 import { BRAND } from '@cardai/shared';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { useFrameSize } from './PreviewMark';
 
 /** Seconds at the end of a free (watermarked) video given to the Noyta card. */
 export const BRAND_OUTRO_SECONDS = 1.8;
@@ -11,7 +12,8 @@ export const BRAND_OUTRO_SECONDS = 1.8;
  */
 export function BrandOutro() {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames, width } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const { width } = useFrameSize();
   const start = durationInFrames - Math.round(BRAND_OUTRO_SECONDS * fps);
   if (frame < start) return null;
   const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;

@@ -2,7 +2,7 @@
 
 import type { SiteDoc } from '@cardai/shared';
 import { Heart, ListMusic, MapPin, Pause, Play, Shuffle, SkipBack, SkipForward } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useSiteMusic } from '../music';
 import { daysUntil, KitImg, mapHref, useKit, useLayoutData } from './common';
 
 /**
@@ -17,14 +17,8 @@ export function PlaylistLayout({ doc }: { doc: SiteDoc }) {
   const cover = k.photo('cover');
   const back = k.photo('back');
   const days = daysUntil(first?.startsAt);
-  // The page's music player listens for this (site-renderer); it answers with the new state.
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    const on = (e: Event) => setPlaying(Boolean((e as CustomEvent<boolean>).detail));
-    window.addEventListener('inv:music-state', on);
-    return () => window.removeEventListener('inv:music-state', on);
-  }, []);
-  const toggle = () => window.dispatchEvent(new Event('inv:music-toggle'));
+  // The play button drives the page's music player (site-renderer).
+  const { playing, toggle } = useSiteMusic();
 
   return (
     <section className="inv-pl relative overflow-hidden bg-[#121212] text-[#F5F5F5]" aria-label={L.title}>
@@ -67,7 +61,7 @@ export function PlaylistLayout({ doc }: { doc: SiteDoc }) {
         <div className="mt-4 flex items-center justify-between">
           <Shuffle className="size-6 opacity-70" aria-hidden />
           <SkipBack className="size-8 fill-current" aria-hidden />
-          <button type="button" onClick={toggle} aria-label={playing ? t('Pause music', 'संगीत रोकें') : t('Play music', 'संगीत चलाएँ')} className="grid size-16 place-items-center rounded-full bg-white text-black">
+          <button type="button" data-music-toggle="" onClick={toggle} aria-label={playing ? t('Pause music', 'संगीत रोकें') : t('Play music', 'संगीत चलाएँ')} className="grid size-16 place-items-center rounded-full bg-white text-black">
             {playing ? <Pause className="size-7 fill-current" /> : <Play className="size-7 translate-x-0.5 fill-current" />}
           </button>
           <SkipForward className="size-8 fill-current" aria-hidden />

@@ -37,15 +37,13 @@ export default async function TemplatesPage({ searchParams }: Props) {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-16 lg:px-12 lg:pt-24">
+      <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-12">
         <div className="max-w-4xl">
-          <span className="kicker mb-8">Designs</span>
-          <h1 className="display-md">
-            Invitation
-            <br />
-            <span className="text-ink-soft">designs.</span>
+          <span className="kicker mb-3">Designs</span>
+          <h1 className="text-4xl leading-tight tracking-tight lg:text-5xl">
+            Invitation <span className="text-ink-soft">designs.</span>
           </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-ink-soft">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">
             Image cards, video invites and invitation websites. One invitation makes all three, so pick what matters most to you now and change the rest any time.
           </p>
         </div>

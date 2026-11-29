@@ -9,6 +9,7 @@ import { NoTemplates, TemplateSearchBar, useTemplateSearch } from '@/components/
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { findTemplate, useTemplates } from '@/lib/template-hooks';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { DraftPreview } from './draft-preview';
 import { useDraft } from './draft-store';
 import { VideoSitePick } from './video-site-pick';
@@ -25,6 +26,12 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
   const [previewId, setPreviewId] = useState<string | null>(null);
   const previewing = previewId ? (templates?.find((x) => x.id === previewId) ?? findTemplate(previewId)) : undefined;
   const selected = findTemplate(d.templateId);
+  // Desktop shows the picked card live beside the grid, so tiles need no separate preview there.
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const pick = (id: string) => {
+    d.pickTemplate(id);
+    d.set({ designChosen: true });
+  };
 
   const search = useTemplateSearch(templates);
   const families = useMemo(() => {
@@ -52,10 +59,10 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
         {!isLoading && <p className="font-mono text-xs text-ink-soft">{t('designsFor', { n: shown.length, occasion: t(`occ.${ev.id}`) })}</p>}
 
         {isLoading ? (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4" aria-busy>
+          <ul className="template-grid" aria-busy>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i}>
-                <div className="skeleton aspect-[9/16] w-full" />
+                <div className="skeleton aspect-[9/16] w-full !rounded-[12px]" />
                 <div className="skeleton mt-3 h-4 w-2/3" />
               </li>
             ))}
@@ -63,28 +70,27 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
         ) : shown.length === 0 ? (
           <NoTemplates hi={hi} onReset={search.reset} />
         ) : (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-4">
+          <ul className="template-grid">
             {shown.map((f, i) => (
               <FamilyTile
                 key={f.id}
                 name={f.name}
                 variants={f.variants}
                 selectedId={d.templateId}
-                onPick={(x) => d.pickTemplate(x.id)}
-                onPreview={(x) => setPreviewId(x.id)}
-                onUse={(x) => {
-                  d.pickTemplate(x.id);
-                  onUse();
+                // One way to choose: a tap selects (the card beside the grid / in the bar updates), then Create.
+                // Phones have no card beside the grid: a tap selects it and shows it big, with your names.
+                onPick={(x) => {
+                  pick(x.id);
+                  if (!wide) setPreviewId(x.id);
                 }}
-                useLabel={t('useThis')}
                 priority={i < 4}
               />
             ))}
           </ul>
         )}
-        {/* Phones and tablets: the video + website design below the cards (desktop has it beside the preview). */}
+        {/* Phones and tablets: the video + website note below the cards (desktop has it beside the preview). */}
         <div className="lg:hidden">
-          <VideoSitePick />
+          <VideoSiteNote />
         </div>
       </div>
 
@@ -105,20 +111,20 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
             {useLabel}
           </Button>
           {/* Kept small: most people pick the card and let the video + website follow it. */}
-          <VideoSitePick compact />
+          <VideoSiteNote />
         </div>
       </aside>
 
       <Dialog open={Boolean(previewing)} onClose={() => setPreviewId(null)} title={previewing?.family?.name ?? previewing?.name ?? ''}>
         {previewing && (
-          <div className="flex flex-col items-center gap-5">
-            <DraftPreview key={previewing.id} templateId={previewing.id} language={previewLanguage(previewing)} className="w-full max-w-[290px]" />
+          <div className="flex flex-col items-center gap-4">
+            <DraftPreview key={previewing.id} templateId={previewing.id} language={previewLanguage(previewing)} className="w-[min(100%,290px,calc((75dvh-10rem)*0.5625))]" />
             <Button
               variant="solid"
               className="press h-12 w-full"
               loading={creating}
               onClick={() => {
-                d.pickTemplate(previewing.id);
+                pick(previewing.id);
                 setPreviewId(null);
                 onUse();
               }}
@@ -131,4 +137,15 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
       </Dialog>
     </div>
   );
+}
+
+/**
+ * The video + website follow the card, so there is no second choice to make here. A design picked
+ * in the gallery's Video / Website tab is shown (and can be changed); otherwise one quiet line.
+ */
+function VideoSiteNote() {
+  const t = useTranslations('create');
+  const picked = useDraft((s) => s.siteDesign);
+  if (picked) return <VideoSitePick compact />;
+  return <p className="text-xs leading-relaxed text-ink-soft">{t('vsFollows')}</p>;
 }

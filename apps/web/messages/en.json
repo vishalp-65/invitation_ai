@@ -206,6 +206,11 @@
     "siteVisitors": "{n} of {max} free visits used.",
     "siteVisitorsFull": "{max} people opened it: new guests now see only names, date and venue.",
     "updating": "Updating your file with your latest changes. Share it in a moment.",
+    "makingFull": "Making the full-quality file. Share it in a moment.",
+    "fullReady": "Your full-quality file is ready.",
+    "previewBadge": "Preview",
+    "previewView": "View preview",
+    "previewNote": "Low-quality preview with a watermark, for checking your design. Share or download makes the full-quality file.",
     "outdated": "Out of date"
   },
   "edit": {
@@ -827,6 +832,9 @@
     "targetChange": "Update “{title}”",
     "targetNew": "New invitation",
     "useThis": "Use this",
+    "changeDesignLink": "Change design",
+    "yourDesign": "Your design",
+    "vsFollows": "Your video and website come in a matching design. You can change them after.",
     "venueLater": "Venue not decided yet",
     "venueLaterPh": "Add it later",
     "grp": {
@@ -983,5 +991,16 @@
     "renderFailed": "Could not make your file. Try again.",
     "renderSlow": "This is taking longer than usual. We’ll keep working on it; check Share on your invitation page.",
     "downloadFailed": "Could not start the download. Check your connection."
+  },
+  "deleteInvite": {
+    "action": "Delete invitation",
+    "title": "Delete “{name}”?",
+    "body": "The card, video, website, guest list, replies and photos are erased for good. Its links stop working and anyone can take your custom link.",
+    "paidBody": "You paid for upgrades on this invitation: they are lost, with no refund.",
+    "typeToConfirm": "Type {word} to confirm",
+    "confirm": "Delete forever",
+    "cancel": "Cancel",
+    "done": "Invitation deleted",
+    "failed": "Could not delete the invitation. Try again."
   }
 }

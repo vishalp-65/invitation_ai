@@ -1,7 +1,8 @@
-import { BRAND, BUILTIN_TEMPLATES, buildDesign, designDataFrom, planVideoScenes, type InviteProps } from '@cardai/shared';
+import { BRAND, BUILTIN_TEMPLATES, buildDesign, designDataFrom, planVideoScenes, PREVIEW_QUALITY, type InviteProps } from '@cardai/shared';
 import type { ComponentType } from 'react';
 import { Composition, Still } from 'remotion';
 import { COMPOSITIONS } from '../compositions';
+import { fixedFrame } from '../components/PreviewMark';
 import { InviteCard } from '../InviteCard';
 import { InviteVideo } from '../InviteVideo';
 import { DesignCard, DesignVideo, planDesignVideo, type DesignRenderProps } from '../design/compositions';
@@ -15,8 +16,9 @@ const Card = InviteCard as ComponentType<Record<string, unknown>>;
 const Video = InviteVideo as ComponentType<Record<string, unknown>>;
 const DCard = DesignCard as ComponentType<Record<string, unknown>>;
 const DVideo = DesignVideo as ComponentType<Record<string, unknown>>;
-const SVideo = SiteVideo as ComponentType<Record<string, unknown>>;
-const StVideo = StatusVideo as ComponentType<Record<string, unknown>>;
+// Laid out in fixed 1080x1920 px: scaled as a whole when a preview renders them at half size.
+const SVideo = fixedFrame(SiteVideo as ComponentType<Record<string, unknown>>);
+const StVideo = fixedFrame(StatusVideo as ComponentType<Record<string, unknown>>);
 
 const siteVideoDefaults: SiteVideoProps = {
   designId: 'rose-seal',
@@ -77,7 +79,14 @@ export function RemotionRoot() {
           durationInFrames: planVideoScenes(props as InviteProps, COMPOSITIONS.video.fps).durationInFrames,
         })}
       />
-      <Still id={COMPOSITIONS.designCard.id} component={DCard} width={COMPOSITIONS.designCard.width} height={COMPOSITIONS.designCard.height} defaultProps={designDefaults} />
+      <Still
+        id={COMPOSITIONS.designCard.id}
+        component={DCard}
+        width={COMPOSITIONS.designCard.width}
+        height={COMPOSITIONS.designCard.height}
+        defaultProps={designDefaults}
+        calculateMetadata={({ props }) => previewSize(props, COMPOSITIONS.designCard)}
+      />
       <Still id={COMPOSITIONS.designCardPrint.id} component={DCard} width={COMPOSITIONS.designCardPrint.width} height={COMPOSITIONS.designCardPrint.height} defaultProps={designDefaults} />
       <Composition
         id={COMPOSITIONS.designVideo.id}
@@ -89,7 +98,8 @@ export function RemotionRoot() {
         defaultProps={designDefaults}
         calculateMetadata={({ props }) => {
           const p = props as unknown as DesignRenderProps;
-          return { durationInFrames: planDesignVideo(p.design, COMPOSITIONS.designVideo.fps, Boolean(p.aiClipUrl)).durationInFrames };
+          const fps = videoFps(p, COMPOSITIONS.designVideo.fps);
+          return { fps, ...previewSize(p, COMPOSITIONS.designVideo), durationInFrames: planDesignVideo(p.design, fps, Boolean(p.aiClipUrl)).durationInFrames };
         }}
       />
       <Composition
@@ -100,9 +110,10 @@ export function RemotionRoot() {
         fps={COMPOSITIONS.siteVideo.fps}
         durationInFrames={900}
         defaultProps={siteVideoDefaults}
-        calculateMetadata={({ props }) => ({
-          durationInFrames: siteVideoFrames(props as unknown as SiteVideoProps, COMPOSITIONS.siteVideo.fps),
-        })}
+        calculateMetadata={({ props }) => {
+          const fps = videoFps(props, COMPOSITIONS.siteVideo.fps);
+          return { fps, ...previewSize(props, COMPOSITIONS.siteVideo), durationInFrames: siteVideoFrames(props as unknown as SiteVideoProps, fps) };
+        }}
       />
       <Composition
         id={COMPOSITIONS.statusVideo.id}
@@ -112,7 +123,25 @@ export function RemotionRoot() {
         fps={COMPOSITIONS.statusVideo.fps}
         durationInFrames={STATUS_VIDEO_SECONDS * COMPOSITIONS.statusVideo.fps}
         defaultProps={statusDefaults}
+        calculateMetadata={({ props }) => {
+          const fps = videoFps(props, COMPOSITIONS.statusVideo.fps);
+          return { fps, ...previewSize(props, COMPOSITIONS.statusVideo), durationInFrames: STATUS_VIDEO_SECONDS * fps };
+        }}
       />
     </>
   );
+}
+
+/** In-app previews render at a lower frame rate (half the frames); all animation is timed in seconds. */
+function videoFps(props: unknown, full: number): number {
+  return (props as { preview?: boolean }).preview ? PREVIEW_QUALITY.fps : full;
+}
+
+/**
+ * Previews are laid out at half size instead of rendered with Remotion's `scale: 0.5`: a device
+ * pixel ratio below 1 made Chrome slower than full size (it paints big, then downsamples).
+ */
+function previewSize(props: unknown, full: { width: number; height: number }): { width: number; height: number } | Record<string, never> {
+  if (!(props as { preview?: boolean }).preview) return {};
+  return { width: Math.round(full.width * PREVIEW_QUALITY.scale), height: Math.round(full.height * PREVIEW_QUALITY.scale) };
 }

@@ -191,8 +191,8 @@ export class SitesService {
     const s = event.settings;
     const sectionIds = sectionAssetIds(site);
     const ids = [...s.photoAssetIds, ...s.galleryAssetIds, ...(s.backgroundAssetId ? [s.backgroundAssetId] : []), ...sectionIds];
-    const [urls, musicUrl, musicLibrary, coverUrl, videoUrl, updates, wishes, album, shortUrl, claimedWishes] = await Promise.all([
-      this.media.urlsFor(ids),
+    const [{ urls, thumbs }, musicUrl, musicLibrary, coverUrl, videoUrl, updates, wishes, album, shortUrl, claimedWishes] = await Promise.all([
+      this.media.urlsWithThumbs(ids),
       this.media.musicUrl(s.musicTrackId),
       premium || owner ? this.media.musicLibrary().then((l) => Object.fromEntries(l.items.map((t) => [t.id, t.url]))) : {},
       this.renders.coverUrl(event.id),
@@ -239,6 +239,7 @@ export class SitesService {
         coverUrl,
         videoUrl,
         assets: Object.fromEntries(sectionIds.map((id) => [id, urls.get(id)]).filter((e): e is [string, string] => Boolean(e[1]))),
+        thumbs,
       },
       guest: guest
         ? {
@@ -431,7 +432,8 @@ export class SitesService {
     const [row] = await this.db
       .select({ outputs: renders.outputs })
       .from(renders)
-      .where(and(eq(renders.eventId, eventId), eq(renders.format, 'video'), eq(renders.status, 'completed')))
+      // Guests only ever get the full file, never the app's low-quality preview (freeCounted = false).
+      .where(and(eq(renders.eventId, eventId), eq(renders.format, 'video'), eq(renders.status, 'completed'), eq(renders.freeCounted, true)))
       .orderBy(desc(renders.createdAt))
       .limit(1);
     const out = row?.outputs[0];

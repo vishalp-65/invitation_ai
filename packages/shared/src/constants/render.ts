@@ -37,10 +37,30 @@ export const RENDER_QUALITY = {
   /** Stills are rendered at 2x (2160x3840) so they stay crisp on large phones and when zoomed in a PDF. */
   stillScale: 2,
   stillJpegQuality: 95,
-  /** Video frames are captured at max JPEG quality before x264 encoding (Remotion defaults to 80). */
-  videoFrameQuality: 100,
+  /** Near-lossless frames; 100 doubles capture/decode time for no visible gain after x264. */
+  videoFrameQuality: 92,
   videoMaxKbps: 9000,
   videoMinKbps: 1500,
+} as const;
+
+/**
+ * Automatic in-app previews (made on Create / after edits, never asked for): half size, cover
+ * page only for images, fast encode, always watermarked + tiled PREVIEW mark. The full-quality
+ * file is rendered only when the user actually shares or downloads.
+ */
+export const PREVIEW_QUALITY = {
+  /**
+   * 1080x1920 → 540x960 (even sides, as H.264 needs). Applied to the composition size, not as
+   * Remotion's `scale`: a device pixel ratio below 1 rendered slower than full size.
+   */
+  scale: 0.5,
+  /** Half the frames to render; every animation is timed in seconds, so it only looks less smooth. */
+  fps: 15,
+  stillJpegQuality: 70,
+  videoFrameQuality: 70,
+  videoKbps: 900,
+  audioKbps: 64,
+  x264Preset: 'veryfast',
 } as const;
 
 /** Remotion composition ids (registered in @cardai/templates, rendered by the worker). */
@@ -70,6 +90,12 @@ export const QUEUES = {
 export interface RenderJobData {
   renderId: string;
 }
+
+/**
+ * A render row is an automatic preview when it was made by the app (`auto`), which is exactly
+ * the rows that don't count toward the free plan. Previews are never handed out as the real file.
+ */
+export const isPreviewRender = (r: { freeCounted: boolean }): boolean => !r.freeCounted;
 
 export interface AiClipJobData {
   generationId: string;
