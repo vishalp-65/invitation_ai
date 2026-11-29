@@ -2,7 +2,7 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'godh-bharai-baby-shower-invitation-message',
-  title: 'Godh Bharai Invitation Message: Hindi and English Samples',
+  title: 'Godh Bharai Invitation Message: Hindi & English Samples',
   h1: 'Godh bharai and baby shower invitation messages in Hindi and English',
   description:
     'Godh bharai, seemantham and baby shower invitation wording in Hindi and English, with samples for WhatsApp and cards and tips on what to include.',

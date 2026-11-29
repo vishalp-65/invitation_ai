@@ -1,5 +1,10 @@
-import { isReservedLink, LINK_SEGMENT_PATTERN } from '@cardai/shared';
+import { isReservedLink, LINK_SEGMENT_PATTERN, UI_LOCALES } from '@cardai/shared';
 import { NextResponse, type NextRequest } from 'next/server';
+import { APP_SEGMENTS, hasHindi, localePath } from '@/i18n/site';
+
+const LOCALE_COOKIE = 'locale';
+const UI_LOCALE_SET: ReadonlySet<string> = new Set(UI_LOCALES);
+
 
 const PROTECTED = ['/dashboard', '/designer', '/admin', '/builder'];
 const API_URL = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000').replace(/\/+$/, '');
@@ -97,6 +102,19 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL('/', process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin));
   }
 
+  // Language prefixes on marketing pages. /hi/<page> is served as is when that page has Hindi copy;
+  // /en/<page> and the other language codes fold back onto the unprefixed English URL.
+  const prefix = /^\/([a-z]{2})(?=\/|$)/.exec(path)?.[1];
+  if (prefix && UI_LOCALE_SET.has(prefix)) {
+    const rest = path.slice(prefix.length + 1) || '/';
+    // Files generated next to a page (opengraph-image-…) keep their internal /en or /hi URL.
+    if ((prefix === 'en' || prefix === 'hi') && /\/(?:opengraph|twitter)-image/.test(rest)) return NextResponse.next();
+    if (prefix === 'hi' && hasHindi(rest)) return withGeo(req, NextResponse.next());
+    const url = req.nextUrl.clone();
+    url.pathname = rest;
+    return NextResponse.redirect(url, prefix === 'en' ? 308 : 307);
+  }
+
   // Invitation links at the root: noyta.in/<name or code>. Served in place (not redirected), so
   // the short URL stays in the address bar and WhatsApp reads its preview from this one URL.
   // App pages and occasion pages are reserved words and never reach here.
@@ -117,6 +135,19 @@ export function proxy(req: NextRequest) {
       url.search = `?next=${encodeURIComponent(path + req.nextUrl.search)}`;
       return NextResponse.redirect(url);
     }
+  }
+
+  // Marketing pages live at app/(site)/[locale]/…: serve the unprefixed URL as English, or send a
+  // visitor who picked Hindi to the Hindi page. Crawlers carry no cookie, so they see both URLs.
+  if (!APP_SEGMENTS.has(path.split('/')[1] ?? '')) {
+    if (req.cookies.get(LOCALE_COOKIE)?.value === 'hi' && hasHindi(path) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const url = req.nextUrl.clone();
+      url.pathname = localePath(path, 'hi');
+      return NextResponse.redirect(url, 307);
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = path === '/' ? '/en' : `/en${path}`;
+    return withGeo(req, NextResponse.rewrite(url));
   }
   return withGeo(req, NextResponse.next());
 }

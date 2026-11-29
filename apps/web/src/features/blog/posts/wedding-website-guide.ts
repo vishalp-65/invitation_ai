@@ -2,10 +2,10 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'wedding-website-guide',
-  title: 'Wedding Website for an Indian Wedding: Complete Guide',
+  title: 'Indian Wedding Website: The Complete Guide',
   h1: 'Wedding website for an Indian wedding: what to include and how to make one',
   description:
-    'What an Indian wedding website should include — schedule of every function, venue maps, dress codes, RSVP, travel and stay — and how to make one free in minutes.',
+    'What an Indian wedding website should include: every function’s schedule, venue maps, dress codes, RSVP, travel and stay, and how to make one free.',
   excerpt:
     'A wedding website puts every function, venue, dress code and RSVP on one link you can send on WhatsApp and update any time. This guide lists the sections guests actually use, what to leave out, and how to make one in a few minutes.',
   published: '2026-11-24',

@@ -1122,11 +1122,12 @@ export interface SculptureHeroProps {
   style?: React.CSSProperties
 }
 
+// Self-hosted copies in public/sculpture (originally from the 21st.dev CDN): no third-party host on the page.
 const DEFAULTS = {
-  src: "https://cdn.21st.dev/assets/mirror/ae/ae8c3de9003460e59182e950ccd345f68f27f9d0e4808b64c92c962a4eca7120.webp",
-  darkSrc: "https://cdn.21st.dev/assets/mirror/a1/a1fa387b6e417b26a25f317559c87cce4d241c1052c52a2b3bc2966b2aaf9b65.webp",
-  mobileSrc: "https://cdn.21st.dev/assets/mirror/b0/b0c8d8e5d64b8cec906a3b390e3dc7c9a5af08334bf0632873c601782cb4bc46.webp",
-  mobileDarkSrc: "https://cdn.21st.dev/assets/mirror/9a/9a82cb59be1bfde59855b79d7a565e487155a89f4d52eac74dcc10e267b2b6d1.webp",
+  src: "/sculpture/light.webp",
+  darkSrc: "/sculpture/dark.webp",
+  mobileSrc: "/sculpture/light-mobile.webp",
+  mobileDarkSrc: "/sculpture/dark-mobile.webp",
   imageAlt: "Abstract sculpture of interwoven metallic filaments and particles",
   imageBackground: "#EAE9E7",
   brand: "Forma®",
@@ -1660,7 +1661,8 @@ export default function SculptureHero(props: SculptureHeroProps) {
       ) : null}
       <div ref={stageRef} className="sh-stage" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- positioned per frame, and read back by WebGL */}
-        <img ref={imgRef} className="sh-fallback" src={activeSrc} alt="" crossOrigin="anonymous" draggable={false} />
+        {/* Below the fold: lazy and low priority, so it never competes with the hero for bandwidth. */}
+        <img ref={imgRef} className="sh-fallback" src={activeSrc} alt="" crossOrigin="anonymous" draggable={false} loading="lazy" decoding="async" fetchPriority="low" />
       </div>
       <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{imageAlt}</span>
 

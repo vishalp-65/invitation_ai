@@ -18,8 +18,14 @@ function withFallback(base: Messages, over: Messages): Messages {
 
 const isLocale = (v: string | undefined): v is UiLocale => UI_LOCALES.includes(v as UiLocale);
 
-/** Cookie-based locale (no /hi/ URL prefix): invite links stay identical in every language. */
-export default getRequestConfig(async () => {
+/**
+ * Marketing pages (app/(site)/[locale]) set the locale from the URL with setRequestLocale, so they
+ * never touch cookies or headers and stay static. Everything else (app, guest pages) uses the
+ * cookie, then the browser's languages: invite links stay identical in every language.
+ */
+export default getRequestConfig(async ({ requestLocale }) => {
+  const fromUrl = await requestLocale;
+  if (isLocale(fromUrl)) return { locale: fromUrl, messages: await messagesFor(fromUrl) };
   const fromCookie = (await cookies()).get(LOCALE_COOKIE)?.value;
   // First supported language the browser asks for, e.g. "ta-IN,ta;q=0.9,en;q=0.8" -> ta.
   const accept = ((await headers()).get('accept-language') ?? '')
@@ -27,7 +33,10 @@ export default getRequestConfig(async () => {
     .map((p) => p.trim().slice(0, 2).toLowerCase())
     .find(isLocale);
   const locale: UiLocale = isLocale(fromCookie) ? fromCookie : (accept ?? 'en');
-  const en = (await import('../../messages/en.json')).default as Messages;
-  const messages = locale === 'en' ? en : withFallback(en, (await import(`../../messages/${locale}.json`)).default as Messages);
-  return { locale, messages };
+  return { locale, messages: await messagesFor(locale) };
 });
+
+async function messagesFor(locale: UiLocale): Promise<Messages> {
+  const en = (await import('../../messages/en.json')).default as Messages;
+  return locale === 'en' ? en : withFallback(en, (await import(`../../messages/${locale}.json`)).default as Messages);
+}

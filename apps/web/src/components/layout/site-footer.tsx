@@ -2,12 +2,22 @@ import { BRAND } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import { getLocale } from 'next-intl/server';
+import { OCCASION_PAGES } from '@/features/occasions/content';
+import { localePath } from '@/i18n/site';
 import { ArtImage } from '@/components/studio/primitives';
 import { WHATSAPP_CHAT_URL } from '@/lib/whatsapp';
 import { Logo } from './logo';
 
-/** Site footer. A server component: plain links, so it adds no client JavaScript. */
-export function SiteFooter({ banner = false }: { banner?: boolean } = {}) {
+/**
+ * Site footer. A server component: plain links, so it adds no client JavaScript. On Hindi pages
+ * the labels are Hindi and links go to the Hindi version wherever one exists. The full occasion
+ * row gives every occasion page a link from every page (otherwise the smaller ones are orphans).
+ */
+export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) {
+  const hi = (await getLocale()) === 'hi';
+  const L = (en: string, h: string) => (hi ? h : en);
+  const lp = (path: string) => localePath(path, hi ? 'hi' : 'en');
   return (
     <footer className="relative bg-black text-white [color-scheme:dark]">
       {/* Panoramic art banner (home page). Drop /landing/footer-panorama.jpg in to replace the glow. */}
@@ -44,69 +54,89 @@ export function SiteFooter({ banner = false }: { banner?: boolean } = {}) {
             )}
           </div>
           <FooterCol
-            title="Make"
+            title={L('Make', 'बनाएँ')}
             links={[
-              ['/create', 'Make an invitation'],
-              ['/invitation-card-maker', 'Invitation card maker'],
-              ['/video-invitation-maker', 'Video invitation maker'],
-              ['/invitation-website-maker', 'Wedding website'],
-              ['/free-invitation-maker', 'Free invitation maker'],
-              ['/shadi-card-maker', 'Shadi card maker'],
-              ['/e-invitation-card-maker', 'E-invite maker'],
-              ['/templates', 'Designs'],
-              ['/pricing', 'Pricing'],
+              ['/create', L('Make an invitation', 'निमंत्रण बनाएँ')],
+              [lp('/invitation-card-maker'), L('Invitation card maker', 'निमंत्रण कार्ड मेकर')],
+              [lp('/video-invitation-maker'), L('Video invitation maker', 'वीडियो निमंत्रण मेकर')],
+              ['/invitation-website-maker', L('Wedding website', 'शादी की वेबसाइट')],
+              ['/free-invitation-maker', L('Free invitation maker', 'फ्री निमंत्रण मेकर')],
+              [lp('/shadi-card-maker'), L('Shadi card maker', 'शादी कार्ड मेकर')],
+              ['/e-invitation-card-maker', L('E-invite maker', 'ई-निमंत्रण मेकर')],
+              ['/templates', L('Designs', 'डिज़ाइन')],
+              ['/pricing', L('Pricing', 'कीमत')],
             ]}
           />
           <FooterCol
-            title="Occasions"
-            links={[
-              ['/wedding-invitation', 'Wedding invitations'],
-              ['/engagement-invitation', 'Engagement invitations'],
-              ['/griha-pravesh-invitation', 'Griha pravesh invitations'],
-              ['/birthday-invitation', 'Birthday invitations'],
-              ['/nikah-invitation', 'Nikah invitations'],
-              ['/puja-invitation', 'Puja invitations'],
-            ]}
+            title={L('Occasions', 'अवसर')}
+            links={OCCASION_PAGES.slice(0, 6).map((o): [string, string] => [lp(`/${o.slug}`), hi ? `${o.name.hi} निमंत्रण` : `${o.name.en} invitations`])}
           />
           <FooterCol
-            title="Languages"
+            title={L('Languages', 'भाषाएँ')}
             links={[
               ['/invitation-maker/hindi', 'Hindi card maker'],
               ['/invitation-maker/marathi', 'Marathi card maker'],
               ['/invitation-maker/gujarati', 'Gujarati card maker'],
               ['/invitation-maker/tamil', 'Tamil card maker'],
               ['/invitation-maker/telugu', 'Telugu card maker'],
-              ['/invitation-maker', 'All languages'],
+              ['/invitation-maker', L('All languages', 'सभी भाषाएँ')],
             ]}
           />
           <FooterCol
-            title="Company"
+            title={L('Company', 'कंपनी')}
             links={[
-              ['/designer', 'Sell your designs', 'Open'],
-              ['/login', 'Log in'],
-              ['/signup', 'Sign up'],
+              ['/about', L('About', 'हमारे बारे में')],
+              ['/contact', L('Contact', 'संपर्क')],
+              ['/designer', L('Sell your designs', 'अपने डिज़ाइन बेचें'), L('Open', 'खुला')],
+              ['/login', L('Log in', 'लॉग इन')],
+              ['/signup', L('Sign up', 'साइन अप')],
             ]}
           />
           <FooterCol
-            title="Help"
+            title={L('Help', 'मदद')}
             links={[
-              ['/blog', 'Blog'],
-              ['/blog/how-to-make-an-invitation-online', 'How to make an invitation'],
-              ['/blog/wedding-invitation-wording', 'Wedding wording'],
-              ['/blog/shadi-card-matter-in-hindi', 'Hindi card matter'],
-              ['/faq', 'FAQ'],
-              ['/#privacy', 'Privacy'],
+              ['/blog', L('Blog', 'ब्लॉग')],
+              ['/blog/how-to-make-an-invitation-online', L('How to make an invitation', 'निमंत्रण कैसे बनाएँ')],
+              ['/blog/wedding-card-matter-in-english', L('Wedding card matter', 'शादी कार्ड की मैटर')],
+              ['/blog/e-invitation-for-wedding', L('Wedding e-invite guide', 'ई-निमंत्रण गाइड')],
+              ['/blog/shadi-card-matter-in-hindi', L('Hindi card matter', 'हिन्दी कार्ड मैटर')],
+              ['/faq', L('FAQ', 'सवाल-जवाब')],
+              ['/blog/nyota-meaning', L('What “nyota” means', 'न्योता का अर्थ')],
             ]}
           />
         </div>
+        <nav aria-label={L('All occasions', 'सभी अवसर')} className="border-t border-white/10 py-8">
+          <h3 className="mb-4 text-sm font-medium text-white">{L('Invitations for every occasion', 'हर अवसर के निमंत्रण')}</h3>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/40">
+            {OCCASION_PAGES.map((o) => (
+              <li key={o.slug}>
+                <Link href={lp(`/${o.slug}`)} className="transition-colors hover:text-white">
+                  {hi ? `${o.name.hi} निमंत्रण` : `${o.name.en} invitation`}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href={hi ? '/' : '/hi'} hrefLang={hi ? 'en' : 'hi'} lang={hi ? 'en' : 'hi'} className="transition-colors hover:text-white">
+                {hi ? 'English' : 'हिन्दी में'}
+              </Link>
+            </li>
+          </ul>
+        </nav>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-8 md:flex-row">
           <p className="text-sm text-white/30">
-            © {new Date().getFullYear()} {BRAND.name}. Made in India, for every family.
+            © {new Date().getFullYear()} {BRAND.name}. {L('Made in India, for every family.', 'भारत में बना, हर परिवार के लिए।')}
           </p>
-          <span className="flex items-center gap-2 text-sm text-white/30">
-            <span className="size-2 rounded-full bg-rose" />
-            Invites delivering
-          </span>
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/30">
+            <li>
+              <Link href="/privacy" className="hover:text-white">{L('Privacy', 'निजता')}</Link>
+            </li>
+            <li>
+              <Link href="/terms" className="hover:text-white">{L('Terms', 'शर्तें')}</Link>
+            </li>
+            <li>
+              <Link href="/refund-policy" className="hover:text-white">{L('Refunds', 'रिफ़ंड')}</Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>

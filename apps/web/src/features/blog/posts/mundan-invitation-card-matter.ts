@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Mundan Invitation Card Matter in Hindi and English',
   h1: 'Mundan (chudakarana) invitation card matter in Hindi and English',
   description:
-    'Mundan ceremony invitation wording in Hindi and English: samples for cards and WhatsApp, what to include, and how to word the invitation for a first haircut ceremony.',
+    'Mundan ceremony invitation wording in Hindi and English: samples for cards and WhatsApp, and what to include for a first haircut ceremony.',
   excerpt:
     'Samples for a mundan, chudakarana or first haircut ceremony invitation in Hindi and English, with what to include and when to send it.',
   published: '2026-11-22',

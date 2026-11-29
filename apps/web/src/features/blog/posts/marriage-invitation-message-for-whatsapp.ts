@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Marriage Invitation Message for WhatsApp: 15 Samples',
   h1: 'Marriage invitation message for WhatsApp: 15 ready-to-send samples',
   description:
-    'Copy-paste marriage invitation messages for WhatsApp in English and Hindi: for family, friends, colleagues and groups, with tips on what to attach and when to send.',
+    'Copy-paste marriage invitation messages for WhatsApp in English and Hindi, for family, friends, colleagues and groups, plus what to attach and when.',
   excerpt:
     'Short, warm WhatsApp messages to invite family, friends and colleagues to a wedding, in English and Hindi, plus what to attach, how to personalise it and what not to do in a group.',
   published: '2026-11-22',

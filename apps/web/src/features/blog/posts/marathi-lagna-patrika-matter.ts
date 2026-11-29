@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Marathi Lagna Patrika Matter: लग्नपत्रिका मजकूर',
   h1: 'Marathi lagna patrika matter: लग्नपत्रिका मजकूर आणि नमुने',
   description:
-    'Marathi lagna patrika matter (लग्नपत्रिका मजकूर) with ready samples for the bride’s and groom’s side, WhatsApp messages, and what to include. Copy, edit names and send.',
+    'Marathi lagna patrika matter (लग्नपत्रिका मजकूर): ready samples for the bride’s and groom’s side, WhatsApp messages and what to include. Copy and send.',
   excerpt:
     'Traditional and modern Marathi wedding card wording for the vadhu and var sides, short WhatsApp messages, and the lines every lagna patrika carries, with English meanings.',
   published: '2026-11-22',

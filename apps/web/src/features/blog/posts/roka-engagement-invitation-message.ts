@@ -2,10 +2,10 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'roka-engagement-invitation-message',
-  title: 'Roka and Engagement Invitation Message in Hindi, English',
+  title: 'Roka and Engagement Invitation Message: Hindi, English',
   h1: 'Roka, sagai and engagement invitation messages (Hindi and English)',
   description:
-    'Wording for roka, sagai and engagement invitations: samples in Hindi and English for WhatsApp and cards, what to include, and how it differs from the wedding invitation.',
+    'Roka, sagai and engagement invitation wording: Hindi and English samples for WhatsApp and cards, and how it differs from the wedding invitation.',
   excerpt:
     'Ready-to-use wording for a roka, sagai or engagement ceremony, in Hindi and English, with guidance on what to include and how to send it.',
   published: '2026-11-22',

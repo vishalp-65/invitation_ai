@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Invitation Card vs Video vs Website: Which to Send?',
   h1: 'Invitation card, video or website: which one should you send?',
   description:
-    'Image card, video invitation or RSVP website? Compare what each is best for, cost, and how Indian families combine all three for weddings, birthdays and griha pravesh.',
+    'Image card, video invitation or RSVP website? What each is best for, what it costs, and how Indian families combine all three for weddings and pujas.',
   excerpt:
     'The short answer: send the image card to everyone, add a video for big occasions like weddings and engagements, and use a website when you have several functions, outstation guests or need RSVPs. Here is how to choose, occasion by occasion.',
   published: '2026-11-24',

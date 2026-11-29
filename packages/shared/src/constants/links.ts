@@ -28,9 +28,11 @@ export const RESERVED_LINK_WORDS: ReadonlySet<string> = new Set([
   'favicon', 'robots', 'sitemap', 'manifest', 'icon', 'apple-icon', 'opengraph-image', 'llms', 'llms-full',
   // product words people would expect to be ours
   'about', 'account', 'app', 'billing', 'blogs', 'careers', 'contact', 'cookies', 'help', 'home', 'legal', 'me',
-  'new', 'noyta', 'orders', 'privacy', 'refund', 'refunds', 'settings', 'support', 'terms', 'www', 'mail', 'status',
+  'new', 'noyta', 'orders', 'privacy', 'refund', 'refunds', 'refund-policy', 'settings', 'support', 'terms', 'www', 'mail', 'status',
   'invite', 'invites', 'invitation', 'invitations', 'site', 'sites', 'link', 'links', 'go', 'r', 'u', 'p', 'e', 'g',
   'checkin', 'rsvp', 'guests', 'events', 'event', 'cards', 'card', 'videos', 'websites', 'website', 'shop', 'store',
+  // language prefixes for marketing pages (/hi/wedding-invitation); all UI_LOCALES, so any can get pages later
+  'en', 'hi', 'mr', 'gu', 'ta', 'te', 'kn', 'ml', 'bn', 'pa', 'or', 'ur',
 ]);
 
 /**

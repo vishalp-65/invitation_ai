@@ -34,7 +34,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
     name: { en: 'Wedding', hi: 'शादी' },
     title: 'Wedding Invitation Maker: Premium Cards & Videos',
     description:
-      'Create a stunning wedding invitation in minutes: premium cards, a WhatsApp video and an RSVP website with venue map. 12 Indian languages. Preview every design free.',
+      'Make a wedding invitation in minutes: premium card, WhatsApp video and RSVP website with venue map, in 12 Indian languages. Preview every design free.',
     h1: { en: 'Wedding invitation cards, videos and websites', hi: 'शादी के निमंत्रण कार्ड, वीडियो और वेबसाइट' },
     intro: {
       en: 'Write the names, dates and functions once — Haldi, Mehendi, Sangeet, the wedding and the reception — and get a print-quality card, a WhatsApp-ready video and an RSVP website that all match.',
@@ -382,7 +382,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
     name: { en: 'Church wedding', hi: 'चर्च विवाह' },
     title: 'Christian Wedding Invitation Card & Video Maker',
     description:
-      'Make a Christian or church wedding invitation card, WhatsApp video and RSVP website. Holy Matrimony and reception on one invite, in English or 11 Indian languages.',
+      'Make a church wedding invitation card, WhatsApp video and RSVP website: Holy Matrimony and reception on one invite, in English or 11 Indian languages.',
     h1: { en: 'Christian and church wedding invitations', hi: 'ईसाई और चर्च विवाह के निमंत्रण' },
     intro: {
       en: 'Invite family to the Holy Matrimony and the reception: a card with a scripture line, a short video for WhatsApp and a website with the church and reception venue on a map.',
@@ -469,7 +469,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
     name: { en: 'Jagran', hi: 'जागरण' },
     title: 'Jagran & Mata ki Chowki Invitation Card Maker',
     description:
-      'Make a jagran or Mata ki Chowki invitation card, WhatsApp video and RSVP website in Hindi or Punjabi. Add the bhajan and bhandara timings. Free to make and share.',
+      'Make a jagran or Mata ki Chowki invitation card, WhatsApp video and RSVP website in Hindi or Punjabi, with bhajan and bhandara timings. Free to share.',
     h1: { en: 'Jagran and Mata ki Chowki invitations', hi: 'जागरण और माता की चौकी के निमंत्रण' },
     intro: {
       en: 'Invite family and neighbours to the jagran with a devotional card, a short video for WhatsApp and a page with the venue and timings.',

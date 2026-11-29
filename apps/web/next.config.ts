@@ -44,6 +44,8 @@ const config: NextConfig = {
   // Remotion layouts are shipped as TypeScript source from the monorepo.
   transpilePackages: ['@cardai/templates'],
   poweredByHeader: false,
+  // Three root layouts (site / app / guest), so unmatched URLs need one 404 page of their own.
+  experimental: { globalNotFound: true },
   images: {
     // Serve AVIF/WebP to browsers that take them (card renders shrink a lot).
     formats: ['image/avif', 'image/webp'],

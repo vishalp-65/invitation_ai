@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'How to Make a Wedding Invitation Video for WhatsApp',
   h1: 'How to make a wedding invitation video for WhatsApp',
   description:
-    'Make a wedding invitation video that looks sharp on WhatsApp: the right size, length and format, what to put in each scene, music tips and a free way to make one.',
+    'Make a wedding invitation video that stays sharp on WhatsApp: the right size, length and format, what goes in each scene, music tips and a free maker.',
   excerpt:
     'A step-by-step guide to a wedding video invitation that stays sharp after WhatsApp compresses it: 9:16 format, 30–60 seconds, a small file size, a scene-by-scene plan and music tips.',
   published: '2026-11-22',

@@ -6,7 +6,7 @@ export const post: BlogPost = {
   title: 'Invitation Card Design Ideas for Every Occasion',
   h1: 'Invitation card design ideas for weddings, birthdays, pujas and more',
   description:
-    'Invitation card design ideas by occasion — wedding, birthday, griha pravesh, puja, baby ceremonies — with colours, motifs and layout tips to make your card look great.',
+    'Invitation card design ideas for weddings, birthdays, griha pravesh, pujas and baby ceremonies, with colours, motifs and layout tips that work.',
   excerpt:
     'Every occasion has its own visual language: marigolds for a griha pravesh, balloons for a first birthday, a kalash for a puja. Here are design ideas for each, plus the layout rules that work on every card.',
   published: '2026-11-24',

@@ -5,29 +5,41 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { AltLanguageLink } from '@/components/seo/alt-language-link';
 import { breadcrumbSchema, Breadcrumbs } from '@/components/seo/breadcrumbs';
 import { FaqList } from '@/components/seo/faq-list';
 import { JsonLd } from '@/components/seo/json-ld';
 import { CardShot } from '@/components/studio/primitives';
 import { ButtonLink } from '@/components/ui/button';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { postBySlug, postHref } from '@/features/blog';
 import { OCCASION_PAGES } from '@/features/occasions/content';
 import { designsFor } from '@/features/occasions/designs';
 import { occasionHref } from '@/features/occasions/routes';
+import { localePath, siteAlternates, type SiteLocale } from '@/i18n/site';
 import { MAKER_PAGES, makerBySlug, makerHref, type MakerPage, type MakerSlug } from './content';
+import { MAKER_PAGES_HI } from './content-hi';
+import { MAKER_UI } from './ui';
+
+/** The page copy in `locale`, or undefined when that language has no version of the page. */
+export function makerPage(slug: string, locale: SiteLocale): MakerPage | undefined {
+  return locale === 'hi' ? MAKER_PAGES_HI[slug as MakerSlug] : makerBySlug(slug);
+}
 
 /** Shared `metadata` for a maker page; og:image falls back to the site's default. */
-export function makerMetadata(slug: MakerSlug): Metadata {
-  const m = makerBySlug(slug)!;
-  const url = makerHref(slug);
+export function makerMetadata(slug: MakerSlug, locale: SiteLocale = 'en'): Metadata {
+  const m = makerPage(slug, locale);
+  if (!m) return {};
+  const hi = locale === 'hi';
+  const url = localePath(makerHref(slug), locale);
   const title = `${m.title} · ${BRAND.name}`;
   return {
     title: m.title,
     description: m.description,
     keywords: m.keywords,
-    alternates: { canonical: url },
-    openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', alternateLocale: ['hi_IN'], url, title, description: m.description },
-    twitter: { card: 'summary_large_image', title, description: m.description },
+    alternates: siteAlternates(makerHref(slug), locale),
+    openGraph: { siteName: BRAND.name, type: 'website', locale: hi ? 'hi_IN' : 'en_IN', alternateLocale: [hi ? 'en_IN' : 'hi_IN'], url, title, description: m.description, images: [DEFAULT_OG_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description: m.description, images: [DEFAULT_OG_IMAGE.url] },
   };
 }
 
@@ -36,24 +48,30 @@ export function makerMetadata(slug: MakerSlug): Metadata {
  * A server component with no client JS of its own: copy, real designs, steps, FAQ, and links into
  * the occasion pages and guides so link equity flows both ways.
  */
-export async function MakerLanding({ slug }: { slug: MakerSlug }) {
-  const m = makerBySlug(slug);
+export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; locale?: SiteLocale }) {
+  const m = makerPage(slug, locale);
   if (!m) notFound();
+  const hi = locale === 'hi';
+  const ui = MAKER_UI[locale];
   const designs = await designsFor(m.designType, 8);
   const guides = m.guides.map(postBySlug).filter((p) => p !== undefined);
   const crumbs = [
-    { name: 'Home', href: '/' },
-    { name: 'Invitation maker', href: '/invitation-maker' },
-    { name: m.label, href: makerHref(slug) },
+    { name: ui.home, href: localePath('/', locale) },
+    { name: ui.hub, href: '/invitation-maker' },
+    { name: m.label, href: localePath(makerHref(slug), locale) },
   ];
-  const others = MAKER_PAGES.filter((o) => o.slug !== slug);
+  // Other formats, each in this page's language where it has one.
+  const others = MAKER_PAGES.filter((o) => o.slug !== slug).map((o) => ({ href: localePath(makerHref(o.slug), locale), label: makerPage(o.slug, locale)?.label ?? o.label }));
 
   return (
     <>
-      <JsonLd data={structuredData(m, crumbs, designs.map((d) => d.id))} />
+      <JsonLd data={structuredData(m, locale, crumbs, designs.map((d) => d.id))} />
       <SiteHeader />
       <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-16">
-        <Breadcrumbs items={crumbs} />
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+          <Breadcrumbs items={crumbs} className="" />
+          <AltLanguageLink path={makerHref(slug)} locale={locale} />
+        </div>
 
         <section className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -66,10 +84,10 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
                 <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
               <ButtonLink href="/templates" size="lg" variant="line">
-                See all designs
+                {ui.allDesigns}
               </ButtonLink>
             </div>
-            <p className="mt-4 text-sm text-ink-soft">Free to make and share. No subscription, no app.</p>
+            <p className="mt-4 text-sm text-ink-soft">{ui.freeLine}</p>
           </div>
           {designs.length >= 3 && (
             <div className="relative hidden h-[460px] lg:col-span-5 lg:block">
@@ -77,7 +95,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
                 <CardShot
                   key={d.id}
                   id={d.id}
-                  alt={`${d.family?.name ?? d.name} invitation card design`}
+                  alt={ui.designAlt(d.family?.name ?? d.name)}
                   sizes="240px"
                   priority={k === 1}
                   className={
@@ -94,7 +112,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
         </section>
 
         <section className="mt-20 lg:mt-28" aria-labelledby="get-h">
-          <h2 id="get-h" className="sr-only">What you get</h2>
+          <h2 id="get-h" className="sr-only">{ui.whatYouGet}</h2>
           <div className="grid divide-y divide-hairline border-y border-hairline sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {m.features.map(([h, d]) => (
               <div key={h} className="py-8 lg:px-8 lg:first:pl-0">
@@ -107,7 +125,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
 
         <section className="mt-20 lg:mt-28" aria-labelledby="how-h">
           <h2 id="how-h" className="display-md max-w-3xl">
-            How it works
+            {ui.howItWorks}
           </h2>
           <ol className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {m.steps.map(([h, d], k) => (
@@ -124,10 +142,10 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
           <section className="mt-20 lg:mt-28" aria-labelledby="designs-h">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <h2 id="designs-h" className="display-md max-w-3xl">
-                Designs to start from
+                {ui.designsToStart}
               </h2>
               <Link href="/templates" className="group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
-                All designs
+                {ui.allDesignsShort}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
             </div>
@@ -138,7 +156,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
                     <div className="template-card">
                       <CardShot
                         id={d.id}
-                        alt={`${d.family?.name ?? d.name} invitation design`}
+                        alt={ui.designAlt(d.family?.name ?? d.name)}
                         sizes="(max-width: 640px) 45vw, 200px"
                         className="w-full"
                       />
@@ -174,7 +192,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
           {guides.length > 0 && (
             <aside className="lg:col-span-4" aria-labelledby="guides-h">
               <h2 id="guides-h" className="font-mono text-xs text-ink-soft">
-                Guides
+                {ui.guides}
               </h2>
               <ul className="mt-6 space-y-6">
                 {guides.map((g) => (
@@ -191,7 +209,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
 
         <section className="mt-6" aria-labelledby="occ-h">
           <h2 id="occ-h" className="display-md max-w-3xl">
-            For every occasion
+            {ui.everyOccasion}
           </h2>
           <ul className="mt-10 grid gap-px border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
             {m.occasions.map((type) => {
@@ -199,8 +217,8 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
               if (!o) return null;
               return (
                 <li key={type} className="bg-paper">
-                  <Link href={occasionHref(type)} className="block p-6 hover:bg-ink/[0.03]">
-                    {o.name.en} invitation
+                  <Link href={localePath(occasionHref(type), locale)} className="block p-6 hover:bg-ink/[0.03]">
+                    {hi ? `${o.name.hi} निमंत्रण` : `${o.name.en} invitation`}
                   </Link>
                 </li>
               );
@@ -211,7 +229,7 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
         <section id="faq" className="mt-20 grid gap-12 lg:mt-28 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <span className="kicker mb-8">FAQ</span>
-            <h2 className="display-md">Questions</h2>
+            <h2 className="display-md">{ui.questions}</h2>
           </div>
           <div className="lg:col-span-7">
             <FaqList items={m.faq} />
@@ -220,19 +238,19 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
 
         <section className="mt-20 border-t border-hairline pt-12 lg:mt-28" aria-labelledby="more-h">
           <h2 id="more-h" className="font-mono text-xs text-ink-soft">
-            More ways to invite
+            {ui.moreWays}
           </h2>
           <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-lg">
             {others.map((o) => (
-              <li key={o.slug}>
-                <Link href={makerHref(o.slug)} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+              <li key={o.href}>
+                <Link href={o.href} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                   {o.label}
                 </Link>
               </li>
             ))}
           </ul>
           <div className="mt-16 flex flex-col items-start gap-6 rounded-[var(--radius-card)] border border-hairline p-8 sm:flex-row sm:items-center sm:justify-between lg:p-12">
-            <p className="font-display text-3xl lg:text-4xl">Ready in two minutes.</p>
+            <p className="font-display text-3xl lg:text-4xl">{ui.ready}</p>
             <ButtonLink href={m.cta.href} size="lg">
               {m.cta.label}
               <ArrowRight className="size-4" aria-hidden />
@@ -245,8 +263,8 @@ export async function MakerLanding({ slug }: { slug: MakerSlug }) {
   );
 }
 
-function structuredData(m: MakerPage, crumbs: Array<{ name: string; href: string }>, designIds: string[]) {
-  const url = `${BRAND.url}${makerHref(m.slug)}`;
+function structuredData(m: MakerPage, locale: SiteLocale, crumbs: Array<{ name: string; href: string }>, designIds: string[]) {
+  const url = `${BRAND.url}${localePath(makerHref(m.slug), locale)}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -257,7 +275,7 @@ function structuredData(m: MakerPage, crumbs: Array<{ name: string; href: string
         name: m.title,
         description: m.description,
         keywords: m.keywords.join(', '),
-        inLanguage: 'en-IN',
+        inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
         isPartOf: { '@id': `${BRAND.url}/#site` },
         about: { '@id': `${url}#app` },
         ...(designIds.length ? { image: designIds.slice(0, 3).map((id) => `${BRAND.url}/showcase/${id}.jpg`) } : {}),
@@ -272,7 +290,7 @@ function structuredData(m: MakerPage, crumbs: Array<{ name: string; href: string
         operatingSystem: 'Any (web browser)',
         inLanguage: ['en-IN', 'hi-IN'],
         publisher: { '@id': `${BRAND.url}/#org` },
-        offers: { '@type': 'Offer', priceCurrency: 'INR', price: 0, description: 'Free to make and share; pay once per event for upgrades.' },
+        offers: { '@type': 'Offer', priceCurrency: 'INR', price: 0, description: MAKER_UI[locale].offer },
       },
       {
         '@type': 'HowTo',

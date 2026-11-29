@@ -2,7 +2,7 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'haldi-mehndi-sangeet-invitation-message',
-  title: 'Haldi, Mehndi and Sangeet Invitation Message: 15 Samples',
+  title: 'Haldi, Mehndi, Sangeet Invitation Message: 15 Samples',
   h1: 'Haldi, mehndi and sangeet invitation message: 15 samples in English and Hindi',
   description:
     'Invitation messages for haldi, mehndi and sangeet in English and Hindi: card wording, WhatsApp messages, dress codes and timings. Copy, edit names and send.',

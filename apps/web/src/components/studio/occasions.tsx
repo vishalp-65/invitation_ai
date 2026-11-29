@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { clsx } from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { occasionHref } from '@/features/occasions/routes';
+import { localePath } from '@/i18n/site';
 import { CardShot, Frame, useInView, useOnScreen } from './primitives';
 
 const ROTATE_MS = 8000;
@@ -93,7 +94,7 @@ export function StudioOccasions({ hi }: { hi: boolean }) {
                 {hi ? 'इस अवसर के लिए बनाएँ' : 'Make one for this occasion'}
                 <span className="transition-transform group-hover:translate-x-1">&rarr;</span>
               </Link>
-              <Link href={occasionHref(cur.type)} className="font-mono text-sm text-ivory/40 underline decoration-ivory/20 underline-offset-4 transition-colors hover:text-ivory">
+              <Link href={localePath(occasionHref(cur.type), hi ? 'hi' : 'en')} className="font-mono text-sm text-ivory/40 underline decoration-ivory/20 underline-offset-4 transition-colors hover:text-ivory">
                 {hi ? `${cur.occ} के निमंत्रण` : `${cur.occ} invitations`}
               </Link>
             </div>

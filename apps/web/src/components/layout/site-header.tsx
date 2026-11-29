@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { isSitePath, localePath, splitLocale } from '@/i18n/site';
 import { useLogout, useMe } from '@/lib/hooks';
 import { isLightOnly, ThemeSegmented, ThemeToggle } from '@/lib/theme';
 import { AnnouncementBar } from './announcement-bar';
@@ -42,8 +43,13 @@ export function useSwitchLocale() {
   const router = useRouter();
   const next = locale === 'en' ? 'hi' : 'en';
   const setLocale = (code: string) => {
+    // The cookie drives the app (and sends Hindi readers to /hi pages); marketing pages carry
+    // their language in the URL, so there we move between /x and /hi/x instead of refreshing.
     document.cookie = `locale=${code}; path=/; max-age=31536000; samesite=lax`;
-    router.refresh();
+    const { pathname, search, hash } = window.location;
+    if (!isSitePath(pathname)) return router.refresh();
+    const target = localePath(splitLocale(pathname).path, code);
+    if (target !== pathname) router.push(`${target}${search}${hash}`);
   };
   return {
     locale,

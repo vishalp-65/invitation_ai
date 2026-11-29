@@ -3,7 +3,7 @@ import { BRAND, isLockedSite, type PublicSiteDto, type PublicSiteResponse } from
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { ExpiredSite, LockedSite } from '@/app/i/[slug]/gates';
+import { ExpiredSite, LockedSite } from '@/app/(guest)/i/[slug]/gates';
 import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/server-api';
 import { SiteRenderer } from './site-renderer';

@@ -67,7 +67,7 @@ export const MAKER_PAGES: MakerPage[] = [
     slug: 'invitation-card-maker',
     title: 'Invitation Card Maker Online: Free Card Design',
     description:
-      'Make an invitation card online in 2 minutes: wedding, birthday, griha pravesh and puja card designs in Hindi and 11 languages. Download HD image or print-ready PDF.',
+      'Make an invitation card online in 2 minutes: wedding, birthday, griha pravesh and puja designs in 12 languages. Download an HD image or print-ready PDF.',
     label: 'Invitation card maker',
     h1: 'Invitation card maker: design your card online in two minutes',
     intro:
@@ -121,14 +121,14 @@ export const MAKER_PAGES: MakerPage[] = [
       ['Do I need to install an app?', 'No. Noyta works in the phone’s browser. You can also start on WhatsApp.'],
     ],
     occasions: ALL_OCCASIONS,
-    guides: ['how-to-make-an-invitation-online', 'shadi-card-matter-in-hindi', 'wedding-invitation-wording', 'invitation-card-design-ideas'],
+    guides: ['how-to-make-an-invitation-online', 'nimantran-patra-format', 'wedding-card-matter-in-english', 'invitation-card-design-ideas'],
   },
 
   {
     slug: 'video-invitation-maker',
     title: 'Video Invitation Maker: Free Invitation Video',
     description:
-      'Make a wedding, birthday or griha pravesh invitation video in 2 minutes. 9:16 video with music for WhatsApp and Instagram, in Hindi and 11 languages. Try it free.',
+      'Make a wedding, birthday or griha pravesh invitation video in 2 minutes: a 9:16 video with music for WhatsApp and Instagram, in 12 languages. Try it free.',
     label: 'Video invitation maker',
     h1: 'Video invitation maker for WhatsApp and Instagram',
     intro:
@@ -173,14 +173,14 @@ export const MAKER_PAGES: MakerPage[] = [
       ['Which languages can the video be in?', 'Any of 12: English, Hindi, Marathi, Gujarati, Bengali, Punjabi, Tamil, Telugu, Kannada, Malayalam, Odia and Urdu.'],
     ],
     occasions: ['wedding', 'engagement', 'birthday', 'griha-pravesh', 'anniversary', 'reception', 'nikah', 'baby-shower'],
-    guides: ['wedding-invitation-video-for-whatsapp', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
+    guides: ['wedding-invitation-video-for-whatsapp', 'save-the-date-ideas', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
   },
 
   {
     slug: 'invitation-website-maker',
     title: 'Wedding Website & Invitation Website Maker',
     description:
-      'Make an invitation website with RSVP, venue map, schedule, photo gallery and personal guest links. For weddings and every family event. Free website, ready in 2 minutes.',
+      'Make an invitation website with RSVP, venue map, schedule, photo gallery and personal guest links, for weddings and every family event. Free in 2 minutes.',
     label: 'Invitation website maker',
     h1: 'Invitation website with RSVP, map and schedule',
     intro:
@@ -226,7 +226,7 @@ export const MAKER_PAGES: MakerPage[] = [
     slug: 'free-invitation-maker',
     title: 'Free Invitation Maker: Card Image & Video Free',
     description:
-      'Make a free invitation card image, video and RSVP website for weddings, birthdays and puja. No subscription, no app. Hindi and 11 more languages. Start free in 2 minutes.',
+      'Make a free invitation card, video and RSVP website for weddings, birthdays and puja, in Hindi and 11 more languages. No subscription, no app.',
     label: 'Free invitation maker',
     h1: 'Free invitation maker: card, video and website',
     intro: `Everything you need to invite your guests, free: ${FREE_LINE} No subscription and no card details to start.`,
@@ -264,14 +264,14 @@ export const MAKER_PAGES: MakerPage[] = [
       ['Will my free card have a watermark?', 'A small “Made with Noyta · noyta.in” line sits at the bottom. It disappears when you upgrade the event.'],
     ],
     occasions: ALL_OCCASIONS,
-    guides: ['how-to-make-an-invitation-online', 'birthday-invitation-message', 'card-vs-video-vs-website-invitation'],
+    guides: ['how-to-make-an-invitation-online', 'e-invitation-for-wedding', 'first-birthday-invitation-message', 'card-vs-video-vs-website-invitation'],
   },
 
   {
     slug: 'shadi-card-maker',
     title: 'Shadi Card Maker: Shaadi Card & Video in Hindi',
     description:
-      'Make a shaadi card (शादी कार्ड) online: Hindi wedding card with Ganesh vandana, shaadi video invitation and RSVP website. Every design free to preview. Ready in 2 minutes.',
+      'Make a shaadi card (शादी कार्ड) online: Hindi wedding card with Ganesh vandana, shaadi video and RSVP website. Every design free to preview.',
     label: 'Shadi card maker',
     h1: 'Shadi card maker — शादी का कार्ड ऑनलाइन बनाएँ',
     intro:
@@ -314,14 +314,14 @@ export const MAKER_PAGES: MakerPage[] = [
       ['Is the shaadi card free?', `Making and previewing is free. ${FREE_LINE}`],
     ],
     occasions: ['wedding', 'engagement', 'reception', 'anniversary'],
-    guides: ['shadi-card-matter-in-hindi', 'haldi-mehndi-sangeet-invitation-message', 'shaadi-card-design-ideas', 'marriage-invitation-message-for-whatsapp'],
+    guides: ['shadi-card-matter-in-hindi', 'wedding-card-matter-in-english', 'haldi-mehndi-sangeet-invitation-message', 'shaadi-card-design-ideas', 'marriage-invitation-message-for-whatsapp'],
   },
 
   {
     slug: 'e-invitation-card-maker',
     title: 'E-Invitation Card Maker: Digital E-Invite Online',
     description:
-      'Make an e-invitation card (e-invite) for WhatsApp in 2 minutes: digital card, video and RSVP link for weddings, birthdays and griha pravesh. 12 Indian languages. Free.',
+      'Make an e-invite for WhatsApp in 2 minutes: digital card, video and RSVP link for weddings, birthdays and griha pravesh, in 12 Indian languages. Free.',
     label: 'E-invitation maker',
     h1: 'E-invitation card maker: digital invites for WhatsApp',
     intro:
@@ -352,7 +352,7 @@ export const MAKER_PAGES: MakerPage[] = [
       ['Is making an e-invite free?', `Yes. ${FREE_LINE}`],
     ],
     occasions: ALL_OCCASIONS,
-    guides: ['when-to-send-wedding-invitations', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
+    guides: ['e-invitation-for-wedding', 'when-to-send-wedding-invitations', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
   },
 ];
 

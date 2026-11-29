@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Shaadi Card Design Ideas: 12 Wedding Card Styles',
   h1: 'Shaadi card design ideas: 12 wedding card styles Indian families love',
   description:
-    'Shaadi card design ideas for 2026: traditional red and gold, Rajasthani, South Indian, floral, photo and minimal wedding card styles, with tips on colours, fonts and layout.',
+    'Shaadi card design ideas for 2026: red and gold, Rajasthani, South Indian, floral, photo and minimal styles, with tips on colours, fonts and layout.',
   excerpt:
     'From classic red-and-gold Ganesha cards to pastel florals and photo-first designs, here are twelve shaadi card styles, who each suits, and the small layout choices that make a wedding card look expensive.',
   published: '2026-11-24',

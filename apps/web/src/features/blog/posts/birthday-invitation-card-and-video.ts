@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: 'Birthday Invitation Card & Video: Make One Free',
   h1: 'How to make a birthday invitation card and video, free',
   description:
-    'Make a birthday invitation card or video for WhatsApp: first birthday, kids’ theme parties, 50th and 60th birthdays. What to write, design ideas and a free way to make one.',
+    'Birthday invitation card or video for WhatsApp: first birthday, kids’ theme parties, 50th and 60th birthdays. What to write, design ideas, a free maker.',
   excerpt:
     'A birthday invitation needs four things — whose birthday, which one, when and where — and a design that matches the party. Here is how to make a birthday card and a short video invite for WhatsApp in a few minutes, free.',
   published: '2026-11-24',

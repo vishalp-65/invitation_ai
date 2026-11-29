@@ -125,13 +125,15 @@ export function StudioHero({ hi, cta, whatsappHref }: { hi: boolean; cta: string
             <span className="h-px w-8 bg-white/30" />
             {hi ? 'हर भारतीय अवसर के लिए AI निमंत्रण' : 'AI invitations for every Indian occasion'}
           </p>
-          <h1 className={`display-hero text-white ${fade('[animation-delay:100ms]')}`}>
-            {/* Stable heading for search engines and screen readers; the rotating word below is visual only. */}
-            <span className="sr-only">
+          <div className={`display-hero text-white ${fade('[animation-delay:100ms]')}`}>
+            {/* The h1 is the stable, keyword-matched heading for search engines and screen readers. The
+                rotating word sits outside it: crawlers ignore aria-hidden, so inside the h1 its letter
+                spans would read as "made to c e l e b r a t e". */}
+            <h1 className="sr-only">
               {hi
-                ? 'शादी, गृह प्रवेश और हर भारतीय अवसर के लिए सुंदर निमंत्रण'
-                : 'Beautiful wedding, griha pravesh and festival invitations for every Indian occasion'}
-            </span>
+                ? 'शादी कार्ड, वीडियो और RSVP वेबसाइट बनाएँ: शादी, गृह प्रवेश और हर भारतीय अवसर के लिए निमंत्रण'
+                : 'Invitation card, video and website maker for weddings, griha pravesh and every Indian occasion'}
+            </h1>
             <span aria-hidden className="block">{hi ? 'सुंदर निमंत्रण,' : 'Beautiful invitations,'}</span>
             <span aria-hidden className="block">
               {hi ? 'मिलकर करें ' : 'made to '}
@@ -139,7 +141,7 @@ export function StudioHero({ hi, cta, whatsappHref }: { hi: boolean; cta: string
                 <BlurWord word={words[i]!} />
               </span>
             </span>
-          </h1>
+          </div>
           <p className={`mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:mt-8 sm:text-lg ${fade('[animation-delay:200ms]')}`}>
             {hi
               ? 'एक बार लिखिए, हिन्दी या 12 भारतीय भाषाओं में। मिलेगा छपाई जैसा कार्ड, WhatsApp वीडियो और RSVP वेबसाइट, दो मिनट में।'

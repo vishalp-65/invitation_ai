@@ -22,12 +22,20 @@ import { post as weddingWebsite } from './posts/wedding-website-guide';
 import { post as shaadiDesigns } from './posts/shaadi-card-design-ideas';
 import { post as cardDesigns } from './posts/invitation-card-design-ideas';
 import { post as birthdayCardVideo } from './posts/birthday-invitation-card-and-video';
+import { post as nyota } from './posts/nyota-meaning';
+import { post as cardMatterEnglish } from './posts/wedding-card-matter-in-english';
+import { post as eInviteWedding } from './posts/e-invitation-for-wedding';
+import { post as saveTheDate } from './posts/save-the-date-ideas';
+import { post as firstBirthday } from './posts/first-birthday-invitation-message';
+import { post as retirement } from './posts/retirement-party-invitation-message';
+import { post as shopOpening } from './posts/shop-opening-invitation-message';
+import { post as nimantranPatra } from './posts/nimantran-patra-format';
 import type { BlogPost } from './types';
 
 export type { BlogPost, Block } from './types';
 
 /** Every post, newest first (ties keep this order). Add a post: create it in ./posts and list it here. */
-export const POSTS: BlogPost[] = [formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
+export const POSTS: BlogPost[] = [eInviteWedding, cardMatterEnglish, saveTheDate, nimantranPatra, firstBirthday, retirement, shopOpening, nyota, formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
   b.published.localeCompare(a.published),
 );
 
