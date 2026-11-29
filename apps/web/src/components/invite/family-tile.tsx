@@ -1,7 +1,6 @@
 'use client';
 
 import { sampleInviteProps, type TemplateDefinition } from '@cardai/shared';
-import { clsx } from 'clsx';
 import { ArrowRight, Check, Crown, Eye, Film } from 'lucide-react';
 import { coverOf, TemplateCover } from './template-cover';
 import Link from 'next/link';
