@@ -2,7 +2,7 @@
 
 import { BRAND } from '@cardai/shared';
 import { clsx } from 'clsx';
-import { ArrowLeft, BarChart3, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTemplate, Mail, MailOpen, MapPin, ScrollText, Settings, Share2, ShieldAlert, ShoppingBag, Store, Tag, TrendingUp, Users, type LucideIcon, Bug } from 'lucide-react';
+import { ArrowLeft, BarChart3, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTemplate, Mail, MailOpen, MapPin, ScrollText, Settings, Share2, ShieldAlert, ShoppingBag, Store, Tag, Tags, TrendingUp, Users, type LucideIcon, Bug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
@@ -37,6 +37,7 @@ const GROUPS: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { href: '/admin/templates', label: 'Card templates', icon: LayoutTemplate },
       { href: '/admin/designs', label: 'Video & web designs', icon: Clapperboard },
+      { href: '/admin/filters', label: 'Gallery filters', icon: Tags, scopes: ['content'] },
     ],
   },
   {

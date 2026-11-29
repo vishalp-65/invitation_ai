@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
-import { PRODUCT_CODES, type Product, type ProductCode } from '../constants/products.js';
+import { CUSTOM_PLAN_CODE_RE, FEATURES, PLAN_PLACEMENTS, PRODUCT_CODES, type Feature, type PlanPlacement, type Product, type ProductCode } from '../constants/products.js';
 import { designDocSchema } from '../design/schema.js';
 
 // ---------- First-party analytics ----------
@@ -22,7 +22,10 @@ export const TRACK_EVENTS = [
   'editor_open',
   'render_download',
   'site_published',
+  'upgrade_view', // opened the upgrade / plans panel of an invitation
   'checkout_start',
+  'checkout_dismissed', // closed the payment window without paying (props.product)
+  'checkout_error', // checkout could not start or verify (props.product, props.reason)
   'coupon_applied',
   'purchase', // server-side: order paid
   'share',
@@ -54,7 +57,9 @@ export type TrackBatchInput = z.infer<typeof trackBatchSchema>;
 // ---------- Offers & pricing ----------
 
 const optDate = z.iso.datetime({ offset: true }).nullish().transform((v) => (v ? new Date(v) : null));
-const productCodes = z.array(z.enum(PRODUCT_CODES)).max(PRODUCT_CODES.length).default([]);
+/** A built-in plan code or an admin-made one (`x-…`). */
+export const planCodeSchema = z.union([z.enum(PRODUCT_CODES), z.string().regex(CUSTOM_PLAN_CODE_RE)]);
+const productCodes = z.array(planCodeSchema).max(100).default([]);
 
 export const couponInputSchema = z
   .object({
@@ -72,6 +77,10 @@ export const couponInputSchema = z
     maxUses: z.number().int().min(1).nullish(),
     perUserLimit: z.number().int().min(1).max(100).default(1),
     active: z.boolean().default(true),
+    /** Only people who have never paid before. */
+    firstOrderOnly: z.boolean().default(false),
+    /** Minimum plan price (paise) for the code to work. */
+    minAmountPaise: z.number().int().min(100).max(10_000_000).nullish().transform((v) => v ?? null),
   })
   .refine((c) => c.kind !== 'percent' || c.value <= 90, { message: 'Percent off must be 1–90', path: ['value'] });
 export type CouponInput = z.input<typeof couponInputSchema>;
@@ -118,6 +127,24 @@ export const productOverrideSchema = z.object({
 export type ProductOverrideInput = z.input<typeof productOverrideSchema>;
 export type ProductOverride = z.output<typeof productOverrideSchema>;
 
+/** Admin-made plan: any mix of features (+ credits for the ones spent one at a time). */
+export const customPlanInputSchema = z
+  .object({
+    name: z.string().trim().min(2).max(40),
+    description: z.string().trim().min(4).max(300),
+    pricePaise: z.number().int().min(100).max(10_000_000),
+    mrpPaise: z.number().int().min(100).max(10_000_000).nullish().transform((v) => v ?? null),
+    features: z.array(z.enum(FEATURES)).min(1).max(FEATURES.length).transform((f) => [...new Set(f)]),
+    credits: z.partialRecord(z.enum(FEATURES), z.number().int().min(1).max(1000)).default({}),
+    placement: z.enum(PLAN_PLACEMENTS).default('plan'),
+    highlight: z.boolean().default(false),
+    active: z.boolean().default(true),
+    sortOrder: z.number().int().min(0).max(999).default(100),
+  })
+  .refine((p) => p.mrpPaise == null || p.mrpPaise >= p.pricePaise, { message: 'MRP should be at least the selling price', path: ['mrpPaise'] })
+  .refine((p) => Object.keys(p.credits).every((f) => p.features.includes(f as Feature)), { message: 'Credits can only be given for features in the plan', path: ['credits'] });
+export type CustomPlanInput = z.input<typeof customPlanInputSchema>;
+
 /** Generates many single-use codes at once (campaigns, partners, influencers). */
 export const couponBulkSchema = z.object({
   prefix: z
@@ -133,13 +160,16 @@ export const couponBulkSchema = z.object({
   endsAt: optDate,
   /** Uses per code (1 = single-use). */
   maxUses: z.number().int().min(1).max(1000).default(1),
+  firstOrderOnly: z.boolean().default(false),
+  minAmountPaise: z.number().int().min(100).max(10_000_000).nullish().transform((v) => v ?? null),
 }).refine((c) => c.kind !== 'percent' || c.value <= 90, { message: 'Percent off must be 1–90', path: ['value'] });
 
 export interface SaleDto {
   id: string;
   name: string;
   percentOff: number;
-  productCodes: ProductCode[];
+  /** Plan codes (built-in or admin-made); empty = every plan. */
+  productCodes: string[];
   startsAt: string;
   endsAt: string;
 }
@@ -154,7 +184,15 @@ export interface AnnouncementDto {
 }
 
 /** Product with the admin price override and the running sale applied. */
-export interface PricedProduct extends Product {
+export interface PricedProduct extends Omit<Product, 'code'> {
+  /** A ProductCode, or `x-…` for an admin-made plan. */
+  code: string;
+  /** Made by an admin in the dashboard (stored in the database). */
+  custom?: boolean;
+  /** Main plan card or add-on list. */
+  placement?: PlanPlacement;
+  /** Admin order among custom plans (lower first). */
+  sortOrder?: number;
   /** Price in code / admin override, before any sale. */
   basePricePaise: number;
   sale?: { id: string; name: string; percentOff: number };
@@ -174,8 +212,11 @@ export interface DesignVisibilityDto {
   featuredDesigns: string[];
 }
 
+/** Every built-in plan is always present; admin-made plans are keyed by their `x-…` code. */
+export type PricedProducts = Record<ProductCode, PricedProduct> & Record<string, PricedProduct>;
+
 export interface ActiveOffersDto {
-  products: Record<ProductCode, PricedProduct>;
+  products: PricedProducts;
   sale: SaleDto | null;
   announcements: AnnouncementDto[];
   designs?: DesignVisibilityDto;
@@ -187,7 +228,7 @@ export interface ActiveOffersDto {
 
 export const validateCouponSchema = z.object({
   code: z.string().trim().toUpperCase().min(1).max(24),
-  productCode: z.enum(PRODUCT_CODES),
+  productCode: planCodeSchema,
 });
 
 export interface CouponQuoteDto {
@@ -230,7 +271,7 @@ export const adminUserUpdateSchema = z.object({
 /** Gives a product to an invitation for free (support, refunds, partners). Logged as a ₹0 order. */
 export const adminGrantSchema = z.object({
   eventId: z.uuid(),
-  productCode: z.enum(PRODUCT_CODES),
+  productCode: planCodeSchema,
   reason: z.string().trim().min(3).max(200),
 });
 

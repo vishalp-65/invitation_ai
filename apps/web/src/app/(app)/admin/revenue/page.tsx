@@ -1,13 +1,14 @@
 'use client';
 
-import { CITY_TIER_LABEL, INDIA_STATES, PRODUCTS, type CityTier, type ProductCode } from '@cardai/shared';
+import { CITY_TIER_LABEL, INDIA_STATES, type AnalyticsRange, type CityTier } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { BadgePercent, IndianRupee, ReceiptText, RotateCcw, Smartphone, UserCheck, Users, Wallet } from 'lucide-react';
+import { BadgePercent, CreditCard, IndianRupee, ReceiptText, RotateCcw, Smartphone, UserCheck, Users, Wallet } from 'lucide-react';
 import { useMemo } from 'react';
 import { BarList, TrendChart } from '@/features/admin/charts';
 import { Card, compactINR, inr, num, PageHeader, pct, RangePicker, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
 import { api } from '@/lib/api';
+import { usePlanName } from '@/lib/offers';
 
 interface Revenue {
   totals: {
@@ -32,12 +33,38 @@ interface Revenue {
   byTier: Array<{ key: string; netPaise: number; payers: number }>;
 }
 
+interface PlanStats {
+  viewedUpgrade: number;
+  appliedCoupon: number;
+  startedCheckout: number;
+  paidOrders: number;
+  items: Array<{
+    code: string;
+    name: string | null;
+    started: number;
+    dismissed: number;
+    errors: number;
+    couponTried: number;
+    orders: number;
+    buyers: number;
+    revenuePaise: number;
+    discountPaise: number;
+    couponOrders: number;
+    refunds: number;
+    abandoned: number;
+    conversion: number | null;
+    avgOrderPaise: number;
+  }>;
+  errorReasons: Array<{ reason: string; count: number }>;
+}
+
 const METHOD: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Net banking', wallet: 'Wallet (Paytm, PhonePe…)', emi: 'EMI', paylater: 'Pay later', unknown: 'Not recorded' };
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
 
 /** Money quality, not just totals: net of refunds, per user, by payment method, by cohort and region. */
 export default function AdminRevenuePage() {
   const [range] = useRange();
+  const planName = usePlanName();
   const { data, isLoading } = useQuery({ queryKey: ['admin', 'revenue', range], queryFn: () => api<Revenue>(`/admin/analytics/revenue?range=${range}`), staleTime: 60_000 });
 
   const months = useMemo(() => {
@@ -88,9 +115,11 @@ export default function AdminRevenuePage() {
               <TrendChart kind="bar" label="Net revenue" data={months} format={(v) => `₹${num(v)}`} />
             </Card>
             <Card title="By plan" description="Last 12 months, net">
-              <BarList format={compactINR} items={products.map(([code, v]) => ({ key: code, label: PRODUCTS[code as ProductCode]?.name ?? code, value: v }))} />
+              <BarList format={compactINR} items={products.map(([code, v]) => ({ key: code, label: planName(code), value: v }))} />
             </Card>
           </div>
+
+          <PlanPerformance range={range} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card title="How people pay" description="Paid orders by method">
@@ -123,6 +152,51 @@ export default function AdminRevenuePage() {
           </Card>
         </div>
       )}
+    </>
+  );
+}
+
+/** Per plan: who started checkout, who closed or failed, who paid, and what it earned. */
+function PlanPerformance({ range }: { range: AnalyticsRange }) {
+  const planName = usePlanName();
+  const { data } = useQuery({ queryKey: ['admin', 'plan-stats', range], queryFn: () => api<PlanStats>(`/admin/analytics/plans?range=${range}`), staleTime: 60_000 });
+  if (!data) return <Skeleton className="h-64" />;
+  const lost = data.items.reduce((t, i) => t + i.dismissed, 0);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatCard label="Opened upgrade plans" icon={<CreditCard />} value={num(data.viewedUpgrade)} hint={`${num(data.appliedCoupon)} tried a coupon`} />
+        <StatCard label="Started checkout" icon={<ReceiptText />} value={num(data.startedCheckout)} hint={`${pct(data.startedCheckout, data.viewedUpgrade, 0)} of those who opened plans`} />
+        <StatCard label="Closed without paying" icon={<RotateCcw />} value={num(lost)} hint={`${pct(lost, data.startedCheckout, 0)} of checkouts`} />
+        <StatCard label="Paid orders" icon={<UserCheck />} value={num(data.paidOrders)} hint="Orders created in this period that were paid" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title="Plan performance" description="People per step, from checkout start to paid; revenue is net of refunds" pad={false}>
+          {data.items.length ? (
+            <Table head={['Plan', 'Checkout', 'Closed', 'Failed', 'Paid', 'Converts', 'Net revenue', 'Avg order', 'Coupon orders', 'Refunds']}>
+              {data.items.map((i) => (
+                <tr key={i.code}>
+                  <td className="font-medium">{i.name ?? planName(i.code)}</td>
+                  <td className="tabular-nums">{num(i.started)}</td>
+                  <td className="tabular-nums text-ink-soft">{num(i.dismissed)}</td>
+                  <td className={clsx('tabular-nums', i.errors ? 'text-sindoor' : 'text-ink-soft')}>{num(i.errors)}</td>
+                  <td className="tabular-nums">{num(i.orders)}</td>
+                  <td className="tabular-nums">{i.conversion == null ? '—' : `${Math.round(i.conversion * 100)}%`}</td>
+                  <td className="tabular-nums">{inr(i.revenuePaise)}</td>
+                  <td className="tabular-nums">{i.avgOrderPaise ? inr(i.avgOrderPaise) : '—'}</td>
+                  <td className="tabular-nums text-ink-soft">{pct(i.couponOrders, i.orders, 0)}</td>
+                  <td className="tabular-nums text-ink-soft">{num(i.refunds)}</td>
+                </tr>
+              ))}
+            </Table>
+          ) : (
+            <p className="px-5 py-8 text-center text-sm text-ink-soft">No checkouts in this period</p>
+          )}
+        </Card>
+        <Card title="Why checkouts failed" description="Most common errors customers hit">
+          <BarList format={num} items={data.errorReasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count }))} empty="No checkout errors" />
+        </Card>
+      </div>
     </>
   );
 }

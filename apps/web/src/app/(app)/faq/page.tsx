@@ -8,6 +8,7 @@ import { breadcrumbSchema, Breadcrumbs } from '@/components/seo/breadcrumbs';
 import { FaqList, faqSchema } from '@/components/seo/faq-list';
 import { JsonLd } from '@/components/seo/json-ld';
 import { ButtonLink } from '@/components/ui/button';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { POSTS, postHref } from '@/features/blog';
 import { faqSections } from '@/features/faq/content';
 import { loadOffers } from '@/lib/offers-server';
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/faq' },
-  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/faq', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/faq', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
 };
 
 const CRUMBS = [

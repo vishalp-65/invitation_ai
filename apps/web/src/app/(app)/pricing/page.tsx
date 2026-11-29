@@ -1,4 +1,4 @@
-import { BRAND, formatINR, FREE_PLAN, type ActiveOffersDto, type ProductCode } from '@cardai/shared';
+import { BRAND, customPlans, formatINR, FREE_PLAN, type ActiveOffersDto, type ProductCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { Check, Minus } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -95,8 +95,8 @@ export default async function PricingPage() {
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2">
-            {ORDER.filter((code) => !PRODUCTS[code].disabled).map((code) => {
-              const p = PRODUCTS[code];
+            {[...ORDER.filter((code) => !PRODUCTS[code].disabled).map((code) => PRODUCTS[code]), ...customPlans(PRODUCTS, 'plan')].map((p) => {
+              const code = p.code;
               const save = p.mrpPaise && p.mrpPaise > p.pricePaise ? Math.round((1 - p.pricePaise / p.mrpPaise) * 100) : 0;
               return (
                 <div
@@ -189,13 +189,13 @@ export default async function PricingPage() {
           <div>
             <h2 className="text-2xl">Add-ons</h2>
             <ul className="mt-4 flex flex-col gap-3">
-              {ADDONS.filter((c) => !PRODUCTS[c].disabled).map((c) => (
-                <li key={c} className="flex justify-between gap-4 border-b border-line pb-3">
+              {[...ADDONS.filter((c) => !PRODUCTS[c].disabled).map((c) => PRODUCTS[c]), ...customPlans(PRODUCTS, 'addon')].map((a) => (
+                <li key={a.code} className="flex justify-between gap-4 border-b border-line pb-3">
                   <span>
-                    <strong>{PRODUCTS[c].name}</strong>
-                    <span className="block text-ink-soft">{PRODUCTS[c].description}</span>
+                    <strong>{a.name}</strong>
+                    <span className="block text-ink-soft">{a.description}</span>
                   </span>
-                  <span className="font-display text-2xl">{formatINR(PRODUCTS[c].pricePaise)}</span>
+                  <span className="font-display text-2xl">{formatINR(a.pricePaise)}</span>
                 </li>
               ))}
             </ul>
@@ -225,8 +225,8 @@ export default async function PricingPage() {
 function pricingSchema(products: ActiveOffersDto['products'], sale: ActiveOffersDto['sale']) {
   const url = `${BRAND.url}/pricing`;
   const validUntil = sale ? new Date(sale.endsAt).toISOString().slice(0, 10) : undefined;
-  const offer = (code: ProductCode, category: string) => {
-    const p = products[code];
+  const offer = (code: string, category: string) => {
+    const p = products[code]!;
     return {
       '@type': 'Offer',
       name: p.name,
@@ -260,8 +260,10 @@ function pricingSchema(products: ActiveOffersDto['products'], sale: ActiveOffers
             priceCurrency: 'INR',
             url,
           },
-          ...ORDER.map((c) => offer(c, 'Plan, one time per event')),
-          ...ADDONS.map((c) => offer(c, 'Add-on')),
+          ...ORDER.filter((c) => !products[c].disabled).map((c) => offer(c, 'Plan, one time per event')),
+          ...customPlans(products, 'plan').map((p) => offer(p.code, 'Plan, one time per event')),
+          ...ADDONS.filter((c) => !products[c].disabled).map((c) => offer(c, 'Add-on')),
+          ...customPlans(products, 'addon').map((p) => offer(p.code, 'Add-on')),
         ],
       },
       {

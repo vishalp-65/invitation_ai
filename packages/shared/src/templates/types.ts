@@ -123,4 +123,6 @@ export type TemplateDefinition = z.infer<typeof templateDefinitionSchema> & {
    * already made with it keep rendering; admins can bring one back with a template override.
    */
   retired?: boolean;
+  /** Admin filter tags (ids) on this design; their labels and keywords are merged into `tags` for search. */
+  adminTags?: string[];
 };

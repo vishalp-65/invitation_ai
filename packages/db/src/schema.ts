@@ -342,6 +342,8 @@ export const orders = pgTable(
     /** Gateway refund id; 'pending' while a refund call is in flight (blocks double refunds). */
     refundId: text(),
     refundReason: text(),
+    /** What the plan unlocked when bought (name, features, credits), so later plan edits never change it. */
+    planSnapshot: jsonb().$type<{ name: string; features: string[]; credits?: Record<string, number> }>(),
   },
   (t) => [
     uniqueIndex().on(t.providerOrderId),
@@ -713,6 +715,28 @@ export const productOverrides = pgTable('product_overrides', {
   updatedAt: updatedAt(),
 });
 
+/** Admin-made plans (codes `x-…`); built-in plans live in code and are edited via product_overrides. */
+export const customPlans = pgTable('custom_plans', {
+  code: text().primaryKey(),
+  name: text().notNull(),
+  description: text().notNull(),
+  pricePaise: integer().notNull(),
+  mrpPaise: integer(),
+  features: jsonb().$type<string[]>().notNull(),
+  credits: jsonb().$type<Record<string, number>>().notNull().default({}),
+  /** plan = main plan card, addon = add-on list. */
+  placement: text().notNull().default('plan'),
+  highlight: boolean().notNull().default(false),
+  /** Off = hidden from pricing and refused at checkout; buyers keep what they bought. */
+  active: boolean().notNull().default(true),
+  sortOrder: integer().notNull().default(100),
+  /** Deleted after it sold: kept so past orders still resolve; gone everywhere else. */
+  deletedAt: timestamp({ withTimezone: true }),
+  createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const discountKind = pgEnum('discount_kind', ['percent', 'flat']);
 
 export const coupons = pgTable(
@@ -733,6 +757,10 @@ export const coupons = pgTable(
     perUserLimit: integer().notNull().default(1),
     usedCount: integer().notNull().default(0),
     active: boolean().notNull().default(true),
+    /** Only for people who have never paid for anything. */
+    firstOrderOnly: boolean().notNull().default(false),
+    /** Plan price (after any sale) must be at least this. */
+    minAmountPaise: integer(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('coupons_code_uq').on(t.code)],
@@ -1034,4 +1062,29 @@ export const emailCampaigns = pgTable(
     sentAt: timestamp({ withTimezone: true }),
   },
   (t) => [index().on(t.createdAt)],
+);
+
+/**
+ * Admin-managed gallery filter tags (collections, themes…). Each tag is listed under a facet heading,
+ * carries extra search words, and applies to design family ids or template ids (`targets`), so the
+ * filters grow without a release.
+ */
+export const filterTags = pgTable(
+  'filter_tags',
+  {
+    /** Slug, also the address-bar value (?t-collection=trending). */
+    id: text().primaryKey(),
+    label: text().notNull(),
+    labelHi: text(),
+    /** Facet heading, e.g. "Collection", "Theme". */
+    facet: text().notNull().default('Collection'),
+    keywords: text().array().notNull().default(sql`'{}'::text[]`),
+    targets: text().array().notNull().default(sql`'{}'::text[]`),
+    sortOrder: integer().notNull().default(100),
+    active: boolean().notNull().default(true),
+    updatedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.facet, t.sortOrder)],
 );

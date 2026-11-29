@@ -852,7 +852,8 @@
     "gGreetingHint": "A wish to forward on WhatsApp. No venue or RSVP.",
     "gParty": "Party invitation",
     "gPartyHint": "Invite people: date, venue, map and RSVP.",
-    "gFrom": "From (your family or business)"
+    "gFrom": "From (your family or business)",
+    "comingUp": "Coming up"
   },
   "picker": {
     "chooseDate": "Choose a date",

@@ -10,6 +10,7 @@ import { FaqList } from '@/components/seo/faq-list';
 import { JsonLd } from '@/components/seo/json-ld';
 import { CardShot } from '@/components/studio/primitives';
 import { ButtonLink } from '@/components/ui/button';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { postBySlug, postHref } from '@/features/blog';
 import { OCCASION_PAGES } from '@/features/occasions/content';
 import { designsFor } from '@/features/occasions/designs';
@@ -26,8 +27,8 @@ export function makerMetadata(slug: MakerSlug): Metadata {
     description: m.description,
     keywords: m.keywords,
     alternates: { canonical: url },
-    openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', alternateLocale: ['hi_IN'], url, title, description: m.description },
-    twitter: { card: 'summary_large_image', title, description: m.description },
+    openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', alternateLocale: ['hi_IN'], url, title, description: m.description, images: [DEFAULT_OG_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description: m.description, images: [DEFAULT_OG_IMAGE.url] },
   };
 }
 

@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { breadcrumbSchema, Breadcrumbs } from '@/components/seo/breadcrumbs';
 import { JsonLd } from '@/components/seo/json-ld';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { formatPostDate, POSTS, postHref } from '@/features/blog';
 
 const TITLE = 'Invitation Wording & Wedding Planning Guides';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/blog', types: { 'application/rss+xml': [{ url: '/blog/rss.xml', title: `${BRAND.name} blog` }] } },
-  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/blog', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/blog', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
 };
 
 const CRUMBS = [

@@ -153,6 +153,7 @@ function MyTemplates({ event, data, close }: Pick<PanelProps, 'event' | 'data' |
               close();
             }}
             className="block w-full overflow-hidden rounded-lg bg-mist"
+            aria-label={L('Use “{name}”', { name: t.name })}
           >
             <DesignView page={t.design.pages[coverPageIndex(t.design)]!} data={data} language={event.language} lazy />
           </button>

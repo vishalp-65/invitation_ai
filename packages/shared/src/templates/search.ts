@@ -51,7 +51,7 @@ const SYNONYMS: Record<string, string[]> = {
   shaadi: ['wedding'], shadi: ['wedding'], vivah: ['wedding'], vivaah: ['wedding'], byah: ['wedding'], biyah: ['wedding'], lagna: ['wedding'], lagan: ['wedding'],
   kalyanam: ['wedding'], marriage: ['wedding'], biye: ['wedding'], शादी: ['wedding'], विवाह: ['wedding'], ब्याह: ['wedding'], लग्न: ['wedding'], 'shubh vivah': ['wedding'],
   mehndi: ['mehendi', 'mehndi'], mehandi: ['mehendi', 'mehndi'], मेहंदी: ['mehendi', 'mehndi'], haldi: ['haldi'], हल्दी: ['haldi'], pithi: ['haldi'],
-  sagai: ['engagement'], mangni: ['engagement'], roka: ['engagement'], ring: ['engagement', 'rings'], सगाई: ['engagement'],
+  sagai: ['engagement'], mangni: ['engagement'], roka: ['roka', 'engagement'], ring: ['ring-ceremony', 'engagement', 'rings'], सगाई: ['engagement'],
   nikaah: ['nikah'], निकाह: ['nikah'], walima: ['reception', 'nikah'], islamic: ['muslim'], muslim: ['muslim'], bismillah: ['nikah', 'muslim'],
   'griha pravesh': ['griha-pravesh'], grihapravesh: ['griha-pravesh'], housewarming: ['griha-pravesh'], 'house warming': ['griha-pravesh'], 'गृह प्रवेश': ['griha-pravesh'], vastu: ['griha-pravesh'],
   pooja: ['puja'], पूजा: ['puja'], katha: ['puja'], कथा: ['puja'], satyanarayan: ['puja'],
@@ -68,7 +68,31 @@ const SYNONYMS: Record<string, string[]> = {
   simple: ['minimal'], minimalist: ['minimal'], plain: ['minimal'], shahi: ['royal'], royal: ['royal'], rajwada: ['royal'], rajasthani: ['marwari', 'rajasthani'],
   pic: ['photo'], picture: ['photo'], 'save the date': ['save the date'], 'south indian': ['hindu-south'], tamil: ['hindu-south'], telugu: ['hindu-south'],
   sikh: ['sikh'], punjabi: ['punjabi'], christian: ['christian'], church: ['christian'], bengali: ['bengali'], marathi: ['marathi'], gujarati: ['gujarati'],
-  diwali: ['diya'], deepawali: ['diya'], lantern: ['lanterns'], kandil: ['lanterns'],
+  lantern: ['lanterns'], kandil: ['lanterns'],
+  // Festivals (each canonical term is the occasion id, which every design for it is indexed by).
+  diwali: ['diwali', 'diya'], deepawali: ['diwali', 'diya'], deepavali: ['diwali', 'diya'], dipawali: ['diwali'], दिवाली: ['diwali'], दीपावली: ['diwali'], 'shubh deepawali': ['diwali'], dhanteras: ['diwali'],
+  holi: ['holi'], होली: ['holi'], rang: ['holi'], 'rang panchami': ['holi'], dhulandi: ['holi'], phagwah: ['holi'],
+  christmas: ['christmas'], xmas: ['christmas'], 'x mas': ['christmas'], santa: ['christmas'], क्रिसमस: ['christmas'], 'bada din': ['christmas'],
+  'new year': ['new-year'], newyear: ['new-year'], nye: ['new-year'], 'naya saal': ['new-year'], 'नया साल': ['new-year'], 'happy new year': ['new-year'],
+  rakhi: ['raksha-bandhan'], rakshabandhan: ['raksha-bandhan'], 'raksha bandhan': ['raksha-bandhan'], 'rakhsha bandhan': ['raksha-bandhan'], राखी: ['raksha-bandhan'], 'रक्षा बंधन': ['raksha-bandhan'],
+  'bhai dooj': ['bhai-dooj'], bhaidooj: ['bhai-dooj'], 'bhai duj': ['bhai-dooj'], 'bhau beej': ['bhai-dooj'], 'bhai phonta': ['bhai-dooj'], 'भाई दूज': ['bhai-dooj'],
+  eid: ['eid'], 'eid mubarak': ['eid'], ईद: ['eid'], ramzan: ['eid'], ramadan: ['eid'], iftar: ['eid'], bakrid: ['eid'],
+  navratri: ['navratri'], navaratri: ['navratri'], garba: ['navratri'], dandiya: ['navratri'], नवरात्रि: ['navratri'], 'durga ashtami': ['navratri', 'durga-puja'],
+  'ganesh chaturthi': ['ganesh-chaturthi'], 'ganpati utsav': ['ganesh-chaturthi'], 'vinayaka chaturthi': ['ganesh-chaturthi'], 'गणेश चतुर्थी': ['ganesh-chaturthi'],
+  lohri: ['lohri'], लोहड़ी: ['lohri'], sankranti: ['sankranti'], 'makar sankranti': ['sankranti'], pongal: ['sankranti'], uttarayan: ['sankranti'], bihu: ['sankranti'], मकर: ['sankranti'],
+  onam: ['onam'], ओणम: ['onam'], 'durga puja': ['durga-puja'], pujo: ['durga-puja'], 'durga pujo': ['durga-puja'], dussehra: ['durga-puja', 'navratri'], dasara: ['durga-puja', 'navratri'],
+  'karva chauth': ['karva-chauth'], karwachauth: ['karva-chauth'], 'करवा चौथ': ['karva-chauth'], janmashtami: ['janmashtami'], 'krishna janmashtami': ['janmashtami'], जन्माष्टमी: ['janmashtami'],
+  gurpurab: ['gurpurab'], gurupurab: ['gurpurab'], 'guru nanak jayanti': ['gurpurab'], 'prakash purab': ['gurpurab'], festival: ['festival'], tyohar: ['festival'], त्योहार: ['festival'],
+  // Wedding functions
+  sangeet: ['sangeet'], संगीत: ['sangeet'], 'ring ceremony': ['ring-ceremony'], 'ring cermony': ['ring-ceremony'], 'anguthi': ['ring-ceremony'], tilak: ['tilak'], तिलक: ['tilak'], 'tikka': ['tilak'],
+  cocktail: ['cocktail'], 'cocktail party': ['cocktail'], bachelorette: ['bachelorette'], 'bride to be': ['bachelorette'], 'hen party': ['bachelorette'], bachelor: ['bachelorette'],
+  // Celebrations
+  'first birthday': ['first-birthday'], '1st birthday': ['first-birthday'], 'pehla janamdin': ['first-birthday'], '50th birthday': ['milestone-birthday'], '60th birthday': ['milestone-birthday'], shashtipoorthi: ['milestone-birthday'],
+  kitty: ['kitty-party'], 'kitty party': ['kitty-party'], graduation: ['graduation'], convocation: ['graduation'], farewell: ['farewell'], retirement: ['farewell'], vidai: ['farewell'], reunion: ['reunion'], 'get together': ['reunion'], alumni: ['reunion'],
+  'satyanarayan katha': ['satyanarayan-katha'], 'satyanarayan puja': ['satyanarayan-katha'],
+  // Trips
+  trip: ['group-trip', 'family-trip'], vacation: ['group-trip', 'family-trip', 'holiday-greeting'], holiday: ['holiday-greeting', 'family-trip'], holidays: ['holiday-greeting'], travel: ['group-trip', 'family-trip', 'travel'],
+  'road trip': ['group-trip'], 'goa trip': ['group-trip'], 'family trip': ['family-trip'], yatra: ['family-trip'], 'tirth yatra': ['family-trip'], 'destination wedding': ['wedding'], यात्रा: ['family-trip', 'group-trip'],
 };
 
 // ------------------------------------------------------------ colour words from a palette

@@ -1,6 +1,6 @@
 'use client';
 
-import { ANNOUNCEMENT_TONES, PRODUCT_CODES, PRODUCTS, type PricedProduct, type ProductCode } from '@cardai/shared';
+import { ANNOUNCEMENT_TONES, CREDIT_FEATURES, FEATURE_LABELS, FEATURES, PRODUCT_CODES, type Feature, type PlanPlacement, type PricedProduct } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Copy, Download, Mail, Megaphone, Pencil, Percent, Plus, Sparkles, Tag, Ticket, Trash2 } from 'lucide-react';
@@ -13,6 +13,7 @@ import { Chip, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { DateTimePicker } from '@/components/ui/time-picker';
 import { ago, Badge, BulkBar, compactINR, Empty, fromLocalInput, inr, num, PageHeader, Segmented, shortDate, Skeleton, Table, toDate, toLocalInput, Toggle } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
+import { usePlanName, useProducts } from '@/lib/offers';
 import { confirmDialog } from '@/components/ui/confirm';
 
 interface Coupon {
@@ -21,20 +22,22 @@ interface Coupon {
   description: string | null;
   kind: 'percent' | 'flat';
   value: number;
-  productCodes: ProductCode[];
+  productCodes: string[];
   startsAt: string | null;
   endsAt: string | null;
   maxUses: number | null;
   perUserLimit: number;
   usedCount: number;
   active: boolean;
+  firstOrderOnly: boolean;
+  minAmountPaise: number | null;
   stats: { redemptions: number; customers: number; revenuePaise: number; discountPaise: number; lastUsedAt: string | null };
 }
 interface Sale {
   id: string;
   name: string;
   percentOff: number;
-  productCodes: ProductCode[];
+  productCodes: string[];
   startsAt: string;
   endsAt: string;
   active: boolean;
@@ -51,7 +54,8 @@ interface Banner {
   active: boolean;
 }
 type PriceRow = PricedProduct & {
-  defaults: { name: string; description: string; pricePaise: number; mrpPaise: number | null; highlight: boolean };
+  /** null for admin-made plans (nothing in code to reset to). */
+  defaults: { name: string; description: string; pricePaise: number; mrpPaise: number | null; highlight: boolean } | null;
   override: { pricePaise: number | null; mrpPaise: number | null; name: string | null; description: string | null; highlight: boolean | null; disabled: boolean } | null;
   stats: { orders: number; revenuePaise: number; orders30: number };
 };
@@ -68,7 +72,10 @@ function liveState(o: { active: boolean; startsAt: string | null; endsAt: string
   return { label: 'Live', tone: 'good' };
 }
 
-const productNames = (codes: ProductCode[]) => (codes.length ? codes.map((c) => PRODUCTS[c]?.name ?? c).join(', ') : 'All products');
+function useProductNames() {
+  const name = usePlanName();
+  return (codes: string[]) => (codes.length ? codes.map(name).join(', ') : 'All products');
+}
 
 async function call<T>(p: Promise<T>, ok: string) {
   try {
@@ -122,7 +129,10 @@ function SectionCard({ title, description, action, children }: { title: string; 
   );
 }
 
-function ProductPicker({ value, onChange }: { value: ProductCode[]; onChange: (v: ProductCode[]) => void }) {
+/** Built-in plans plus admin-made ones that are not deleted. */
+function ProductPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const products = useProducts();
+  const all = [...PRODUCT_CODES, ...Object.values(products).filter((p) => p.custom).map((p) => p.code)];
   return (
     <div>
       <p className="mb-2 text-[0.95rem] font-medium">Applies to</p>
@@ -130,9 +140,10 @@ function ProductPicker({ value, onChange }: { value: ProductCode[]; onChange: (v
         <Chip selected={!value.length} onClick={() => onChange([])} className="h-9 text-sm">
           All products
         </Chip>
-        {PRODUCT_CODES.map((c) => (
+        {all.map((c) => (
           <Chip key={c} selected={value.includes(c)} onClick={() => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c])} className="h-9 text-sm">
-            {PRODUCTS[c].name}
+            {products[c]?.name ?? c}
+            {products[c]?.disabled && <span className="text-ink-soft"> (off)</span>}
           </Chip>
         ))}
       </div>
@@ -158,6 +169,7 @@ function Coupons() {
   const [bulk, setBulk] = useState(false);
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const productNames = useProductNames();
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'coupons'] });
   const rows = (data ?? []).filter((c) => !q || c.code.includes(q.toUpperCase()) || c.description?.toLowerCase().includes(q.toLowerCase()));
   const totals = (data ?? []).reduce((t, c) => ({ uses: t.uses + c.stats.redemptions, revenue: t.revenue + c.stats.revenuePaise, discount: t.discount + c.stats.discountPaise }), { uses: 0, revenue: 0, discount: 0 });
@@ -236,7 +248,14 @@ function Coupons() {
                   <p className="font-mono font-medium tracking-wide">{c.code}</p>
                   {c.description && <p className="max-w-48 truncate text-xs text-ink-soft">{c.description}</p>}
                 </td>
-                <td className="whitespace-nowrap font-medium">{c.kind === 'percent' ? `${c.value}% off` : `${inr(c.value)} off`}</td>
+                <td className="whitespace-nowrap font-medium">
+                  {c.kind === 'percent' ? `${c.value}% off` : `${inr(c.value)} off`}
+                  {(c.firstOrderOnly || c.minAmountPaise) && (
+                    <span className="block text-xs font-normal text-ink-soft">
+                      {[c.firstOrderOnly && 'First purchase', c.minAmountPaise && `Min ${inr(c.minAmountPaise)}`].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </td>
                 <td className="max-w-40 truncate text-ink-soft" title={productNames(c.productCodes)}>
                   {productNames(c.productCodes)}
                 </td>
@@ -292,8 +311,10 @@ function BulkCouponDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const [kind, setKind] = useState<'percent' | 'flat'>('percent');
   const [value, setValue] = useState('20');
   const [uses, setUses] = useState('1');
-  const [products, setProducts] = useState<ProductCode[]>([]);
+  const [products, setProducts] = useState<string[]>([]);
   const [end, setEnd] = useState('');
+  const [firstOnly, setFirstOnly] = useState(false);
+  const [minAmount, setMinAmount] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -315,6 +336,8 @@ function BulkCouponDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
             endsAt: fromLocalInput(end),
             maxUses: Number(uses) || 1,
             description: description.trim() || null,
+            firstOrderOnly: firstOnly,
+            minAmountPaise: minAmount ? Math.round(Number(minAmount) * 100) : null,
           },
         }),
         `${count} codes created`,
@@ -373,6 +396,7 @@ function BulkCouponDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
           <Field label="Uses per code">{(id) => <Input id={id} type="number" min={1} max={1000} value={uses} onChange={(e) => setUses(e.target.value)} />}</Field>
         </div>
         <ProductPicker value={products} onChange={setProducts} />
+        <CouponRules firstOnly={firstOnly} onFirstOnly={setFirstOnly} minAmount={minAmount} onMinAmount={setMinAmount} />
         <Field label="Ends (optional)">{(id) => <DateTimePicker id={id} value={end} onChange={setEnd} clearable />}</Field>
         <Field label="Note (optional)" hint="Shown to the customer when the code is applied">
           {(id, d) => <Input id={id} aria-describedby={d} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />}
@@ -402,7 +426,26 @@ function couponBody(c: Omit<Coupon, 'id' | 'usedCount' | 'stats'>) {
     maxUses: c.maxUses,
     perUserLimit: c.perUserLimit,
     active: c.active,
+    firstOrderOnly: c.firstOrderOnly,
+    minAmountPaise: c.minAmountPaise,
   };
+}
+
+function CouponRules({ firstOnly, onFirstOnly, minAmount, onMinAmount }: { firstOnly: boolean; onFirstOnly: (v: boolean) => void; minAmount: string; onMinAmount: (v: string) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="flex items-center justify-between gap-3 border border-ink/10 px-3 py-2 text-sm">
+        <span>
+          New customers only
+          <span className="block text-xs text-ink-soft">Works only on a first purchase</span>
+        </span>
+        <Toggle checked={firstOnly} onChange={onFirstOnly} label="New customers only" />
+      </label>
+      <Field label="Minimum price (₹, optional)" hint="Plan price must be at least this">
+        {(id, d) => <Input id={id} aria-describedby={d} type="number" min={1} step={1} value={minAmount} onChange={(e) => onMinAmount(e.target.value)} />}
+      </Field>
+    </div>
+  );
 }
 
 function CouponDialog({ coupon, onClose, onSaved }: { coupon: Coupon | null; onClose: () => void; onSaved: () => void }) {
@@ -410,7 +453,9 @@ function CouponDialog({ coupon, onClose, onSaved }: { coupon: Coupon | null; onC
   const [description, setDescription] = useState(coupon?.description ?? '');
   const [kind, setKind] = useState<'percent' | 'flat'>(coupon?.kind ?? 'percent');
   const [value, setValue] = useState(coupon ? String(coupon.kind === 'flat' ? coupon.value / 100 : coupon.value) : '20');
-  const [products, setProducts] = useState<ProductCode[]>(coupon?.productCodes ?? []);
+  const [products, setProducts] = useState<string[]>(coupon?.productCodes ?? []);
+  const [firstOnly, setFirstOnly] = useState(coupon?.firstOrderOnly ?? false);
+  const [minAmount, setMinAmount] = useState(coupon?.minAmountPaise ? String(coupon.minAmountPaise / 100) : '');
   const [start, setStart] = useState(toLocalInput(coupon?.startsAt));
   const [end, setEnd] = useState(toLocalInput(coupon?.endsAt));
   const [maxUses, setMaxUses] = useState(coupon?.maxUses ? String(coupon.maxUses) : '');
@@ -431,6 +476,8 @@ function CouponDialog({ coupon, onClose, onSaved }: { coupon: Coupon | null; onC
       maxUses: maxUses ? Number(maxUses) : null,
       perUserLimit: Number(perUser) || 1,
       active: coupon?.active ?? true,
+      firstOrderOnly: firstOnly,
+      minAmountPaise: minAmount ? Math.round(Number(minAmount) * 100) : null,
     };
     setBusy(true);
     try {
@@ -464,6 +511,7 @@ function CouponDialog({ coupon, onClose, onSaved }: { coupon: Coupon | null; onC
           </Field>
         </div>
         <ProductPicker value={products} onChange={setProducts} />
+        <CouponRules firstOnly={firstOnly} onFirstOnly={setFirstOnly} minAmount={minAmount} onMinAmount={setMinAmount} />
         <DateRange start={start} end={end} onStart={setStart} onEnd={setEnd} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Total uses (optional)" hint="Blank = unlimited">
@@ -493,6 +541,7 @@ function Sales() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['admin', 'sales'], queryFn: () => api<Sale[]>('/admin/sales') });
   const [editing, setEditing] = useState<Sale | 'new' | null>(null);
+  const productNames = useProductNames();
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['admin', 'sales'] });
     void qc.invalidateQueries({ queryKey: ['offers'] });
@@ -555,7 +604,7 @@ function SaleDialog({ sale, onClose, onSaved }: { sale: Sale | null; onClose: ()
   const now = new Date();
   const [name, setName] = useState(sale?.name ?? '');
   const [percent, setPercent] = useState(String(sale?.percentOff ?? 20));
-  const [products, setProducts] = useState<ProductCode[]>(sale?.productCodes ?? []);
+  const [products, setProducts] = useState<string[]>(sale?.productCodes ?? []);
   const [start, setStart] = useState(toLocalInput(sale?.startsAt ?? now));
   const [end, setEnd] = useState(toLocalInput(sale?.endsAt ?? new Date(now.getTime() + 7 * 86400_000)));
   const [busy, setBusy] = useState(false);
@@ -757,6 +806,8 @@ function Plans() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['admin', 'prices'], queryFn: () => api<PriceRow[]>('/admin/prices') });
   const [editing, setEditing] = useState<PriceRow | null>(null);
+  const [building, setBuilding] = useState<PriceRow | 'new' | null>(null);
+  const [view, setView] = useState<'all' | 'custom' | 'builtin' | 'off'>('all');
   const saved = (rows: PriceRow[]) => {
     qc.setQueryData(['admin', 'prices'], rows);
     void qc.invalidateQueries({ queryKey: ['offers'] });
@@ -764,35 +815,87 @@ function Plans() {
 
   async function setOnSale(p: PriceRow, onSale: boolean) {
     if (!onSale && !(await confirmDialog(`Take ${p.name} off sale? It disappears from pricing and checkout. People who already bought it keep it.`))) return;
-    const rows = await call(api<PriceRow[]>(`/admin/prices/${p.code}`, { method: 'PUT', json: { ...planBody(p), disabled: !onSale } }), onSale ? `${p.name} is on sale again` : `${p.name} taken off sale`).catch(() => null);
+    const req = p.custom
+      ? api<PriceRow[]>(`/admin/plans/${p.code}`, { method: 'PUT', json: { ...customBody(p), active: onSale } })
+      : api<PriceRow[]>(`/admin/prices/${p.code}`, { method: 'PUT', json: { ...planBody(p), disabled: !onSale } });
+    const rows = await call(req, onSale ? `${p.name} is on sale again` : `${p.name} taken off sale`).catch(() => null);
     if (rows) saved(rows);
   }
 
+  async function remove(p: PriceRow) {
+    const sold = p.stats.orders > 0;
+    const ok = await confirmDialog(
+      sold
+        ? `Delete ${p.name}? It has ${num(p.stats.orders)} paid order(s): those buyers keep everything, and the plan is archived (hidden everywhere) instead of erased.`
+        : `Delete ${p.name}? It has never sold, so it is removed for good.`,
+    );
+    if (!ok) return;
+    const rows = await call(api<PriceRow[]>(`/admin/plans/${p.code}`, { method: 'DELETE' }), `${p.name} deleted`).catch(() => null);
+    if (rows) saved(rows);
+  }
+
+  const rows = (data ?? []).filter((p) => (view === 'custom' ? p.custom : view === 'builtin' ? !p.custom : view === 'off' ? p.disabled : true));
+  const live = (data ?? []).filter((p) => !p.disabled).length;
+
   return (
-    <SectionCard title="Plans" description="What each plan is called, what it costs and whether it is for sale. Paid orders keep the price they were bought at.">
+    <SectionCard
+      title="Plans"
+      description={`Every plan customers can buy: ${num(live)} on sale of ${num(data?.length ?? 0)}. Make new plans from any mix of features; built-in plans can be edited or taken off sale. Paid orders always keep what they bought.`}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            value={view}
+            onChange={setView}
+            label="Show plans"
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'custom', label: 'Made here' },
+              { value: 'builtin', label: 'Built-in' },
+              { value: 'off', label: 'Off sale' },
+            ]}
+          />
+          <Button size="sm" variant="solid" onClick={() => setBuilding('new')}>
+            <Plus className="size-4" /> New plan
+          </Button>
+        </div>
+      }
+    >
       {isLoading || !data ? (
         <Skeleton className="m-5 h-48" />
+      ) : !rows.length ? (
+        <div className="px-5 pb-5">
+          <Empty icon={<Tag className="size-6" />} title={view === 'custom' ? 'No plans made here yet' : 'Nothing to show'}>
+            Use New plan to bundle features (for example a Wedding Season Pack with the card, video and Site Royale) at your own price.
+          </Empty>
+        </div>
       ) : (
-        <Table head={['Plan', 'Price', 'MRP', 'With current sale', 'Sold', 'For sale', '']}>
-          {data.map((p) => {
-            const edited = p.override && (p.override.pricePaise != null || p.override.mrpPaise != null || p.override.name || p.override.description || p.override.highlight != null);
+        <Table head={['Plan', 'Includes', 'Price', 'MRP', 'With current sale', 'Sold', 'For sale', '']}>
+          {rows.map((p) => {
+            const edited = !p.custom && p.override && (p.override.pricePaise != null || p.override.mrpPaise != null || p.override.name || p.override.description || p.override.highlight != null);
             return (
               <tr key={p.code} className={clsx(p.disabled && 'opacity-60')}>
-                <td className="max-w-72">
+                <td className="max-w-64">
                   <p className="flex flex-wrap items-center gap-1.5 font-medium">
                     {p.name}
-                    {p.highlight && <Badge tone="info">Most popular</Badge>}
+                    {p.custom && <Badge tone="info">Made here</Badge>}
+                    {p.placement === 'addon' && <Badge>Add-on</Badge>}
+                    {p.highlight && <Badge tone="good">Most popular</Badge>}
                     {edited && <Badge>Edited</Badge>}
                   </p>
                   <p className="truncate text-xs text-ink-soft" title={p.description}>
                     {p.description}
                   </p>
                 </td>
+                <td className="max-w-56 text-xs text-ink-soft">
+                  <span className="line-clamp-2" title={p.features.map((f) => FEATURE_LABELS[f]).join(', ')}>
+                    {p.features.map((f) => `${FEATURE_LABELS[f].split(' (')[0]}${p.credits?.[f] ? ` ×${p.credits[f]}` : ''}`).join(' · ')}
+                  </span>
+                </td>
                 <td className="whitespace-nowrap">
                   <span className="font-medium tabular-nums">{inr(p.basePricePaise)}</span>
-                  {p.override?.pricePaise != null && <span className="block text-xs text-ink-soft">was {inr(p.defaults.pricePaise)}</span>}
+                  {p.defaults && p.override?.pricePaise != null && <span className="block text-xs text-ink-soft">was {inr(p.defaults.pricePaise)}</span>}
                 </td>
-                <td className="whitespace-nowrap tabular-nums text-ink-soft">{(p.override?.mrpPaise ?? p.defaults.mrpPaise) ? inr((p.override?.mrpPaise ?? p.defaults.mrpPaise)!) : '—'}</td>
+                <td className="whitespace-nowrap tabular-nums text-ink-soft">{p.custom ? (p.mrpPaise && !p.sale ? inr(p.mrpPaise) : '—') : (p.override?.mrpPaise ?? p.defaults?.mrpPaise) ? inr((p.override?.mrpPaise ?? p.defaults?.mrpPaise)!) : '—'}</td>
                 <td className="whitespace-nowrap">{p.sale ? <span className="font-medium text-leaf">{inr(p.pricePaise)} · {p.sale.percentOff}% off</span> : <span className="text-ink-soft">No sale</span>}</td>
                 <td className="whitespace-nowrap tabular-nums">
                   {num(p.stats.orders)}
@@ -804,16 +907,31 @@ function Plans() {
                   <Toggle checked={!p.disabled} onChange={(v) => void setOnSale(p, v)} label={p.disabled ? 'Put on sale' : 'Take off sale'} />
                 </td>
                 <td className="text-right">
-                  <Button size="sm" variant="line" className="h-8 px-3" onClick={() => setEditing(p)}>
-                    <Pencil className="size-3.5" /> Edit
-                  </Button>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button size="sm" variant="line" className="h-8 px-3" onClick={() => (p.custom ? setBuilding(p) : setEditing(p))}>
+                      <Pencil className="size-3.5" /> Edit
+                    </Button>
+                    {p.custom ? (
+                      <button type="button" onClick={() => void remove(p)} aria-label={`Delete ${p.name}`} data-tip="Delete plan" className="grid size-8 place-items-center text-ink-soft transition-colors hover:bg-sindoor/10 hover:text-sindoor">
+                        <Trash2 className="size-4" />
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => setBuilding({ ...p, code: '', custom: true })} aria-label={`Copy ${p.name} as a new plan`} data-tip="Copy as a new plan" className="grid size-8 place-items-center text-ink-soft transition-colors hover:bg-ink/[0.05] hover:text-ink">
+                        <Copy className="size-4" />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
           })}
         </Table>
       )}
-      {editing && <PlanDialog p={editing} onClose={() => setEditing(null)} onSaved={saved} />}
+      <p className="flex items-center gap-2 border-t border-ink/10 px-5 py-3 text-xs text-ink-soft">
+        <Tag className="size-3.5 shrink-0" /> Built-in plans live in code, so they can be renamed, re-priced or taken off sale but not deleted. Use the copy button to start a new plan from one.
+      </p>
+      {editing && editing.defaults && <PlanDialog p={editing} def={editing.defaults} onClose={() => setEditing(null)} onSaved={saved} />}
+      {building && <CustomPlanDialog plan={building === 'new' ? null : building} onClose={() => setBuilding(null)} onSaved={saved} />}
     </SectionCard>
   );
 }
@@ -830,8 +948,167 @@ function planBody(p: PriceRow) {
   };
 }
 
-function PlanDialog({ p, onClose, onSaved }: { p: PriceRow; onClose: () => void; onSaved: (rows: PriceRow[]) => void }) {
-  const def = p.defaults;
+/** An admin-made plan as the API takes it, from what is live now. */
+function customBody(p: PriceRow) {
+  return {
+    name: p.name,
+    description: p.description,
+    pricePaise: p.basePricePaise,
+    // Live mrpPaise falls back to the pre-sale price during a sale; send only a real MRP.
+    mrpPaise: p.mrpPaise && p.mrpPaise !== p.basePricePaise ? p.mrpPaise : null,
+    features: p.features,
+    credits: p.credits ?? {},
+    placement: p.placement ?? 'plan',
+    highlight: Boolean(p.highlight),
+    active: !p.disabled,
+    sortOrder: p.sortOrder ?? 100,
+  };
+}
+
+/** Create or edit an admin-made plan; `plan.code === ''` means "new, prefilled from a copy". */
+function CustomPlanDialog({ plan, onClose, onSaved }: { plan: PriceRow | null; onClose: () => void; onSaved: (rows: PriceRow[]) => void }) {
+  const editingExisting = Boolean(plan?.code);
+  const [name, setName] = useState(plan ? (editingExisting ? plan.name : `${plan.name} Plus`) : '');
+  const [description, setDescription] = useState(plan?.description ?? '');
+  const [price, setPrice] = useState(plan ? String(plan.basePricePaise / 100) : '');
+  const [mrp, setMrp] = useState(plan?.mrpPaise && plan.mrpPaise !== plan.basePricePaise ? String(plan.mrpPaise / 100) : '');
+  const [features, setFeatures] = useState<Feature[]>(plan?.features ?? []);
+  const [credits, setCredits] = useState<Partial<Record<Feature, string>>>(
+    Object.fromEntries(Object.entries(plan?.credits ?? {}).map(([f, n]) => [f, String(n)])) as Partial<Record<Feature, string>>,
+  );
+  const [placement, setPlacement] = useState<PlanPlacement>(plan?.placement ?? 'plan');
+  const [highlight, setHighlight] = useState(Boolean(plan?.highlight));
+  const [active, setActive] = useState(editingExisting ? !plan!.disabled : true);
+  const [sortOrder, setSortOrder] = useState(String(plan?.sortOrder ?? 100));
+  const [busy, setBusy] = useState(false);
+  const discount = mrp && Number(mrp) > Number(price) ? Math.round((1 - Number(price) / Number(mrp)) * 100) : 0;
+  const isCredit = (f: Feature) => (CREDIT_FEATURES as readonly Feature[]).includes(f);
+
+  function toggleFeature(f: Feature) {
+    setFeatures((list) => (list.includes(f) ? list.filter((x) => x !== f) : [...list, f]));
+    if (isCredit(f) && !credits[f]) setCredits((c) => ({ ...c, [f]: f === 'ai_background' ? '10' : '1' }));
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!features.length) {
+      toast.error('Pick at least one thing the plan unlocks');
+      return;
+    }
+    const body = {
+      name: name.trim(),
+      description: description.trim(),
+      pricePaise: Math.round(Number(price) * 100),
+      mrpPaise: mrp ? Math.round(Number(mrp) * 100) : null,
+      features,
+      credits: Object.fromEntries(features.filter(isCredit).map((f) => [f, Math.max(1, Number(credits[f]) || 1)])),
+      placement,
+      highlight,
+      active,
+      sortOrder: Number(sortOrder) || 0,
+    };
+    setBusy(true);
+    try {
+      const rows = await call(
+        api<PriceRow[]>(editingExisting ? `/admin/plans/${plan!.code}` : '/admin/plans', { method: editingExisting ? 'PUT' : 'POST', json: body }),
+        editingExisting ? `${body.name} saved` : `${body.name} created${active ? ' and on sale' : ''}`,
+      );
+      onSaved(rows);
+      onClose();
+    } catch {
+      /* toast shown */
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open onClose={onClose} title={editingExisting ? `Edit plan: ${plan!.name}` : 'New plan'} size="lg">
+      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
+        <Field label="Name" hint="e.g. Wedding Season Pack">
+          {(id, d) => <Input id={id} aria-describedby={d} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={40} />}
+        </Field>
+        <Field label="What is included" hint="Shown on the pricing page and at checkout. Separate points with commas or +">
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} required minLength={4} maxLength={300} />}
+        </Field>
+        <div>
+          <p className="mb-2 text-[0.95rem] font-medium">Unlocks</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {FEATURES.map((f) => {
+              const on = features.includes(f);
+              return (
+                <div key={f} className={clsx('flex items-center gap-2 border px-3 py-2 text-sm', on ? 'border-ink/40' : 'border-ink/10')}>
+                  <label className="flex flex-1 cursor-pointer items-center gap-2">
+                    <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={on} onChange={() => toggleFeature(f)} />
+                    {FEATURE_LABELS[f]}
+                  </label>
+                  {on && isCredit(f) && (
+                    <Input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      value={credits[f] ?? '1'}
+                      onChange={(e) => setCredits((c) => ({ ...c, [f]: e.target.value }))}
+                      aria-label={`How many: ${FEATURE_LABELS[f]}`}
+                      className="h-8 w-16"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-ink-soft">Numbers are credits for things spent one at a time (AI clips, AI backgrounds, extra years online). Buying twice adds them up.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field label="Price (₹)">{(id) => <Input id={id} type="number" min={1} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required />}</Field>
+          <Field label="MRP (₹, optional)" hint={discount ? `Shows ${discount}% off` : 'Crossed-out price'}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="number" min={1} step={1} value={mrp} onChange={(e) => setMrp(e.target.value)} />}
+          </Field>
+          <Field label="Shown as">
+            {(id) => (
+              <Select id={id} value={placement} onChange={(e) => setPlacement(e.target.value as PlanPlacement)}>
+                <option value="plan">Main plan</option>
+                <option value="addon">Add-on</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Order" hint="Lower shows first">
+            {(id, d) => <Input id={id} aria-describedby={d} type="number" min={0} max={999} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />}
+          </Field>
+        </div>
+        <div className="flex flex-col gap-3 border border-ink/10 p-3 text-sm">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              Most popular ribbon
+              <span className="block text-xs text-ink-soft">Highlights this plan on the pricing page</span>
+            </span>
+            <Toggle checked={highlight} onChange={setHighlight} label="Most popular ribbon" />
+          </label>
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              For sale
+              <span className="block text-xs text-ink-soft">Off = saved but hidden from pricing and checkout</span>
+            </span>
+            <Toggle checked={active} onChange={setActive} label="For sale" />
+          </label>
+        </div>
+        <p className="flex items-center gap-2 border border-dashed border-ink/15 px-3 py-2 text-[0.8125rem] text-ink-soft">
+          <Tag className="size-4 shrink-0" /> Sales and coupons can target this plan. Each order stores what it unlocked, so later edits never change past purchases.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="line" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="solid" size="sm" loading={busy}>
+            {editingExisting ? 'Save plan' : 'Create plan'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function PlanDialog({ p, def, onClose, onSaved }: { p: PriceRow; def: NonNullable<PriceRow['defaults']>; onClose: () => void; onSaved: (rows: PriceRow[]) => void }) {
   const [name, setName] = useState(p.name);
   const [description, setDescription] = useState(p.description);
   const [price, setPrice] = useState(String(p.basePricePaise / 100));

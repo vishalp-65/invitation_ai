@@ -25,6 +25,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { FaqList } from '@/components/seo/faq-list';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { homeFaq } from '@/features/faq/content';
 import { loadOffers } from '@/lib/offers-server';
 import { WHATSAPP_CHAT_URL } from '@/lib/whatsapp';
@@ -43,8 +44,8 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: '/' },
   // Repeats the layout's siteName / locale: Next replaces nested openGraph objects instead of merging them.
-  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', alternateLocale: ['hi_IN'], url: '/', title: TITLE, description: DESCRIPTION },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', alternateLocale: ['hi_IN'], url: '/', title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 /**

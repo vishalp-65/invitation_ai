@@ -1,5 +1,5 @@
-import { PRODUCT_CODES, PRODUCTS, type ProductCode } from '../constants/products.js';
-import type { DesignVisibilityDto, PricedProduct, SaleDto } from '../schemas/admin.js';
+import { PRODUCT_CODES, PRODUCTS, type Feature, type PlanPlacement, type ProductCode } from '../constants/products.js';
+import type { DesignVisibilityDto, PricedProduct, PricedProducts, SaleDto } from '../schemas/admin.js';
 
 /*
  * Live prices, sales, coupons and design visibility: plain functions with no zod, kept apart from
@@ -34,8 +34,29 @@ export function visibleDesigns<T extends { id: string }>(
   return [...kept.filter((d) => featured.has(d.id)), ...kept.filter((d) => !featured.has(d.id))];
 }
 
-export function saleApplies(sale: Pick<SaleDto, 'productCodes'>, code: ProductCode): boolean {
+export function saleApplies(sale: Pick<SaleDto, 'productCodes'>, code: string): boolean {
   return sale.productCodes.length === 0 || sale.productCodes.includes(code);
+}
+
+/** Built-in plans shown as main cards; the rest are add-ons. */
+const BUILTIN_PLACEMENT: Record<ProductCode, PlanPlacement> = {
+  card: 'plan',
+  video: 'plan',
+  website: 'plan',
+  website_royale: 'plan',
+  combo: 'plan',
+  royale_upgrade: 'addon',
+  ai_clip: 'addon',
+  print: 'addon',
+  ai_backgrounds: 'addon',
+  site_year: 'addon',
+};
+
+/** Admin-made plans of one placement that are on sale, in the admin's order. */
+export function customPlans(products: Record<string, PricedProduct>, placement: PlanPlacement): PricedProduct[] {
+  return Object.values(products)
+    .filter((p) => p.custom && !p.disabled && p.placement === placement)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.pricePaise - b.pricePaise);
 }
 
 /** Single source of truth for what a product costs right now (API checkout + web display). */
@@ -54,12 +75,43 @@ export interface PlanOverride {
   disabled?: boolean;
 }
 
-export function priceProducts(
-  overrides: Partial<Record<ProductCode, PlanOverride>>,
+/** An admin-made plan as stored (prices in paise; inactive = off sale). */
+export interface CustomPlan {
+  code: string;
+  name: string;
+  description: string;
+  pricePaise: number;
+  mrpPaise: number | null;
+  features: Feature[];
+  credits: Partial<Record<Feature, number>>;
+  placement: PlanPlacement;
+  highlight: boolean;
+  active: boolean;
+  sortOrder: number;
+}
 
-  sale: Pick<SaleDto, 'id' | 'name' | 'percentOff' | 'productCodes'> | null,
-): Record<ProductCode, PricedProduct> {
-  const out = {} as Record<ProductCode, PricedProduct>;
+type SaleLike = Pick<SaleDto, 'id' | 'name' | 'percentOff' | 'productCodes'> | null;
+
+function applySale(code: string, base: number, mrp: number | undefined, sale: SaleLike) {
+  const onSale = sale && saleApplies(sale, code);
+  const price = onSale ? Math.max(100, Math.round((base * (100 - sale.percentOff)) / 100 / 100) * 100) : base;
+  return {
+    basePricePaise: base,
+    pricePaise: price,
+    // On sale, the pre-sale price is the honest strike-through when there is no MRP.
+    mrpPaise: mrp ?? (onSale ? base : undefined),
+    ...(onSale ? { sale: { id: sale.id, name: sale.name, percentOff: sale.percentOff } } : {}),
+  };
+}
+
+export function priceProducts(
+  overrides: Partial<Record<string, PlanOverride>>,
+
+  sale: SaleLike,
+
+  custom: readonly CustomPlan[] = [],
+): PricedProducts {
+  const out = {} as PricedProducts;
 
   for (const code of PRODUCT_CODES) {
     const p = PRODUCTS[code];
@@ -69,12 +121,6 @@ export function priceProducts(
     const base = o?.pricePaise ?? p.pricePaise;
 
     const mrp = o?.mrpPaise ?? p.mrpPaise;
-
-    const onSale = sale && saleApplies(sale, code);
-
-    const price = onSale
-      ? Math.max(100, Math.round((base * (100 - sale.percentOff)) / 100 / 100) * 100)
-      : base;
 
     out[code] = {
       ...p,
@@ -87,15 +133,25 @@ export function priceProducts(
 
       ...(o?.disabled ? { disabled: true } : {}),
 
-      basePricePaise: base,
+      placement: BUILTIN_PLACEMENT[code],
 
-      pricePaise: price,
+      ...applySale(code, base, mrp, sale),
+    };
+  }
 
-      // On sale, the pre-sale price is the honest strike-through when there is no MRP.
-
-      mrpPaise: mrp ?? (onSale ? base : undefined),
-
-      ...(onSale ? { sale: { id: sale.id, name: sale.name, percentOff: sale.percentOff } } : {}),
+  for (const c of custom) {
+    out[c.code] = {
+      code: c.code,
+      name: c.name,
+      description: c.description,
+      features: c.features,
+      ...(Object.keys(c.credits).length ? { credits: c.credits } : {}),
+      ...(c.highlight ? { highlight: true } : {}),
+      ...(c.active ? {} : { disabled: true }),
+      custom: true,
+      placement: c.placement,
+      sortOrder: c.sortOrder,
+      ...applySale(c.code, c.pricePaise, c.mrpPaise ?? undefined, sale),
     };
   }
 

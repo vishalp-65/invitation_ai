@@ -27,6 +27,7 @@ import { PrintModule } from './modules/print/print.module.js';
 import { RendersModule } from './modules/renders/renders.module.js';
 import { ShortLinksModule } from './modules/short-links/short-links.module.js';
 import { SitesModule } from './modules/sites/sites.module.js';
+import { FilterTagsModule } from './modules/filter-tags/filter-tags.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
 import { UserTemplatesModule } from './modules/user-templates/user-templates.module.js';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
@@ -53,6 +54,7 @@ const isDev = process.env.NODE_ENV !== 'production';
     AnalyticsModule,
     OffersModule,
     AuthModule,
+    FilterTagsModule,
     TemplatesModule,
     EntitlementsModule,
     EventsModule,

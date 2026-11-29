@@ -1,3 +1,4 @@
+import { MORE_OCCASION_PAGES } from './content-more';
 import { OCCASION_SLUGS, type OccasionWithPage } from './routes';
 
 /** English and Hindi copy (the UI locale is cookie-based, so both live at one URL). */
@@ -609,6 +610,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
     ],
     related: ['shop-opening', 'retirement', 'birthday', 'anniversary'],
   }),
+  ...MORE_OCCASION_PAGES,
 ];
 
 export const occasionBySlug = (slug: string) => OCCASION_PAGES.find((o) => o.slug === slug);

@@ -4,6 +4,7 @@ import {
   announcements,
   catalogTemplates,
   coupons,
+  customPlans,
   desc,
   eq,
   events,
@@ -18,9 +19,11 @@ import {
   type Database,
 } from '@cardai/db';
 import {
+  CUSTOM_PLAN_PREFIX,
   PRODUCT_CODES,
   PRODUCTS,
   SITE_DESIGNS,
+  type customPlanInputSchema,
   type announcementInputSchema,
   type couponBulkSchema,
   type couponInputSchema,
@@ -58,6 +61,7 @@ type BulkCouponData = z.output<typeof couponBulkSchema>;
 type SaleData = z.output<typeof saleInputSchema>;
 type AnnouncementData = z.output<typeof announcementInputSchema>;
 type PublishData = z.output<typeof publishTemplateSchema>;
+type CustomPlanData = z.output<typeof customPlanInputSchema>;
 
 @Injectable()
 export class AdminService {
@@ -212,11 +216,12 @@ export class AdminService {
    * Gives a product to one of the user's invitations for free (support, goodwill, partners). No
    * order or revenue is recorded; the admin log keeps who granted what and why.
    */
-  async grant(admin: AuthUser, userId: string, input: { eventId: string; productCode: ProductCode; reason: string }) {
+  async grant(admin: AuthUser, userId: string, input: { eventId: string; productCode: string; reason: string }) {
     const [ev] = await this.db.select({ userId: events.userId, title: events.title }).from(events).where(eq(events.id, input.eventId));
     if (!ev || ev.userId !== userId) throw new NotFoundException('That invitation does not belong to this user.');
-    await this.db.transaction((tx) => this.entitlements.grantProduct(tx, input.eventId, input.productCode, null));
-    this.audit(admin, 'user.grant', userId, { name: ev.title, eventId: input.eventId, productCode: input.productCode, product: PRODUCTS[input.productCode].name, reason: input.reason });
+    const plan = await this.offers.planDef(input.productCode);
+    await this.db.transaction((tx) => this.entitlements.grantProduct(tx, input.eventId, plan, null));
+    this.audit(admin, 'user.grant', userId, { name: ev.title, eventId: input.eventId, productCode: input.productCode, product: plan.name, reason: input.reason });
     return this.userDetail(userId);
   }
 
@@ -497,6 +502,8 @@ export class AdminService {
           maxUses: input.maxUses,
           perUserLimit: 1,
           active: true,
+          firstOrderOnly: input.firstOrderOnly,
+          minAmountPaise: input.minAmountPaise,
         })),
       )
       .onConflictDoNothing({ target: coupons.code })
@@ -576,7 +583,12 @@ export class AdminService {
     ]);
     const ov = new Map(overrides.map((o) => [o.code, o]));
     const st = new Map((sold.rows as Array<{ code: string }>).map((r) => [r.code, r]));
-    return PRODUCT_CODES.map((code) => ({
+    const none = { orders: 0, revenuePaise: 0, orders30: 0 };
+    const custom = Object.values(active.products)
+      .filter((p) => p.custom)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((p) => ({ ...p, defaults: null, override: null, stats: st.get(p.code) ?? none }));
+    const builtin = PRODUCT_CODES.map((code) => ({
       ...active.products[code],
       defaults: {
         name: PRODUCTS[code].name,
@@ -586,8 +598,44 @@ export class AdminService {
         highlight: PRODUCTS[code].highlight ?? false,
       },
       override: ov.get(code) ?? null,
-      stats: st.get(code) ?? { orders: 0, revenuePaise: 0, orders30: 0 },
+      stats: st.get(code) ?? none,
     }));
+    return [...builtin, ...custom];
+  }
+
+  /** Admin-made plan: any mix of features; code is generated from the name and never changes. */
+  async createPlan(admin: AuthUser, input: CustomPlanData) {
+    const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'plan';
+    const code = `${CUSTOM_PLAN_PREFIX}${slug}-${randomBytes(3).toString('hex')}`;
+    await this.db.insert(customPlans).values({ code, ...input, createdBy: admin.id });
+    this.offers.invalidate();
+    this.audit(admin, 'plan.create', code, { name: input.name, pricePaise: input.pricePaise, features: input.features });
+    return this.prices();
+  }
+
+  /** Paid orders keep what they bought (each order stores its plan snapshot). */
+  async updatePlan(admin: AuthUser, code: string, input: CustomPlanData) {
+    const [row] = await this.db
+      .update(customPlans)
+      .set({ ...input, updatedAt: new Date() })
+      .where(sql`${customPlans.code} = ${code} and ${customPlans.deletedAt} is null`)
+      .returning({ code: customPlans.code });
+    if (!row) throw new NotFoundException('Plan not found');
+    this.offers.invalidate();
+    this.audit(admin, 'plan.update', code, { name: input.name, pricePaise: input.pricePaise, active: input.active, features: input.features });
+    return this.prices();
+  }
+
+  /** Never sold = removed for good; sold = hidden everywhere but kept so its orders still resolve. */
+  async deletePlan(admin: AuthUser, code: string) {
+    const [row] = await this.db.select({ name: customPlans.name }).from(customPlans).where(sql`${customPlans.code} = ${code} and ${customPlans.deletedAt} is null`);
+    if (!row) throw new NotFoundException('Plan not found');
+    const sold = await this.db.$count(orders, eq(orders.productCode, code));
+    if (sold) await this.db.update(customPlans).set({ deletedAt: new Date(), active: false }).where(eq(customPlans.code, code));
+    else await this.db.delete(customPlans).where(eq(customPlans.code, code));
+    this.offers.invalidate();
+    this.audit(admin, 'plan.delete', code, { name: row.name, archived: sold > 0 });
+    return this.prices();
   }
 
   async setPrice(admin: AuthUser, code: ProductCode, input: ProductOverride) {
@@ -644,6 +692,7 @@ export class AdminService {
           (select s.name from sales s where s.id::text = l.target),
           (select left(b.message, 40) from announcements b where b.id::text = l.target),
           (select c.name from catalog_templates c where c.template_key = l.target),
+          (select p.name from custom_plans p where p.code = l.target),
           (select e.title from events e where e.id::text = l.target),
           l.details->>'name', l.details->>'message', l.target
         ) as "targetLabel"

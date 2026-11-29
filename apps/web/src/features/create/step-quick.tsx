@@ -59,7 +59,8 @@ export function StepQuick({
   const [converting, setConverting] = useState(false);
   const [writing, setWriting] = useState(false);
   // The optional section stays folded until wanted (open when it already has something in it).
-  const [moreOpen, setMoreOpen] = useState(() => d.source === 'scan' || Boolean(d.hosts.trim()) || !d.contentIsDefault);
+  // A greeting is signed by the family, so that section starts open there.
+  const [moreOpen, setMoreOpen] = useState(() => d.source === 'scan' || Boolean(d.hosts.trim()) || !d.contentIsDefault || Boolean(d.greeting));
   const relDays = useRelativeDays();
   const { ensureLogin, dialog } = useRequireLogin(t('loginAi'));
   const latinNames = d.language !== 'en' && d.names.some((n) => /[a-z]/i.test(n));
@@ -147,8 +148,32 @@ export function StepQuick({
     }
   }
 
+  // Festivals and holidays: a greeting card to forward, or a party invitation (date, venue, RSVP).
+  const greet = Boolean(d.greeting);
+  const greetingChoice = ev.greeting === 'both' && (
+    <div role="radiogroup" aria-label={t('gMode')} className="grid gap-2 sm:grid-cols-2">
+      {(
+        [
+          [true, t('gGreeting'), t('gGreetingHint')],
+          [false, t('gParty'), t('gPartyHint')],
+        ] as const
+      ).map(([on, label, hint]) => (
+        <button
+          key={String(on)}
+          type="button"
+          role="radio"
+          aria-checked={greet === on}
+          onClick={() => d.setGreeting(on)}
+          className={clsx('border p-4 text-left transition-colors', greet === on ? 'border-ink bg-ink/[0.04]' : 'border-ink/15 hover:border-ink/40')}
+        >
+          <span className="block font-medium">{label}</span>
+          <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>
+        </button>
+      ))}
+    </div>
+  );
   const namesDone = people === 0 || d.names.slice(0, people).every((n) => n.trim());
-  const whenDone = Boolean(fn?.date && (fn.venueLater || fn.venueName.trim()));
+  const whenDone = Boolean(fn?.date && (greet || fn.venueLater || fn.venueName.trim()));
   const err = (missing: boolean) => (showErrors && missing ? t('required') : undefined);
   const nameLabel = (i: number) => (people === 2 ? (i === 0 ? t('firstName') : t('secondName')) : ev.category === 'family' || ev.id === 'birthday' ? t('whoseCelebration') : t('name'));
   const tradition = TRADITION_CATEGORIES.has(ev.category) && (
@@ -183,6 +208,7 @@ export function StepQuick({
       {dialog}
       <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         {heading}
+        {greetingChoice}
         {scanned && <ScanReview hi={hi} onRescan={onRescan} />}
         {people > 0 && (
           <Section n={++n} done={namesDone} flag={check('names') || check('parentage')} icon={<Users className="size-4" />} title={people === 2 ? t('couple') : t('whoFor')} sub={t('asPrinted')}>
@@ -233,12 +259,15 @@ export function StepQuick({
           </Section>
         ) : (
           fn && (
-            <Section n={++n} done={whenDone} icon={<CalendarDays className="size-4" />} title={t('whenWhere')} sub={t('whenWhereSub', { name: fn.name })}>
+            <Section n={++n} done={whenDone} icon={<CalendarDays className="size-4" />} title={greet ? t('date') : t('whenWhere')} sub={t('whenWhereSub', { name: fn.name })}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t('date')} error={err(!fn.date)} hint={fn.date ? relDays(fn.date) : undefined}>
                   {(id, desc) => <DatePicker id={id} aria-describedby={desc} aria-invalid={Boolean(err(!fn.date))} min={todayYmd()} value={fn.date} onChange={(v) => d.updateFunction(fn.key, { date: v })} />}
                 </Field>
                 <Field label={t('time')}>{(id) => <TimePicker id={id} value={fn.time} onChange={(v) => d.updateFunction(fn.key, { time: v })} />}</Field>
+                {/* A greeting card has no venue: just the day. */}
+                {!greet && (
+                  <>
                 <Field label={t('venue')} error={err(!fn.venueLater && !fn.venueName.trim())}>
                   {(id, desc) => (
                     <div className="relative">
@@ -266,6 +295,8 @@ export function StepQuick({
                   <input type="checkbox" className="size-4" checked={Boolean(fn.venueLater)} onChange={(e) => d.updateFunction(fn.key, { venueLater: e.target.checked, ...(e.target.checked ? { venueName: '', venueAddress: '', mapUrl: '' } : {}) })} />
                   {t('venueLater')}
                 </label>
+                  </>
+                )}
               </div>
               <FunctionChips names={suggestions} onAdd={addFunction} />
               {people === 0 && tradition && <div className="mt-4 sm:max-w-xs">{tradition}</div>}
@@ -275,7 +306,7 @@ export function StepQuick({
 
         {moreOpen ? (
           <Section n={n + 1} optional flag={check('hosts') || check('wording')} done={Boolean(d.hosts.trim())} icon={<Sparkles className="size-4" />} title={t('hostsTitle')} sub={t('hostsSub')}>
-            <Field label={t('whoInviting')}>
+            <Field label={greet ? t('gFrom') : t('whoInviting')}>
               {(id) => (
                 <Input
                   id={id}

@@ -404,7 +404,7 @@ export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
         </Reveal>
         {!open ? (
           <Reveal motion="zoom" delay={1} className="mt-8 flex flex-col items-center">
-            <button type="button" onClick={() => setOpen(true)} className="inv-seal-btn rounded-full" aria-expanded={open} aria-controls={`${section.id}-form`}>
+            <button type="button" onClick={() => setOpen(true)} className="inv-seal-btn rounded-full" aria-label="RSVP" aria-expanded={open} aria-controls={`${section.id}-form`}>
               <WaxSeal size={120} color={design.palette.primary} text="RSVP" font={design.fonts.serif} />
             </button>
             <p className="inv-script mt-3 text-2xl opacity-80">{t('Tap to open', 'खोलें')}</p>

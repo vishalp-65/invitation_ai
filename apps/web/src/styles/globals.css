@@ -656,6 +656,23 @@
 [data-theme='dark'] .tip-layer kbd {
   background: rgb(30 21 36 / 0.1);
 }
+/* Touch: long-press shows the tooltip, so it must not also select text or open the iOS callout. */
+@media (hover: none) and (pointer: coarse) {
+  .tip-layer {
+    max-width: min(280px, calc(100vw - 12px));
+    padding: 0.4rem 0.7rem;
+    font-size: 0.82rem;
+  }
+  button,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [data-tip] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 
 /* Phones: lighter blur keeps scrolling at 60fps on budget Android. */
 @media (max-width: 640px) {

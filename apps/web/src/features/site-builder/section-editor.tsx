@@ -362,7 +362,7 @@ function TypeFields({ section, set, ctx }: { section: SiteSection; set: (patch: 
                     </span>
                   ))}
                   {d.colors.length < 5 && (
-                    <Button size="sm" variant="line" onClick={() => s({ colors: [...d.colors, '#B5121B'] })}>
+                    <Button size="sm" variant="line" aria-label="Add colour" onClick={() => s({ colors: [...d.colors, '#B5121B'] })}>
                       <Plus className="size-4" />
                     </Button>
                   )}
