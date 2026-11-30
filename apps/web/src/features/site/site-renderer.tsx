@@ -1,6 +1,7 @@
 'use client';
 
-import { getLanguage, getSiteDesign, RTL_LANGUAGES, siteMusicUrl, type LanguageCode, type PublicSiteDto, type SiteDoc } from '@cardai/shared';
+import { getLanguage, getSiteDesign, RTL_LANGUAGES, siteEditFonts, siteMusicUrl, type LanguageCode, type PublicSiteDto, type SiteDoc } from '@cardai/shared';
+import { EditsProvider } from './edits';
 import { Ambient, Divider } from '@cardai/templates/scenes';
 import { CalendarHeart, Languages, MapPin, Music2, Pause, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -47,6 +48,7 @@ export function SiteRenderer({
   preview = false,
   replayKey = 0,
   liveNow,
+  editing = false,
 }: {
   data: PublicSiteDto;
   doc?: SiteDoc;
@@ -56,6 +58,8 @@ export function SiteRenderer({
   replayKey?: number;
   /** Builder / QA: pretend it is this moment, to preview wedding-day mode. */
   liveNow?: number;
+  /** Builder canvas: hidden elements show faded so they can be picked again. */
+  editing?: boolean;
 }) {
   const doc = docOverride ?? data.site;
   const [useAlt, setUseAlt] = useState(false);
@@ -68,7 +72,10 @@ export function SiteRenderer({
   const openingKind = preview && replayKey === 0 ? 'none' : doc.opening.kind;
   const [started, setStarted] = useState(openingKind === 'none');
   const [playing, setPlaying] = useState(false);
-  const [musicBroken, setMusicBroken] = useState(false);
+  // Autoplay was blocked: show a "Tap for music" hint until the song starts.
+  const [needsTap, setNeedsTap] = useState(false);
+  // The song URL that failed to load: its button hides, and a different song (builder) gets a fresh try.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const design = getSiteDesign(doc.design);
   const latin = lang.script === 'Latn';
   const musicUrl = siteMusicUrl({
@@ -95,13 +102,15 @@ export function SiteRenderer({
   // The host's own heading / handwriting fonts (layout builder), Latin script only.
   const ownDisplay = latin ? doc.custom?.fonts?.display : undefined;
   const ownScript = latin ? doc.custom?.fonts?.script : undefined;
+  // Fonts the host picked for single texts on the page.
+  const editFonts = siteEditFonts(doc.edits).join('|');
   const fontsHref = useMemo(() => {
     const families: string[] =
       design && latin
         ? [design.fonts.script, design.fonts.serif, design.fonts.body]
         : [lang.fonts.display, lang.fonts.body, getLanguage(data.event.language).fonts.display];
-    return googleFontsHref([...families, ...(ownDisplay ? [ownDisplay] : []), ...(ownScript ? [ownScript] : [])]);
-  }, [lang, data.event.language, design, latin, ownDisplay, ownScript]);
+    return googleFontsHref([...families, ...(ownDisplay ? [ownDisplay] : []), ...(ownScript ? [ownScript] : []), ...(editFonts ? editFonts.split('|') : [])]);
+  }, [lang, data.event.language, design, latin, ownDisplay, ownScript, editFonts]);
 
   const vars = {
     ...siteVars(data.template.theme, doc.look, lang.fonts, design, latin),
@@ -129,7 +138,7 @@ export function SiteRenderer({
       return true;
     } catch (e) {
       // Missing library file → hide the button. NotAllowedError (autoplay block) waits for a tap.
-      if (e instanceof DOMException && e.name === 'NotSupportedError') setMusicBroken(true);
+      if (e instanceof DOMException && e.name === 'NotSupportedError') setBrokenUrl(el.getAttribute('src'));
       return false;
     }
   }, []);
@@ -144,7 +153,8 @@ export function SiteRenderer({
     }
   }, [playMusic]);
 
-  const hasMusic = Boolean(musicUrl) && !musicBroken;
+  const playableUrl = musicUrl && musicUrl !== brokenUrl ? musicUrl : null;
+  const hasMusic = playableUrl !== null;
 
   // Start the music as soon as the page is open. Browsers block sound without a gesture, so if
   // autoplay is refused, the guest's first tap / key anywhere on the page starts it (once).
@@ -155,14 +165,22 @@ export function SiteRenderer({
       if (pausedByGuest.current) return ac.abort();
       // A tap on a play button toggles music itself; starting here too would undo it.
       if (e.target instanceof Element && e.target.closest('[data-music-toggle]')) return;
+      // Skip events that cannot unlock sound (e.g. the touch-down of a scroll): play() would only fail.
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
       void playMusic().then((ok) => ok && ac.abort());
     };
     for (const type of ['pointerdown', 'keydown', 'touchend']) {
       window.addEventListener(type, onGesture, { capture: true, passive: true, signal: ac.signal });
     }
-    void playMusic().then((ok) => ok && ac.abort());
-    return () => ac.abort();
-  }, [preview, started, hasMusic, musicUrl, playMusic]);
+    void playMusic().then((ok) => {
+      if (ok) ac.abort();
+      else if (!ac.signal.aborted && !pausedByGuest.current) setNeedsTap(true);
+    });
+    return () => {
+      ac.abort();
+      setNeedsTap(false);
+    };
+  }, [preview, started, hasMusic, playableUrl, playMusic]);
 
   // Guest switches to another app / tab: pause, and pick up again when they come back.
   useEffect(() => {
@@ -200,10 +218,11 @@ export function SiteRenderer({
     <MotionContext.Provider value={level}>
       <MusicProvider value={music}>
       <SiteProvider data={ctxData} content={content} language={language} guestToken={guestToken} accessKey={accessKey} preview={preview}>
+      <EditsProvider edits={doc.edits} assets={data.media.assets} texts={!(useAlt && alt)}>
         <link rel="stylesheet" href={fontsHref} />
         <div
           key={replayKey}
-          className={`inv-root min-h-svh ${motionClass}`}
+          className={`inv-root min-h-svh ${motionClass} ${editing ? 'inv-editing' : ''}`}
           style={{ ...vars, ['--inv-dock' as string]: branding === 'bar' ? '38px' : '0px' }}
           lang={lang.code}
           dir={RTL_LANGUAGES.has(lang.code as LanguageCode) ? 'rtl' : 'ltr'}
@@ -282,27 +301,43 @@ export function SiteRenderer({
 
           {/* Floating controls */}
           <div className="fixed right-3 top-3 z-40 flex flex-col gap-2">
-            {musicUrl && !musicBroken && (
+            {playableUrl && (
               <>
                 <audio
                   ref={audio}
-                  src={musicUrl}
+                  src={playableUrl}
                   loop
                   playsInline
-                  preload="none"
-                  onPlay={() => setPlaying(true)}
+                  // A few KB of metadata up front so the song starts at once on open / first tap.
+                  preload="metadata"
+                  onPlay={() => {
+                    setPlaying(true);
+                    setNeedsTap(false);
+                  }}
                   onPause={() => setPlaying(false)}
-                  onError={() => setMusicBroken(true)}
+                  onError={() => setBrokenUrl(playableUrl)}
                 />
-                <button
-                  type="button"
-                  data-music-toggle=""
-                  onClick={toggleMusic}
-                  className="grid size-11 place-items-center rounded-full bg-black/35 text-white"
-                  aria-label={playing ? 'Pause music' : 'Play music'}
-                >
-                  {playing ? <Pause className="size-5" /> : <Music2 className="size-5" />}
-                </button>
+                <div className="flex items-center justify-end gap-2">
+                  {needsTap && !playing && (
+                    <button
+                      type="button"
+                      data-music-toggle=""
+                      onClick={() => void playMusic()}
+                      className="inv-music-hint h-9 rounded-full bg-black/55 px-3 text-sm font-semibold text-white"
+                    >
+                      Tap for music
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-music-toggle=""
+                    onClick={toggleMusic}
+                    className="grid size-11 place-items-center rounded-full bg-black/35 text-white"
+                    aria-label={playing ? 'Pause music' : 'Play music'}
+                  >
+                    {playing ? <Pause className="size-5" /> : <Music2 className="size-5" />}
+                  </button>
+                </div>
               </>
             )}
             {alt && (
@@ -348,6 +383,7 @@ export function SiteRenderer({
           {branding === 'bar' && <BrandBar slug={data.event.slug} language={language} />}
           </div>
         </div>
+      </EditsProvider>
       </SiteProvider>
       </MusicProvider>
     </MotionContext.Provider>

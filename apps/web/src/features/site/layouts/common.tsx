@@ -81,6 +81,8 @@ export interface KitPhotoValue {
   src?: string;
   /** Focus point + zoom the host set in the builder. */
   style: React.CSSProperties;
+  /** Slot key: on-page edits use `_kp.<slot>`. */
+  slot?: string;
 }
 
 /**
@@ -105,7 +107,7 @@ export function useKit(doc: SiteDoc, layout: SiteLayout) {
     const fx = c?.fx ?? 50;
     const fy = c?.fy ?? 50;
     const zoom = c?.zoom ?? 1;
-    return { src, style: { objectPosition: `${fx}% ${fy}%`, ...(zoom > 1 ? { transform: `scale(${zoom})`, transformOrigin: `${fx}% ${fy}%` } : {}) } };
+    return { src, slot: key, style: { objectPosition: `${fx}% ${fy}%`, ...(zoom > 1 ? { transform: `scale(${zoom})`, transformOrigin: `${fx}% ${fy}%` } : {}) } };
   };
   return { text, photo };
 }
@@ -114,5 +116,5 @@ export function useKit(doc: SiteDoc, layout: SiteLayout) {
 export function KitImg({ photo, className = '', alt = '', fallback = null, eager = false }: { photo: KitPhotoValue; className?: string; alt?: string; fallback?: React.ReactNode; eager?: boolean }) {
   if (!photo.src) return <>{fallback}</>;
   // eslint-disable-next-line @next/next/no-img-element -- host photos on our storage
-  return <img src={photo.src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className={`object-cover ${className}`} style={photo.style} />;
+  return <img src={photo.src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className={`object-cover ${className}`} style={photo.style} data-e={photo.slot ? `_kp.${photo.slot}` : undefined} data-ek={photo.slot ? 'photo' : undefined} />;
 }

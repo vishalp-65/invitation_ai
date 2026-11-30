@@ -115,7 +115,7 @@ export default function SettingsPage() {
           </Row>
         </Section>
 
-        <Section title="Devices" hint="Where your account is signed in right now.">
+        <Section title="Devices" hint="Where your account is signed in. Each device stays signed in for 60 days after its last visit.">
           <DevicesSection row={(label, hint, control) => <Row label={label} hint={hint}>{control}</Row>} />
         </Section>
 

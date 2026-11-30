@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { ErrorReporter } from '@/components/error-reporter';
 import { SystemBars } from '@/components/layout/system-bars';
+import { SessionEndedNotice } from '@/components/session-ended';
 import { Tracker } from '@/components/tracker';
 import { ConfirmLayer } from '@/components/ui/confirm';
 import { TooltipLayer } from '@/components/ui/tooltip';
@@ -36,6 +37,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ValidationLayer />
       <Tracker />
       <SystemBars />
+      <SessionEndedNotice />
       {children}
       <Toaster
         position="top-center"

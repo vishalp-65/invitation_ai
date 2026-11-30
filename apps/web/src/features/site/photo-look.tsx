@@ -21,6 +21,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { useSite } from './context';
 import { HeroPhotoBg } from './photo-bg';
 import { MiniCountdown } from './design-sections';
+import { E, useEditSrc } from './edits';
 import { Letters } from './motion';
 import './photo-look.css';
 
@@ -47,7 +48,7 @@ export function maskStyle(mask: LookPhotoMask): CSSProperties {
 
 /** One photo in the look's frame shape; initials (or an "add photo" hint in the builder) until there is one. */
 export function PhotoMask({
-  src,
+  src: designSrc,
   mask,
   ring,
   initials,
@@ -56,7 +57,10 @@ export function PhotoMask({
   className = '',
   style,
   hint = true,
+  editKey,
 }: {
+  /** On-page edit key (crop, zoom, filter of the photo inside). */
+  editKey?: string;
   /** Builder: show "Add your photo" on an empty frame (off for small avatars). */
   hint?: boolean;
   src: string | undefined;
@@ -69,10 +73,11 @@ export function PhotoMask({
   style?: CSSProperties;
 }) {
   const { preview, t } = useSite();
+  const src = useEditSrc(editKey, designSrc);
   const shape = maskStyle(mask);
   const ringStyle: CSSProperties = ring && !isPaintedMask(mask) ? { boxShadow: `0 0 0 3px ${ring}, 0 18px 40px -18px rgb(0 0 0 / 0.45)` } : {};
   return (
-    <div className={`inv-photo relative overflow-hidden ${className}`} style={{ ...shape, ...ringStyle, ...style }}>
+    <div className={`inv-photo relative overflow-hidden ${className}`} style={{ ...shape, ...ringStyle, ...style }} data-e={src ? editKey : undefined} data-ek={src && editKey ? 'photo' : undefined}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} className="inv-photo-img absolute inset-0 size-full object-cover" />
@@ -130,7 +135,7 @@ function HeroLayer({ l, i }: { l: LookLayer; i: number }) {
 }
 
 /** The photo block of a look (single or twin photos + painted frame / crown), sized to `width`. */
-export function LookPhotoBlock({ look, photos, initials, width, eager }: { look: PhotoLook; photos: string[]; initials: string; width: string; eager?: boolean }) {
+export function LookPhotoBlock({ look, photos, initials, width, eager, editKey }: { look: PhotoLook; photos: string[]; initials: string; width: string; eager?: boolean; /** Edit key prefix: `<key>0`, `<key>1`. */ editKey?: string }) {
   const p = look.photo;
   const twin = Boolean(p.twin) && photos.length !== 1;
   const b = photoBlock(p, 1, p.frame ? artAspect(p.frame.art) : 1, p.crown ? artAspect(p.crown.art) : 1);
@@ -145,15 +150,15 @@ export function LookPhotoBlock({ look, photos, initials, width, eager }: { look:
       {twin ? (
         <>
           <div className="absolute z-[2]" style={rel({ x: ph.x + ph.w * 0.06, y: ph.y + ph.h * 0.28, w: ph.h * 0.66, h: ph.h * 0.66 })}>
-            <PhotoMask src={photos[0]} mask={p.mask} initials={initials.slice(0, 1)} look={look} eager={eager} className="inv-photo-in size-full" style={delay(500)} />
+            <PhotoMask editKey={editKey && `${editKey}0`} src={photos[0]} mask={p.mask} initials={initials.slice(0, 1)} look={look} eager={eager} className="inv-photo-in size-full" style={delay(500)} />
           </div>
           <div className="absolute z-[3]" style={rel({ x: ph.x + ph.w * 0.41, y: ph.y + ph.h * 0.1, w: ph.h * 0.8, h: ph.h * 0.8 })}>
-            <PhotoMask src={photos[1]} mask={p.mask} initials={initials.slice(-1)} look={look} eager={eager} className="inv-photo-in size-full" style={delay(750)} />
+            <PhotoMask editKey={editKey && `${editKey}1`} src={photos[1]} mask={p.mask} initials={initials.slice(-1)} look={look} eager={eager} className="inv-photo-in size-full" style={delay(750)} />
           </div>
         </>
       ) : (
         <div className="absolute z-[2]" style={rel(ph)}>
-          <PhotoMask src={photos[0]} mask={p.mask} ring={p.ring} initials={initials} look={look} eager={eager} className="inv-photo-in size-full" style={delay(500)} />
+          <PhotoMask editKey={editKey && `${editKey}0`} src={photos[0]} mask={p.mask} ring={p.ring} initials={initials} look={look} eager={eager} className="inv-photo-in size-full" style={delay(500)} />
         </div>
       )}
       {b.frame && p.frame && (
@@ -220,25 +225,19 @@ export function PhotoHero({ section, doc, started }: { section: SiteSectionOf<'h
           </p>
         )}
         {c.invocation && (
-          <p className="inv-enter text-sm tracking-wide opacity-90" style={delay(250)}>
-            {c.invocation}
-          </p>
+          <E as="p" k={`${section.id}.invocation`} text={c.invocation} className="inv-enter text-sm tracking-wide opacity-90" style={delay(250)} />
         )}
-        <p className="inv-enter inv-display mb-5 mt-2 text-[clamp(0.8rem,3.2vw,1rem)] uppercase tracking-[0.32em]" style={{ ...delay(350), color: look.primary }}>
-          {c.headline || data.event.title}
-        </p>
+        <E as="p" k={`${section.id}.headline`} text={c.headline || data.event.title} className="inv-enter inv-display mb-5 mt-2 text-[clamp(0.8rem,3.2vw,1rem)] uppercase tracking-[0.32em]" style={{ ...delay(350), color: look.primary }} />
 
-        <LookPhotoBlock look={look} photos={photos} initials={initials} width={`min(var(--pw) * ${look.photo.w}, ${look.photo.frame ? 30 : 44}svh / ${look.photo.aspect})`} eager />
+        <LookPhotoBlock editKey={`${section.id}.photo`} look={look} photos={photos} initials={initials} width={`min(var(--pw) * ${look.photo.w}, ${look.photo.frame ? 30 : 44}svh / ${look.photo.aspect})`} eager />
 
         {names.length > 0 && (
           <h1 className="inv-script mt-5 text-[clamp(2.6rem,min(13vw,7.5svh),5.2rem)] leading-[1.05]" style={{ color: look.primary }}>
-            <Letters text={names[0]!} baseMs={1100} />
+            <E k={`${section.id}.name0`} text={names[0]!} render={(v) => <Letters text={v} baseMs={1100} />} className="inline-block" />
             {names[1] && (
               <>
-                <span className="inv-enter inv-display block py-1 text-[0.36em] leading-none" style={{ ...delay(1600), color: look.ink }}>
-                  {c.connector || '&'}
-                </span>
-                <Letters text={names[1]} baseMs={1700} />
+                <E k={`${section.id}.connector`} text={c.connector || '&'} className="inv-enter inv-display block py-1 text-[0.36em] leading-none" style={{ ...delay(1600), color: look.ink }} />
+                <E k={`${section.id}.name1`} text={names[1]} render={(v) => <Letters text={v} baseMs={1700} />} className="inline-block" />
               </>
             )}
           </h1>
@@ -246,14 +245,12 @@ export function PhotoHero({ section, doc, started }: { section: SiteSectionOf<'h
         {first && (
           <div className="inv-enter mt-4 flex items-center gap-3 text-[clamp(0.95rem,3.6vw,1.15rem)]" style={delay(2200)}>
             <span aria-hidden className="h-px w-8 bg-current opacity-40" />
-            <span className="inv-display tracking-wide">{fmt.date.format(new Date(first.startsAt))}</span>
+            <E k={`${section.id}.date`} text={fmt.date.format(new Date(first.startsAt))} className="inv-display tracking-wide" />
             <span aria-hidden className="h-px w-8 bg-current opacity-40" />
           </div>
         )}
         {city && (
-          <p className="inv-enter mt-1 text-sm uppercase tracking-[0.24em] opacity-80" style={delay(2350)}>
-            {city}
-          </p>
+          <E as="p" k={`${section.id}.city`} text={city} className="inv-enter mt-1 text-sm uppercase tracking-[0.24em] opacity-80" style={delay(2350)} />
         )}
         {section.showCountdown && !hasCountdownSection && first && <MiniCountdown target={first.startsAt} />}
         <a href="#main" className="inv-enter mt-6 flex flex-col items-center text-sm italic opacity-80" style={delay(2600)}>

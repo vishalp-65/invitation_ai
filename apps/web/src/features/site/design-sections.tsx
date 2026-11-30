@@ -13,6 +13,7 @@ import { Letters, Reveal, useMotionLevel, useParallax, useScrollProgress } from 
 import { RsvpForm } from './rsvp-form';
 import './layout-skins.css';
 import { VenueMap } from './venue-map';
+import { E } from './edits';
 
 /**
  * Sections drawn for cinematic design packs (and the two new section types that work in any
@@ -109,7 +110,7 @@ export function ThingsSection({ section }: { section: SiteSectionOf<'things'> })
       <div className="mx-auto max-w-3xl">
         <Reveal motion={section.motion}>
           {design ? (
-            <ScriptHeading id={`${section.id}-h`}>{heading(section)}</ScriptHeading>
+            <ScriptHeading id={`${section.id}-h`}><E k={`${section.id}.h`} className="inline-block">{heading(section)}</E></ScriptHeading>
           ) : (
             <h2 id={`${section.id}-h`} className="inv-display text-center text-[clamp(2rem,7vw,3rem)] text-[var(--inv-primary)]">
               {heading(section)}
@@ -204,40 +205,30 @@ export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'h
           </p>
         )}
         {c.invocation && (
-          <p className="inv-enter text-sm tracking-wide opacity-90" style={delay(300)}>
-            {c.invocation}
-          </p>
+          <E as="p" k={`${section.id}.invocation`} text={c.invocation} className="inv-enter text-sm tracking-wide opacity-90" style={delay(300)} />
         )}
-        <p className="inv-enter inv-script mt-3 text-[clamp(1.6rem,6vw,2.2rem)]" style={delay(450)}>
-          {c.headline || data.event.title}
-        </p>
+        <E as="p" k={`${section.id}.headline`} text={c.headline || data.event.title} className="inv-enter inv-script mt-3 text-[clamp(1.6rem,6vw,2.2rem)]" style={delay(450)} />
         {shortDate && (
-          <p className="inv-enter inv-display mt-1 text-lg tracking-[0.2em]" style={delay(600)}>
-            {shortDate}
-          </p>
+          <E as="p" k={`${section.id}.date`} text={shortDate} className="inv-enter inv-display mt-1 text-lg tracking-[0.2em]" style={delay(600)} />
         )}
         {names.length > 0 && (
           <p className={`inv-script mt-6 text-[clamp(2.8rem,min(15vw,8.5svh),6rem)] leading-[1.05] ${night ? '[text-shadow:0_2px_30px_rgb(0_0_0/0.5)]' : ''}`}>
-            <Letters text={names[0]!} baseMs={900} />
+            <E k={`${section.id}.name0`} text={names[0]!} render={(v) => <Letters text={v} baseMs={900} />} className="inline-block" />
             {names[1] && (
               <>
-                <span className="inv-enter block text-[0.42em] leading-none" style={delay(1500)}>
-                  {c.connector || '&'}
-                </span>
-                <Letters text={names[1]} baseMs={1600} />
+                <E k={`${section.id}.connector`} text={c.connector || '&'} className="inv-enter block text-[0.42em] leading-none" style={delay(1500)} />
+                <E k={`${section.id}.name1`} text={names[1]} render={(v) => <Letters text={v} baseMs={1600} />} className="inline-block" />
               </>
             )}
           </p>
         )}
         {cover && (
           <div className="inv-enter mt-6" style={delay(1900)}>
-            <CoverPhoto src={cover} frame={section.photoFrame ?? 'arch'} size="sm" color={ink} />
+            <CoverPhoto src={cover} frame={section.photoFrame ?? 'arch'} size="sm" color={ink} editKey={`${section.id}.photo`} />
           </div>
         )}
         {first && !shortDate && (
-          <p className="inv-enter mt-4 text-lg" style={delay(2200)}>
-            {fmt.date.format(new Date(first.startsAt))}
-          </p>
+          <E as="p" k={`${section.id}.date`} text={fmt.date.format(new Date(first.startsAt))} className="inv-enter mt-4 text-lg" style={delay(2200)} />
         )}
         {section.showCountdown && !hasCountdownSection && first && <MiniCountdown target={first.startsAt} />}
         <a href="#main" className="inv-enter mt-8 flex flex-col items-center text-sm italic opacity-80" style={delay(2400)}>
@@ -276,7 +267,7 @@ export function RibbonSchedule({ section }: { section: SiteSectionOf<'schedule'>
   return (
     <section id={section.id} aria-labelledby={`${section.id}-h`} className="relative px-5 py-16 sm:py-24">
       <Reveal motion={section.motion}>
-        <ScriptHeading id={`${section.id}-h`}>{heading(section)}</ScriptHeading>
+        <ScriptHeading id={`${section.id}-h`}><E k={`${section.id}.h`} className="inline-block">{heading(section)}</E></ScriptHeading>
       </Reveal>
       <ol ref={ref} className="relative mx-auto mt-12 flex max-w-xl flex-col gap-12">
         <span aria-hidden className="absolute bottom-2 left-1/2 top-2 w-px -translate-x-1/2 bg-[var(--inv-primary-a28)]" />
@@ -320,7 +311,7 @@ export function DesignVenue({ section }: { section: SiteSectionOf<'venue'> }) {
     <section id={section.id} aria-labelledby={`${section.id}-h`} className="relative px-5 py-16 sm:py-24">
       <div className="mx-auto max-w-xl text-center">
         <Reveal motion={section.motion}>
-          <ScriptHeading id={`${section.id}-h`}>{heading(section)}</ScriptHeading>
+          <ScriptHeading id={`${section.id}-h`}><E k={`${section.id}.h`} className="inline-block">{heading(section)}</E></ScriptHeading>
         </Reveal>
         {section.showArt && (
           <Reveal motion="zoom" delay={1} className="mt-8 overflow-hidden rounded-[18px]">
@@ -351,7 +342,7 @@ export function DesignDressCode({ section }: { section: SiteSectionOf<'dresscode
     <section id={section.id} aria-labelledby={`${section.id}-h`} className="relative px-5 py-16 sm:py-24">
       <div className="mx-auto max-w-xl text-center">
         <Reveal motion={section.motion}>
-          <ScriptHeading id={`${section.id}-h`}>{heading(section)}</ScriptHeading>
+          <ScriptHeading id={`${section.id}-h`}><E k={`${section.id}.h`} className="inline-block">{heading(section)}</E></ScriptHeading>
         </Reveal>
         <div className="mt-6 flex flex-col gap-5">
           {section.items.length

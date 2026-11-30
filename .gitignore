@@ -14,3 +14,6 @@ coverage/
 apps/worker/.remotion-cache/
 apps/worker/renders/
 apps/worker/remotion-bundle
+
+# Link-preview scenes, drawn at build time (apps/web/scripts/og-scenes.tsx)
+apps/web/public/og-scenes/

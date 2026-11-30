@@ -89,6 +89,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // /api/og-scene is the web app's own route (link-preview art, src/pages/api); the rest is the API.
   if (path.startsWith('/api/')) return toApi(req);
 
   if (SHORT_HOST && host === SHORT_HOST) {
@@ -126,7 +127,7 @@ export function proxy(req: NextRequest) {
   }
 
   if (PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
-    // cai_at lives 15 min; cai_s (set with the refresh cookie, which the proxy can't see) lives 30
+    // cai_at lives 1 hour; cai_s (set with the refresh cookie, which the proxy can't see) lives 60
     // days. With only cai_s the page loads and the client renews the token silently on its first 401.
     const hasSession = req.cookies.has('cai_at') || req.cookies.has('cai_s');
     if (!hasSession) {

@@ -21,7 +21,7 @@ import { AuthService } from './auth.service.js';
 import type { OtpTarget } from './otp.service.js';
 import { safeEqual } from '../../common/crypto.js';
 import { GoogleService, safeNext } from './google.service.js';
-import { ACCESS_TTL_SEC, REFRESH_TTL_SEC, TokenService, type IssuedTokens } from './token.service.js';
+import { ACCESS_TTL_SEC, REFRESH_TTL_SEC, TokenService, type IssuedTokens, type RefreshedTokens } from './token.service.js';
 
 const REFRESH_COOKIE = 'cai_rt';
 const REFRESH_PATH = '/api/auth';
@@ -169,7 +169,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  @RateLimit({ limit: 60, windowSec: 600, by: 'ip' })
+  @RateLimit({ limit: 300, windowSec: 600, by: 'ip' })
   async refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const token = req.cookies[REFRESH_COOKIE];
     if (!token) throw new UnauthorizedException('Not signed in');
@@ -185,7 +185,7 @@ export class AuthController {
   async logout(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const token = req.cookies[REFRESH_COOKIE];
     if (token) await this.tokens.revoke(token);
-    // The access token would otherwise keep working until it expires (up to 15 minutes).
+    // The access token would otherwise keep working until it expires (up to an hour).
     const access = req.cookies[ACCESS_COOKIE];
     if (access) await this.tokens.revokeAccess(access);
     this.clearSessionCookies(reply);
@@ -208,7 +208,7 @@ export class AuthController {
     return this.tokens.list(user.id, req.cookies[REFRESH_COOKIE]);
   }
 
-  /** Signs one device out (it loses access within 15 minutes, when its access token lapses). */
+  /** Signs one device out, at once. */
   @Delete('sessions/:id')
   @HttpCode(200)
   @RateLimit({ limit: 30, windowSec: 600 })
@@ -256,7 +256,8 @@ export class AuthController {
     this.analytics.record(isNew ? 'signup' : 'login', { visitorId, userId, userAgent: req.headers['user-agent'] }, { props: { method } });
   }
 
-  private setCookies(reply: FastifyReply, tokens: IssuedTokens) {
+  /** Without `refreshToken` (a refresh that kept the current one) only the access cookie changes. */
+  private setCookies(reply: FastifyReply, tokens: IssuedTokens | RefreshedTokens) {
     const base = {
       httpOnly: true,
       secure: this.env.NODE_ENV === 'production',
@@ -266,9 +267,10 @@ export class AuthController {
     const legacy = this.legacyCookieDomain;
     if (legacy) {
       reply.clearCookie(ACCESS_COOKIE, { path: '/', domain: legacy });
-      reply.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH, domain: legacy });
+      if (tokens.refreshToken) reply.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH, domain: legacy });
     }
     reply.setCookie(ACCESS_COOKIE, tokens.accessToken, { ...base, path: '/', maxAge: ACCESS_TTL_SEC });
+    if (!tokens.refreshToken) return;
     reply.setCookie(REFRESH_COOKIE, tokens.refreshToken, { ...base, path: REFRESH_PATH, maxAge: REFRESH_TTL_SEC });
     // Holds no secret: tells the edge proxy a refreshable session exists (cai_rt is invisible to it),
     // so an expired access token is renewed in the background instead of bouncing to /login.

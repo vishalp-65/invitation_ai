@@ -1,5 +1,6 @@
 'use client';
 
+import { refreshSession } from '@/lib/api';
 import { useL } from '@/lib/use-l';
 import { BRAND, SHOWCASE } from '@cardai/shared';
 import Image from 'next/image';
@@ -76,8 +77,9 @@ function AuthInner({ mode }: { mode: 'login' | 'signup' }) {
   // The refresh cookie is scoped to /api/auth, so the edge proxy can't see it. If the access
   // token merely expired, renew it silently and continue without asking for a code again.
   useEffect(() => {
-    fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' }).then((r) => {
-      if (r.ok) router.replace(target);
+    // Shared with the app's own renewals, so a second refresh never races the first.
+    void refreshSession().then((out) => {
+      if (out === 'ok') router.replace(target);
     });
   }, [router, target]);
 
@@ -99,6 +101,11 @@ function AuthInner({ mode }: { mode: 'login' | 'signup' }) {
 
         <div className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-8 lg:px-12">
           <div className="mx-auto w-full max-w-[22.5rem] animate-fade-up">
+            {search.get('reason') === 'expired' && (
+              <p role="status" className="mb-6 rounded-[var(--radius-control)] border border-hairline px-3.5 py-2.5 text-sm leading-relaxed text-ink-soft">
+                <span className="font-medium text-ink">{L('You were signed out.')}</span> {L('Sign in once more and this device stays signed in for 60 days after each visit.')}
+              </p>
+            )}
             <AuthFlow
               mode={mode}
               next={target}

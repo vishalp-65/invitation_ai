@@ -1,6 +1,6 @@
 'use client';
 
-import { ADMIN_SCOPE_LABEL, ADMIN_SCOPES, type AdminScope, type FlagDto } from '@cardai/shared';
+import { ADMIN_SCOPE_LABEL, ADMIN_SCOPES, AUDIO_ACCEPT, audioTypeOf, type AdminScope, type FlagDto } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Film, Image as ImageIcon, Music, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -492,10 +492,18 @@ function TrackDialog({ track, onClose, onSaved }: { track: Track | null; onClose
   const [duration, setDuration] = useState(track?.durationSec ?? 0);
   const [busy, setBusy] = useState(false);
 
-  function pick(f: File) {
+  function pick(picked: File) {
+    // Windows may label MP3s `audio/mp3` or leave the type empty: send the standard type.
+    const type = audioTypeOf(picked);
+    if (!type) return void toast.error('Use an MP3, M4A, AAC or OGG file.');
+    const f = picked.type === type ? picked : new File([picked], picked.name, { type });
     setFile(f);
-    const a = new Audio(URL.createObjectURL(f));
-    a.onloadedmetadata = () => setDuration(Math.round(a.duration));
+    const src = URL.createObjectURL(f);
+    const a = new Audio(src);
+    a.onloadedmetadata = () => {
+      setDuration(Math.round(a.duration));
+      URL.revokeObjectURL(src);
+    };
   }
 
   async function submit(e: React.FormEvent) {
@@ -517,7 +525,7 @@ function TrackDialog({ track, onClose, onSaved }: { track: Track | null; onClose
     <Dialog open onClose={onClose} title={track ? `Edit ${track.title}` : 'Add a song'}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <Field label="Audio file" hint={track ? 'Leave empty to keep the current file' : 'MP3, M4A, AAC or OGG, under 15 MB'}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg" required={!track} onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />}
+          {(id, d) => <Input id={id} aria-describedby={d} type="file" accept={AUDIO_ACCEPT} required={!track} onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />}
         </Field>
         <Field label="Title">{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={60} />}</Field>
         <Field label="Mood" hint="e.g. shehnai, sitar, santoor, flute, dhol, qawwali, piano">

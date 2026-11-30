@@ -301,7 +301,7 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const [openInvite, setOpenInvite] = useState<string | null>(null);
 
   async function signOutEverywhere() {
-    if (!(await confirmDialog('Sign this person out on every device? Open tabs stop working within 15 minutes.'))) return;
+    if (!(await confirmDialog('Sign this person out on every device? Open tabs stop working at once.'))) return;
     try {
       await api(`/admin/users/${id}/sign-out`, { method: 'POST' });
       toast.success('Signed out everywhere');

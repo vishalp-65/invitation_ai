@@ -15,6 +15,7 @@ import { CeremonyNote, FamilyTreeSection } from './extras';
 import { Letters, Reveal, useMotionLevel, useParallax, useScrollProgress } from './motion';
 import { AlbumSection, GiftsSection, LivestreamSection, UpdatesSection, WishesSection } from './interactive';
 import { RsvpForm } from './rsvp-form';
+import { E, EImg } from './edits';
 import { CountdownSection, DesignDressCode, DesignVenue, RibbonSchedule, SceneHero, ScriptHeading, SealRsvp, ThingsSection } from './design-sections';
 
 
@@ -42,11 +43,13 @@ export function Shell({ section, children, tone = 'plain', wide = false }: { sec
       <div className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
         <Reveal motion={section.motion}>
           {design ? (
-            <ScriptHeading id={`${section.id}-h`}>{heading(section)}</ScriptHeading>
+            <ScriptHeading id={`${section.id}-h`}>
+              <E k={`${section.id}.h`} className="inline-block">{heading(section)}</E>
+            </ScriptHeading>
           ) : (
             <>
               <h2 id={`${section.id}-h`} className="inv-display text-center text-[clamp(2rem,7vw,3rem)] leading-tight text-[var(--inv-primary)]">
-                {heading(section)}
+                <E k={`${section.id}.h`} className="inline-block">{heading(section)}</E>
               </h2>
               <Ornament />
             </>
@@ -185,9 +188,7 @@ function Hero({ section, doc, started }: { section: SiteSectionOf<'hero'>; doc: 
           </p>
         )}
         {c.invocation && (
-          <p className="inv-enter text-[var(--inv-primary)]" style={{ '--delay': '200ms' } as React.CSSProperties}>
-            {c.invocation}
-          </p>
+          <E as="p" k={`${section.id}.invocation`} text={c.invocation} className="inv-enter text-[var(--inv-primary)]" style={{ '--delay': '200ms' } as React.CSSProperties} />
         )}
 
         {section.variant !== 'photo' && (
@@ -198,25 +199,19 @@ function Hero({ section, doc, started }: { section: SiteSectionOf<'hero'>; doc: 
         )}
 
         {c.headline && (
-          <h1 className="inv-display mt-3 text-[clamp(2.2rem,9vw,4.2rem)] leading-[1.05] text-[var(--inv-primary)]">
-            <Letters text={c.headline} baseMs={500} />
-          </h1>
+          <E as="h1" k={`${section.id}.headline`} text={c.headline} render={(v) => <Letters text={v} baseMs={500} />} className="inv-display mt-3 text-[clamp(2.2rem,9vw,4.2rem)] leading-[1.05] text-[var(--inv-primary)]" />
         )}
         {c.hostLine && (
-          <p className="inv-enter mt-4 max-w-xl text-lg opacity-90" style={{ '--delay': '900ms' } as React.CSSProperties}>
-            {c.hostLine}
-          </p>
+          <E as="p" k={`${section.id}.host`} text={c.hostLine} className="inv-enter mt-4 max-w-xl text-lg opacity-90" style={{ '--delay': '900ms' } as React.CSSProperties} />
         )}
 
         {names.length > 0 && (
           <p className="inv-display mt-7 text-[clamp(2.6rem,12vw,5.4rem)] leading-[1.02]">
-            <Letters text={names[0]!} baseMs={1000} />
+            <E k={`${section.id}.name0`} text={names[0]!} render={(v) => <Letters text={v} baseMs={1000} />} className="inline-block" />
             {names[1] && (
               <>
-                <span className="inv-enter my-2 block text-[0.38em] italic leading-none text-[var(--inv-primary)]" style={{ '--delay': '1500ms' } as React.CSSProperties}>
-                  {c.connector || '&'}
-                </span>
-                <Letters text={names[1]} baseMs={1600} />
+                <E k={`${section.id}.connector`} text={c.connector || '&'} className="inv-enter my-2 block text-[0.38em] italic leading-none text-[var(--inv-primary)]" style={{ '--delay': '1500ms' } as React.CSSProperties} />
+                <E k={`${section.id}.name1`} text={names[1]} render={(v) => <Letters text={v} baseMs={1600} />} className="inline-block" />
               </>
             )}
           </p>
@@ -229,14 +224,13 @@ function Hero({ section, doc, started }: { section: SiteSectionOf<'hero'>; doc: 
               frame={section.photoFrame ?? (section.variant === 'arch' ? 'arch' : section.variant === 'photo' ? 'rounded' : 'circle')}
               size={section.variant === 'photo' ? 'lg' : 'md'}
               color="var(--inv-primary)"
+              editKey={`${section.id}.photo`}
             />
           </div>
         )}
 
         {first && (
-          <p className="inv-enter mt-8 text-lg font-semibold" style={{ '--delay': '2100ms' } as React.CSSProperties}>
-            {fmt.date.format(new Date(first.startsAt))}
-          </p>
+          <E as="p" k={`${section.id}.date`} text={fmt.date.format(new Date(first.startsAt))} className="inv-enter mt-8 text-lg font-semibold" style={{ '--delay': '2100ms' } as React.CSSProperties} />
         )}
         {section.showCountdown && data.event.settings.showCountdown && first && <Countdown target={first.startsAt} />}
       </div>
@@ -260,11 +254,11 @@ function Welcome({ section }: { section: SiteSectionOf<'welcome'> }) {
     <Shell section={section}>
       {host && (
         <Reveal motion={section.motion}>
-          <p className="mx-auto mb-6 max-w-xl text-center text-lg italic leading-relaxed opacity-90">{host}</p>
+          <E as="p" k={`${section.id}.host`} text={host} className="mx-auto mb-6 max-w-xl text-center text-lg italic leading-relaxed opacity-90" />
         </Reveal>
       )}
       <Reveal motion={section.motion} delay={1}>
-        <p className="mx-auto max-w-2xl whitespace-pre-line text-center text-[1.3rem] leading-relaxed sm:text-2xl">{body}</p>
+        <E as="p" k={`${section.id}.body`} className="mx-auto max-w-2xl whitespace-pre-line text-center text-[1.3rem] leading-relaxed sm:text-2xl">{body}</E>
       </Reveal>
     </Shell>
   );
@@ -285,22 +279,21 @@ function Couple({ section }: { section: SiteSectionOf<'couple'> }) {
             <Reveal key={i} motion={section.motion === 'slide' ? (i % 2 ? 'slide-r' : 'slide') : section.motion} delay={i + 1} className="flex flex-col items-center text-center">
               <div className="relative">
                 {look ? (
-                  <PhotoMask src={src} mask={look.photo.twin ? 'blob' : look.photo.mask === 'rect' ? 'soft-arch' : look.photo.mask} ring={look.photo.ring} initials={[...p.name][0] ?? ''} look={look} className="size-52" />
+                  <PhotoMask editKey={`${section.id}.p${i}.photo`} src={src} mask={look.photo.twin ? 'blob' : look.photo.mask === 'rect' ? 'soft-arch' : look.photo.mask} ring={look.photo.ring} initials={[...p.name][0] ?? ''} look={look} className="size-52" />
                 ) : (
                 <>
                 <div className="absolute -inset-3 rounded-full border border-dashed border-[var(--inv-primary-a28)]" aria-hidden />
                 {src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={src} alt={p.name} loading="lazy" className="size-44 rounded-full object-cover" />
+                  <EImg k={`${section.id}.p${i}.photo`} src={src} alt={p.name} className="size-44 rounded-full" />
                 ) : (
                   <div className="inv-display grid size-44 place-items-center rounded-full bg-[var(--inv-surface)] text-6xl text-[var(--inv-primary)]">{p.name.slice(0, 1)}</div>
                 )}
                 </>
                 )}
               </div>
-              <h3 className="inv-display mt-6 text-3xl">{p.name}</h3>
-              {p.role && <p className="mt-1 text-sm uppercase tracking-[0.18em] text-[var(--inv-primary)]">{p.role}</p>}
-              {p.bio && <p className="mt-3 max-w-sm leading-relaxed opacity-90">{p.bio}</p>}
+              <E as="h3" k={`${section.id}.p${i}.name`} className="inv-display mt-6 text-3xl">{p.name}</E>
+              {p.role && <E as="p" k={`${section.id}.p${i}.role`} className="mt-1 text-sm uppercase tracking-[0.18em] text-[var(--inv-primary)]">{p.role}</E>}
+              {p.bio && <E as="p" k={`${section.id}.p${i}.bio`} className="mt-3 max-w-sm leading-relaxed opacity-90">{p.bio}</E>}
             </Reveal>
           );
         })}
@@ -327,14 +320,13 @@ function Story({ section }: { section: SiteSectionOf<'story'> }) {
               <li key={i} className="relative grid gap-5 pl-14 sm:grid-cols-2 sm:gap-12 sm:pl-0">
                 <span aria-hidden className="absolute left-5 top-2 size-4 -translate-x-1/2 rounded-full border-4 border-[var(--inv-bg)] bg-[var(--inv-primary)] ring-2 ring-[var(--inv-primary)] sm:left-1/2" />
                 <Reveal motion={right ? 'slide-r' : 'slide'} className={`${right ? 'sm:order-2' : 'sm:text-right'}`}>
-                  {ch.date && <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--inv-primary)]">{ch.date}</p>}
-                  <h3 className="inv-display mt-1 text-2xl sm:text-3xl">{ch.title}</h3>
-                  {ch.text && <p className="mt-2 leading-relaxed opacity-90">{ch.text}</p>}
+                  {ch.date && <E as="p" k={`${section.id}.c${i}.date`} className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--inv-primary)]">{ch.date}</E>}
+                  <E as="h3" k={`${section.id}.c${i}.title`} className="inv-display mt-1 text-2xl sm:text-3xl">{ch.title}</E>
+                  {ch.text && <E as="p" k={`${section.id}.c${i}.text`} className="mt-2 leading-relaxed opacity-90">{ch.text}</E>}
                 </Reveal>
                 {src && (
                   <Reveal motion="zoom" delay={1} className={right ? 'sm:order-1' : ''}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-[20px] object-cover" />
+                    <EImg k={`${section.id}.c${i}.photo`} src={src} className="aspect-[4/3] w-full rounded-[20px]" />
                   </Reveal>
                 )}
               </li>
@@ -676,10 +668,10 @@ function Faq({ section }: { section: SiteSectionOf<'faq'> }) {
           <Reveal key={i} motion={section.motion} delay={i % 4}>
             <details className={`${card} group p-5`}>
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
-                {f.q}
+                <E k={`${section.id}.q${i}`}>{f.q}</E>
                 <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
-              <p className="mt-3 whitespace-pre-line leading-relaxed opacity-90">{f.a}</p>
+              <E as="p" k={`${section.id}.a${i}`} className="mt-3 whitespace-pre-line leading-relaxed opacity-90">{f.a}</E>
             </details>
           </Reveal>
         ))}
@@ -696,13 +688,12 @@ function Custom({ section }: { section: SiteSectionOf<'custom'> }) {
     <Shell section={section}>
       {src && (
         <Reveal motion="zoom">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" loading="lazy" className="mb-6 w-full rounded-[20px] object-cover" />
+          <EImg k={`${section.id}.photo`} src={src} className="mb-6 w-full rounded-[20px]" imgClassName="!h-auto" />
         </Reveal>
       )}
       {section.body && (
         <Reveal motion={section.motion} delay={1}>
-          <p className="whitespace-pre-line text-center text-lg leading-relaxed">{section.body}</p>
+          <E as="p" k={`${section.id}.body`} className="whitespace-pre-line text-center text-lg leading-relaxed">{section.body}</E>
         </Reveal>
       )}
     </Shell>
@@ -719,10 +710,10 @@ function Closing({ section }: { section: SiteSectionOf<'closing'> }) {
     return (
       <section id={section.id} className="relative overflow-hidden pt-16 text-center">
         <Reveal motion={section.motion} className="relative z-[1] px-6">
-          <p className="inv-script mx-auto max-w-xl text-[clamp(2.4rem,9vw,3.6rem)] leading-tight text-[var(--inv-primary)]">{c.closing || t('Hope to see you there!', 'आपकी प्रतीक्षा रहेगी')}</p>
-          {names.length > 0 && <p className="inv-script mt-3 text-[clamp(1.8rem,7vw,2.6rem)]">{names.join(' & ')}</p>}
-          {section.title && <p className="mt-3 text-lg opacity-85">{section.title}</p>}
-          {c.hashtag && <p className="inv-display mt-4 tracking-[0.12em] opacity-80">{c.hashtag}</p>}
+          <E as="p" k={`${section.id}.closing`} text={c.closing || t('Hope to see you there!', 'आपकी प्रतीक्षा रहेगी')} className="inv-script mx-auto max-w-xl text-[clamp(2.4rem,9vw,3.6rem)] leading-tight text-[var(--inv-primary)]" />
+          {names.length > 0 && <E as="p" k={`${section.id}.names`} text={names.join(' & ')} className="inv-script mt-3 text-[clamp(1.8rem,7vw,2.6rem)]" />}
+          {section.title && <E as="p" k={`${section.id}.h`} className="mt-3 text-lg opacity-85">{section.title}</E>}
+          {c.hashtag && <E as="p" k={`${section.id}.hashtag`} text={c.hashtag} className="inv-display mt-4 tracking-[0.12em] opacity-80" />}
         </Reveal>
         <div aria-hidden className="mx-auto -mt-6 max-w-xl pb-24 [mask-image:linear-gradient(transparent,#000_30%)]">
           <SceneStill design={design} slot="venue" lite time={0} />
@@ -741,8 +732,8 @@ function Closing({ section }: { section: SiteSectionOf<'closing'> }) {
           accent={accent}
           size={110}
         />
-        {c.closing && <p className="inv-display mx-auto mt-6 max-w-xl text-[clamp(1.6rem,6vw,2.4rem)] italic leading-snug">{c.closing}</p>}
-        {section.title && <p className="mt-4 text-lg opacity-85">{section.title}</p>}
+        {c.closing && <E as="p" k={`${section.id}.closing`} text={c.closing} className="inv-display mx-auto mt-6 max-w-xl text-[clamp(1.6rem,6vw,2.4rem)] italic leading-snug" />}
+        {section.title && <E as="p" k={`${section.id}.h`} className="mt-4 text-lg opacity-85">{section.title}</E>}
       </Reveal>
     </section>
   );

@@ -1,118 +1,237 @@
-import { BRAND, getSiteDesign, isLockedSite, type PublicSiteResponse } from '@cardai/shared';
+import { BRAND, getSiteDesign, heroInk, isLockedSite, photoBgFor, type PublicSiteDto, type PublicSiteResponse, type SiteDesign } from '@cardai/shared';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
+import sharp from 'sharp';
+import { sampleSiteData } from '@/features/site/sample-site';
 import { serverApi } from '@/lib/server-api';
+import { dataUrl, fetchImage } from './images';
+import { OG_SCENE } from './scene-size';
 
 /**
- * Link-preview picture for an invitation (WhatsApp, Telegram, iMessage, Facebook, X): 1200×630,
- * the size chat apps show as a large card. The card image sits on the left in a thin gold frame;
- * the names, date and short link sit on the right.
+ * Link-preview picture for an invitation (WhatsApp, Telegram, iMessage, Facebook, X), drawn in the
+ * invitation's own website design so the preview looks like the page it opens:
  *
- * Satori cannot shape Indic scripts, so text is drawn only when it is Latin; otherwise the card
- * image (which already carries the names, rendered properly) carries the message alone.
+ *   ┌───────────────┬──────────────┬───────────────┐
+ *   │ headline      │  the design's │  venue        │
+ *   │ Sunday        │  cover scene  │  city         │
+ *   │ 14            │  with names   │               │
+ *   │ February 2027 │  (as on site) │  noyta.in/x   │
+ *   └───────────────┴──────────────┴───────────────┘
+ *
+ * The scene panel sits in the middle because WhatsApp's small preview crops the centre square.
+ * The answer is a JPEG well under 300 KB: WhatsApp skips or shrinks heavier pictures.
+ *
+ * Satori cannot shape Indic scripts, so text is drawn only when it is Latin; the scene still shows.
+ * `/og/invite/__sample?design=<id>` renders the sample wedding in any design (development only).
  */
+
+export const runtime = 'nodejs';
 
 const W = 1200;
 const H = 630;
+const PANEL = OG_SCENE.w;
 const LATIN = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}\s]*$/u;
-const isLatin = (s: string) => LATIN.test(s);
+const isLatin = (s: string | null | undefined): s is string => Boolean(s) && LATIN.test(s!);
 
-async function googleFont(family: string, text: string, weight = 500): Promise<ArrayBuffer | null> {
+async function googleFont(family: string, text: string, weight = 400): Promise<ArrayBuffer | null> {
   try {
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&text=${encodeURIComponent(text)}`, { next: { revalidate: 86400 } })).text();
+    const q = `family=${encodeURIComponent(family)}:wght@${weight}&text=${encodeURIComponent(text)}`;
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?${q}`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3000) })).text();
     const src = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
-    return src ? await (await fetch(src, { next: { revalidate: 86400 } })).arrayBuffer() : null;
+    return src ? await (await fetch(src, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(3000) })).arrayBuffer() : null;
   } catch {
     return null;
   }
 }
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  let site: PublicSiteResponse | null;
+async function loadSite(slug: string, req: NextRequest): Promise<PublicSiteResponse | null> {
+  if (slug === '__sample' && process.env.NODE_ENV !== 'production') {
+    const s = sampleSiteData(Number(req.nextUrl.searchParams.get('photos') ?? 0));
+    return { ...s, site: { ...s.site, design: req.nextUrl.searchParams.get('design') ?? s.site.design } } as PublicSiteDto;
+  }
   try {
-    site = await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}`, 300);
+    return await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}`, 300);
   } catch {
-    site = null;
+    return null;
   }
+}
 
-  let bg = '#1A1512';
-  let ink = '#F6EEDF';
-  let gold = '#D4B26A';
-  let cover: string | null = null;
-  let kicker = 'You are invited';
-  let names = '';
-  let line1 = '';
-  let line2 = '';
-  let link: string = BRAND.domain;
+/** The site's design pack (older sites without one get the plain modern design). */
+function designOf(site: PublicSiteDto): SiteDesign {
+  return getSiteDesign(site.site.design) ?? getSiteDesign('modern-minimal')!;
+}
 
-  if (site && isLockedSite(site)) {
-    cover = site.coverUrl;
-    names = isLatin(site.title) ? site.title : '';
-    kicker = 'A private invitation';
-  } else if (site) {
-    const design = getSiteDesign(site.site.design);
-    const pal = design?.palette ?? site.template.theme.palette;
-    // Deep, rich ground: the design's darkest band, else its primary colour.
-    const dark = design?.bands.find((b) => /^#[0-3]/.test(b.bg));
-    bg = dark?.bg ?? pal.primary;
-    ink = dark?.ink ?? '#FFF8EC';
-    gold = pal.accent;
-    cover = site.media.coverUrl;
-    const c = site.event.content;
-    const ns = c.primaryNames.filter(Boolean);
-    const joined = ns.join(` ${c.connector && isLatin(c.connector) ? c.connector : '&'} `);
-    names = isLatin(joined) ? joined : '';
-    if (c.headline && isLatin(c.headline)) kicker = c.headline;
-    const f = site.functions[0];
-    if (f) {
-      line1 = new Intl.DateTimeFormat('en-IN', { timeZone: site.event.settings.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(f.startsAt));
-      const place = [f.venueName, f.venueAddress?.split(',').slice(-1)[0]?.trim()].filter((x): x is string => Boolean(x) && isLatin(x!));
-      line2 = [...new Set(place)].join(', ');
-    }
-    link = site.shortUrl.replace(/^https?:\/\//, '');
-  }
+async function toJpeg(res: ImageResponse): Promise<Response> {
+  const jpg = await sharp(Buffer.from(await res.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
+  return new Response(new Uint8Array(jpg), {
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400' },
+  });
+}
 
-  const textAll = `${kicker}${names}${line1}${line2}${link}&`;
-  const [serif, sans] = await Promise.all([googleFont('Cormorant Garamond', textAll, 500), googleFont('Jost', textAll, 400)]);
+export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const site = await loadSite(slug, req);
+  if (!site) return toJpeg(fallback());
+  if (isLockedSite(site)) return toJpeg(await locked(site.title, site.coverUrl));
+
+  const design = designOf(site);
+  const c = site.event.content;
+  const colors = design.scene.colors;
+  const ink = heroInk(design);
+  const trim = colors.trim;
+  const night = design.scene.night;
+
+  // Cover text, the way the website's hero shows it.
+  const names = c.primaryNames.filter(Boolean);
+  const latinNames = names.every(isLatin) ? names : [];
+  const connector = isLatin(c.connector) ? c.connector : '&';
+  const headline = isLatin(c.headline) ? c.headline : isLatin(site.event.title) && !latinNames.length ? site.event.title : '';
+
+  const f = site.functions[0];
+  const tz = site.event.settings.timezone;
+  const part = (o: Intl.DateTimeFormatOptions) => (f ? new Intl.DateTimeFormat('en-IN', { timeZone: tz, ...o }).format(new Date(f.startsAt)) : '');
+  const weekday = part({ weekday: 'long' });
+  const day = part({ day: 'numeric' });
+  const monthYear = part({ month: 'long', year: 'numeric' });
+  const time = part({ hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  const venue = isLatin(f?.venueName) ? f!.venueName! : '';
+  const city = f?.venueAddress
+    ?.split(',')
+    .map((s) => s.trim())
+    .filter((s) => s && !/^\d/.test(s))
+    .slice(-2)
+    .join(', ');
+  const place = isLatin(city) && city !== venue ? city : '';
+  const link = site.shortUrl.replace(/^https?:\/\//, '');
+
+  // The host's photo framed on the cover: photo-first designs, or a hero that shows it.
+  const hero = site.site.sections.find((s) => s.type === 'hero');
+  const showPhoto = design.look || (hero && 'showPhoto' in hero && hero.showPhoto) || photoBgFor(site.event.settings, site.media.photos, 'site');
+  const photoUrl = showPhoto ? (site.media.photos[0] ?? null) : null;
+
+  // The cover scene is pre-drawn per design at build time (scripts/og-scenes.tsx).
+  const sceneUrl = `${req.nextUrl.origin}/og-scenes/${encodeURIComponent(design.id)}.jpg`;
+  const [scene, photo] = await Promise.all([fetchImage(sceneUrl, PANEL, H, true, 86400), photoUrl ? fetchImage(photoUrl, 300, 380, true) : null]);
+
+  const raw = `${headline}${latinNames.join('')}${connector}${weekday}${day}${monthYear}${time}${venue}${place}${link}Venue You are invited&·`;
+  const text = raw + raw.toUpperCase(); // the headline and labels are drawn in capitals
+  const [script, serif, body] = await Promise.all([googleFont(design.fonts.script, text), googleFont(design.fonts.serif, text), googleFont(design.fonts.body, text)]);
   const fonts = [
-    ...(serif ? [{ name: 'Serif', data: serif, weight: 500 as const, style: 'normal' as const }] : []),
-    ...(sans ? [{ name: 'Sans', data: sans, weight: 400 as const, style: 'normal' as const }] : []),
-  ];
-  const hasText = Boolean(names || line1);
-  const nameSize = names.length > 26 ? 64 : names.length > 16 ? 80 : 96;
+    script && { name: 'Script', data: script, weight: 400 as const, style: 'normal' as const },
+    serif && { name: 'Serif', data: serif, weight: 400 as const, style: 'normal' as const },
+    body && { name: 'Body', data: body, weight: 400 as const, style: 'normal' as const },
+  ].filter((x) => !!x);
+
+  const longest = Math.max(0, ...latinNames.map((n) => n.length));
+  const nameSize = longest > 12 ? 44 : longest > 9 ? 52 : 62;
+  const shadow = night ? { textShadow: '0 2px 18px rgba(0,0,0,0.55)' } : {}; // Satori rejects an undefined textShadow
+  // Side columns sit on the bare sky: the cover ink can be meant for a painted arch (cream on
+  // maroon), so day designs use the page's own text and heading colours there.
+  const sideInk = night ? ink : design.palette.text;
+  const accent = night ? trim : design.palette.primary;
+  const col = { display: 'flex', flexDirection: 'column', alignItems: 'center' } as const;
+  const side = { ...col, justifyContent: 'center', width: (W - PANEL) / 2, height: H, padding: '0 40px', textAlign: 'center', color: sideInk } as const;
+  const rule = <div style={{ display: 'flex', width: 56, height: 1.5, background: accent, margin: '24px 0' }} />;
+  const edge = { position: 'absolute', top: 0, bottom: 0, width: 1.5, background: trim, opacity: 0.7, display: 'flex' } as const;
 
   const img = (
-    <div style={{ width: W, height: H, display: 'flex', background: bg, color: ink, fontFamily: 'Sans', position: 'relative' }}>
-      {/* inner hairline frame */}
-      <div style={{ position: 'absolute', top: 24, left: 24, right: 24, bottom: 24, border: `1.5px solid ${gold}`, opacity: 0.55, display: 'flex' }} />
-      <div style={{ position: 'absolute', top: 32, left: 32, right: 32, bottom: 32, border: `1px solid ${gold}`, opacity: 0.3, display: 'flex' }} />
-      {cover && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: hasText ? 470 : W, height: H, padding: hasText ? '64px 0 64px 72px' : 56 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cover} alt="" style={{ maxHeight: H - (hasText ? 128 : 112), maxWidth: hasText ? 398 : W - 112, objectFit: 'contain', borderRadius: 6, border: `2px solid ${gold}` }} />
+    <div style={{ width: W, height: H, display: 'flex', position: 'relative', fontFamily: 'Body', background: `linear-gradient(180deg, ${colors.skyTop} 0%, ${colors.skyBottom} 100%)` }}>
+      {/* when */}
+      <div style={side}>
+        {headline ? <div style={{ display: 'flex', fontSize: 19, letterSpacing: 5, textTransform: 'uppercase', opacity: 0.85, lineHeight: 1.5, color: accent }}>{headline}</div> : null}
+        {headline && f ? rule : null}
+        {f ? (
+          <div style={col}>
+            <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 30, opacity: 0.9 }}>{weekday}</div>
+            <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 128, lineHeight: 1, marginTop: 8, color: accent, ...shadow }}>{day}</div>
+            <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 34, marginTop: 10 }}>{monthYear}</div>
+            {time ? <div style={{ display: 'flex', fontSize: 19, letterSpacing: 3, marginTop: 14, opacity: 0.75 }}>{time}</div> : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* the website's cover, as it opens */}
+      <div style={{ display: 'flex', position: 'relative', width: PANEL, height: H, color: ink }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {scene ? <img src={dataUrl(scene, 'image/jpeg')} alt="" width={PANEL} height={H} style={{ position: 'absolute', top: 0, left: 0 }} /> : null}
+        <div style={{ ...edge, left: 0 }} />
+        <div style={{ ...edge, right: 0 }} />
+        <div style={{ ...col, position: 'absolute', top: photo ? 70 : 96, left: 0, width: PANEL, padding: '0 26px', textAlign: 'center', ...shadow }}>
+          {latinNames.length > 0 ? (
+            <div style={col}>
+              <div style={{ display: 'flex', fontFamily: 'Script', fontSize: nameSize, lineHeight: 1.12 }}>{latinNames[0]}</div>
+              {latinNames[1] ? <div style={{ display: 'flex', fontFamily: 'Script', fontSize: Math.round(nameSize * 0.5), lineHeight: 1.2 }}>{connector}</div> : null}
+              {latinNames[1] ? <div style={{ display: 'flex', fontFamily: 'Script', fontSize: nameSize, lineHeight: 1.12 }}>{latinNames[1]}</div> : null}
+            </div>
+          ) : headline ? (
+            <div style={{ display: 'flex', fontFamily: 'Script', fontSize: 52, lineHeight: 1.1 }}>{headline}</div>
+          ) : null}
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={dataUrl(photo, 'image/jpeg')} alt="" width={150} height={190} style={{ marginTop: 20, objectFit: 'cover', borderRadius: '75px 75px 6px 6px', border: `2px solid ${trim}` }} />
+          ) : null}
         </div>
-      )}
-      {hasText && (
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, padding: cover ? '0 80px 0 56px' : '0 120px', alignItems: cover ? 'flex-start' : 'center', textAlign: cover ? 'left' : 'center' }}>
-          <div style={{ fontSize: 24, letterSpacing: 6, textTransform: 'uppercase', color: gold }}>{kicker}</div>
-          {names && <div style={{ fontFamily: 'Serif', fontSize: nameSize, lineHeight: 1.04, marginTop: 22, letterSpacing: -1 }}>{names}</div>}
-          <div style={{ width: 120, height: 2, background: gold, marginTop: 34, marginBottom: 30, display: 'flex' }} />
-          {line1 && <div style={{ fontSize: 32 }}>{line1}</div>}
-          {line2 && <div style={{ fontSize: 26, opacity: 0.8, marginTop: 10 }}>{line2}</div>}
-          <div style={{ display: 'flex', marginTop: 40, fontSize: 22, letterSpacing: 1, padding: '10px 22px', borderRadius: 999, border: `1.5px solid ${gold}`, color: gold }}>{link}</div>
-        </div>
-      )}
-      {!cover && !hasText && (
-        <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', fontFamily: 'Serif', fontSize: 72 }}>You are invited</div>
-      )}
+      </div>
+
+      {/* where */}
+      <div style={side}>
+        {venue ? (
+          <div style={col}>
+            <div style={{ display: 'flex', fontSize: 18, letterSpacing: 5, textTransform: 'uppercase', opacity: 0.85, color: accent }}>Venue</div>
+            <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: venue.length > 28 ? 32 : 40, lineHeight: 1.15, marginTop: 16 }}>{venue}</div>
+            {place ? <div style={{ display: 'flex', fontSize: 21, marginTop: 12, opacity: 0.8 }}>{place}</div> : null}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', fontFamily: 'Script', fontSize: 46 }}>You are invited</div>
+        )}
+        {rule}
+        <div style={{ display: 'flex', fontSize: 21, letterSpacing: 0.5, padding: '10px 22px', borderRadius: 999, border: `1.5px solid ${accent}` }}>{link}</div>
+      </div>
     </div>
   );
 
-  return new ImageResponse(img, {
-    width: W,
-    height: H,
-    fonts: fonts.length ? fonts : undefined,
-    headers: { 'Cache-Control': 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400' },
-  });
+  return toJpeg(new ImageResponse(img, { width: W, height: H, fonts: fonts.length ? fonts : undefined }));
+}
+
+/** A private (password / guest-list) page: only its title and cover are public. */
+async function locked(title: string, coverUrl: string | null): Promise<ImageResponse> {
+  const name = isLatin(title) ? title : '';
+  const [cover, serif, sans] = await Promise.all([
+    coverUrl ? fetchImage(coverUrl, 340, 500, true) : null,
+    googleFont('Cormorant Garamond', `${name}A private invitation`, 500),
+    googleFont('Jost', 'A private invitation', 400),
+  ]);
+  const gold = '#D4B26A';
+  return new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 64, background: '#1A1512', color: '#F6EEDF', fontFamily: 'Sans' }}>
+        <div style={{ position: 'absolute', top: 22, left: 22, right: 22, bottom: 22, border: `1.5px solid ${gold}`, opacity: 0.55, display: 'flex' }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {cover && <img src={dataUrl(cover, 'image/jpeg')} alt="" width={340} height={500} style={{ borderRadius: 6, border: `2px solid ${gold}` }} />}
+        <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 560 }}>
+          <div style={{ fontSize: 22, letterSpacing: 6, textTransform: 'uppercase', color: gold }}>A private invitation</div>
+          {name && <div style={{ fontFamily: 'Serif', fontSize: name.length > 24 ? 60 : 80, lineHeight: 1.05, marginTop: 20 }}>{name}</div>}
+        </div>
+      </div>
+    ),
+    {
+      width: W,
+      height: H,
+      fonts: [
+        ...(serif ? [{ name: 'Serif', data: serif, weight: 500 as const, style: 'normal' as const }] : []),
+        ...(sans ? [{ name: 'Sans', data: sans, weight: 400 as const, style: 'normal' as const }] : []),
+      ],
+    },
+  );
+}
+
+function fallback(): ImageResponse {
+  return new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1A1512', color: '#F6EEDF', fontSize: 64 }}>
+        {BRAND.name}
+      </div>
+    ),
+    { width: W, height: H },
+  );
 }

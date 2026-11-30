@@ -29,6 +29,7 @@ import {
   type MediaSlot,
   type flagInputSchema,
   type musicTrackSchema,
+  AUDIO_TYPES,
 } from '@cardai/shared';
 import type { z } from 'zod';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -37,6 +38,7 @@ import type { AuthUser } from '../../common/auth.decorators.js';
 import { disabledKey } from '../../common/guards.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
+import { forgetMusicLibrary } from '../media/media.service.js';
 import { presignUpload } from '../media/upload-signer.js';
 import { ACCESS_TTL_SEC, TokenService } from '../auth/token.service.js';
 import { FlagsService } from '../flags/flags.service.js';
@@ -48,9 +50,9 @@ type FlagData = z.output<typeof flagInputSchema>;
 type TrackData = z.output<typeof musicTrackSchema>;
 
 const EXT: Record<string, string> = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg' };
-const AUDIO_TYPES = ['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg'];
 /** "View as user" lasts one access-token lifetime; refresh brings the admin back. */
-export const IMPERSONATION_TTL_SEC = ACCESS_TTL_SEC;
+/** Kept at 15 minutes on purpose, shorter than a normal access token. */
+export const IMPERSONATION_TTL_SEC = Math.min(15 * 60, ACCESS_TTL_SEC);
 
 @Injectable()
 export class AdminSystemService {
@@ -223,7 +225,7 @@ export class AdminSystemService {
   }
 
   async presignMusic(contentType: string, bytes: number) {
-    if (!AUDIO_TYPES.includes(contentType)) throw new BadRequestException('Use MP3, M4A, AAC or OGG audio.');
+    if (!(AUDIO_TYPES as readonly string[]).includes(contentType)) throw new BadRequestException('Use MP3, M4A, AAC or OGG audio.');
     if (bytes > 15 * 1024 * 1024) throw new BadRequestException('Keep songs under 15 MB.');
     const key = `music/${randomBytes(6).toString('hex')}.${EXT[contentType] ?? 'mp3'}`;
     return { key, ...(await presignUpload(this.storage, this.env, key, contentType, bytes)) };
@@ -239,6 +241,7 @@ export class AdminSystemService {
     const values = { title: input.title, mood: input.mood, durationSec: input.durationSec, license: input.license, active: input.active, storageKey: input.storageKey ?? existing!.storageKey };
     await this.db.insert(musicTracks).values({ id: input.id, ...values }).onConflictDoUpdate({ target: musicTracks.id, set: values });
     this.audit(admin, existing ? 'music.update' : 'music.create', input.id, { name: input.title, active: input.active });
+    forgetMusicLibrary();
     return this.music();
   }
 

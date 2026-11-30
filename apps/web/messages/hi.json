@@ -994,6 +994,13 @@
     "how3": "डिज़ाइन चुनें और भेजें"
   },
   "ui": {
+    "You were signed out": "आप साइन आउट हो गए हैं",
+    "Sign in": "साइन इन करें",
+    "You were signed out․": "आप साइन आउट हो गए हैं।",
+    "Sign in again to pick up where you left off․": "जहाँ छोड़ा था वहीं से आगे बढ़ने के लिए फिर से साइन इन करें।",
+    "Sign in once more and this device stays signed in for 60 days after each visit․": "एक बार फिर साइन इन करें, फिर यह डिवाइस हर विज़िट के बाद 60 दिन तक साइन इन रहेगा।",
+    "Active {date}": "{date} को सक्रिय",
+    "signed in until {date}": "{date} तक साइन इन",
     "A new code is on its way․": "नया कोड भेजा जा रहा है।",
     "AI background": "AI बैकग्राउंड",
     "AI background added": "AI बैकग्राउंड लग गया",

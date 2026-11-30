@@ -204,7 +204,7 @@ export class AdminService {
     const accessChanged = input.disabled !== undefined || input.role !== undefined;
     // Role is baked into access tokens: force a fresh sign-in so the change applies right away.
     if (accessChanged && (input.disabled || input.role)) await this.tokens.revokeAll(id);
-    // Access tokens live up to 15 min; this marker blocks them right away (refresh is already revoked).
+    // Access tokens live up to an hour; this marker blocks them right away (refresh is already revoked).
     if (input.disabled) await this.redis.set(disabledKey(id), '1', 'EX', ACCESS_TTL_SEC + 60);
     if (input.disabled === false) await this.redis.del(disabledKey(id));
     if (accessChanged) this.audit(admin, input.disabled !== undefined ? (input.disabled ? 'user.disable' : 'user.enable') : 'user.role', id, { role: input.role, disabled: input.disabled });

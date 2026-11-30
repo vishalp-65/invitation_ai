@@ -12,6 +12,8 @@ import {
   visibleDesigns,
   getSiteDesign,
   MUSIC_TRACKS,
+  AUDIO_ACCEPT,
+  designTrackId,
   COUPLE_STYLES,
   getLanguage,
   LANGUAGES,
@@ -50,6 +52,7 @@ import { Chip, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useDesignVisibility } from '@/lib/offers';
 import { api, ApiError } from '@/lib/api';
 import { uploadAudio } from '@/lib/upload';
+import { TrackPreview, useMusicLibrary } from '@/components/ui/track-preview';
 import { CustomLink } from './custom-link';
 import type { EditorCtx } from './section-editor';
 
@@ -340,6 +343,10 @@ export function LookPanel({
     }
   }
   const track = doc.music?.track ?? 'auto';
+  const { data: library } = useMusicLibrary();
+  // What "Listen" plays for the dropdown choice ("Match the design" → the design's mood track).
+  const previewId = track === 'none' ? null : track === 'auto' ? designTrackId(getSiteDesign(doc.design)) : track;
+  const previewUrl = previewId ? library?.find((t) => t.id === previewId)?.url : null;
   const color = (key: 'primary' | 'accent' | 'background', label: string) => (
     <label className="flex items-center gap-2 text-sm font-medium">
       <input
@@ -428,14 +435,16 @@ export function LookPanel({
 
           <Group
             title="Music"
-            hint="Plays after the guest taps open. A song you upload in the Edit tab always wins."
+            hint="Starts when a guest opens the website (or on their first tap, if the browser blocks sound). Your own uploaded song always wins. Press Listen to hear a track first."
           >
+            <div className="flex items-center gap-2">
             <Select
               aria-label="Background music"
               value={track}
               onChange={(e) =>
                 setDoc(
-                  (d) => void (d.music = { track: e.target.value as SiteDoc['music']['track'] }),
+                  // Keep an uploaded song: it still wins until the host removes it.
+                  (d) => void (d.music = { ...d.music, track: e.target.value as SiteDoc['music']['track'] }),
                 )
               }
             >
@@ -449,21 +458,23 @@ export function LookPanel({
                 </option>
               ))}
             </Select>
+            <TrackPreview url={previewUrl} />
+            </div>
             {ctx && (
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex">
                   <input
                     type="file"
-                    accept="audio/mpeg"
+                    accept={AUDIO_ACCEPT}
                     hidden
-                    onChange={(e) => e.target.files?.[0] && uploadSong(e.target.files[0])}
+                    onChange={(e) => (e.target.files?.[0] && uploadSong(e.target.files[0]), (e.target.value = ''))}
                   />
                   <span className="inline-flex h-9 cursor-pointer items-center rounded-[8px] border border-ink/10 px-3 text-sm font-medium">
                     {uploading
                       ? 'Uploading…'
                       : songUrl
                         ? 'Replace my song'
-                        : 'Upload my own song (MP3)'}
+                        : 'Upload my own song (MP3, M4A)'}
                   </span>
                 </label>
                 {songUrl && (

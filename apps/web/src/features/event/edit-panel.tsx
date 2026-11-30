@@ -1,5 +1,6 @@
 'use client';
 
+import { TrackPreview, useMusicLibrary } from '@/components/ui/track-preview';
 import {
   LANGUAGES,
   templateSupportsEvent,
@@ -9,7 +10,7 @@ import {
   type MediaAssetDto,
   type UpdateEventInput,
 } from '@cardai/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, ImagePlus, Languages, Sparkles, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
@@ -32,11 +33,7 @@ export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
   const [title, setTitle] = useState(event.title);
   const { data: templates } = useTemplates(event.type);
   const { data: media } = useEventMedia(event.id);
-  const { data: music } = useQuery({
-    queryKey: ['music'],
-    queryFn: () => api<{ items: Array<{ id: string; title: string; mood: string }> }>('/music'),
-    select: (d) => d.items,
-  });
+  const { data: music } = useMusicLibrary();
   const fileRef = useRef<HTMLInputElement>(null);
   const [aiBusy, setAiBusy] = useState<string | null>(null);
 
@@ -293,18 +290,21 @@ export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
       {/* ---------------- Music & website ---------------- */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title={t('musicTitle')} description={t('musicBody')}>
-          <Select
-            aria-label={t('musicAria')}
-            value={event.settings.musicTrackId ?? ''}
-            onChange={(e) => save.mutate({ settings: { musicTrackId: e.target.value || null } })}
-          >
-            <option value="">{t('noMusic')}</option>
-            {music?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title} ({m.mood})
-              </option>
-            ))}
-          </Select>
+          <div className="flex items-center gap-2">
+            <Select
+              aria-label={t('musicAria')}
+              value={event.settings.musicTrackId ?? ''}
+              onChange={(e) => save.mutate({ settings: { musicTrackId: e.target.value || null } })}
+            >
+              <option value="">{t('noMusic')}</option>
+              {music?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title} ({m.mood})
+                </option>
+              ))}
+            </Select>
+            <TrackPreview url={music?.find((m) => m.id === event.settings.musicTrackId)?.url} />
+          </div>
         </Panel>
         <Panel
           title={t('siteTitle')}

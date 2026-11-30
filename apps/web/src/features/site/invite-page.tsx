@@ -53,12 +53,24 @@ function whenWhere(site: PublicSiteDto): string {
   return [date, place].filter(Boolean).join(' · ');
 }
 
+/** Short hash of everything the preview picture shows. */
+function previewVersion(site: PublicSiteDto): string {
+  const f = site.functions[0];
+  const s = [site.site.design, site.event.content.headline, joinNames(site), f?.startsAt, f?.venueName, f?.venueAddress, site.media.photos[0], site.shortUrl].join('|');
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 /** Link preview: title + 1200×630 picture made for chat apps (see /og/invite/[slug]). */
 export function inviteMetadata(loaded: LoadedInvite, slug: string, shareUrl: string): Metadata {
   if (!loaded) return { title: 'Invitation not found', robots: { index: false, follow: false } };
   if (loaded.kind === 'gone') return { title: 'Invitation', robots: { index: false, follow: false } };
-  const image = { url: `${APP_URL}/og/invite/${encodeURIComponent(slug)}`, width: 1200, height: 630, type: 'image/png' };
   const site = loaded.site;
+  // The version changes with the design and cover details, so chat apps fetch a fresh picture
+  // instead of their cached one (WhatsApp caches previews by image URL).
+  const v = isLockedSite(site) ? 'l' : previewVersion(site);
+  const image = { url: `${APP_URL}/og/invite/${encodeURIComponent(slug)}?v=${v}`, width: 1200, height: 630, type: 'image/jpeg' };
   if (isLockedSite(site)) {
     return {
       title: site.title,

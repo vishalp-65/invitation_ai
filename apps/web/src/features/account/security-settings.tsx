@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { controlClass } from '@/components/ui/field';
 import { api, apiFetch, ApiError } from '@/lib/api';
 import { qk, useMe } from '@/lib/hooks';
+import { useL } from '@/lib/use-l';
 
 interface SessionRow {
   id: string;
@@ -28,10 +29,11 @@ function describe(ua: string | null): string {
   return `${browser} on ${os}`;
 }
 
-const dateFmt = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const dayFmt = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 
 /** Signed-in devices, with "sign out" per device and everywhere. */
 export function DevicesSection({ row }: { row: (label: string, hint: string, control: ReactNode) => ReactNode }) {
+  const L = useL();
   const qc = useQueryClient();
   const router = useRouter();
   const sessions = useQuery({ queryKey: ['auth', 'sessions'], queryFn: () => api<SessionRow[]>('/auth/sessions') });
@@ -85,7 +87,10 @@ export function DevicesSection({ row }: { row: (label: string, hint: string, con
                   {name}
                   {s.current && <span className="ml-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-leaf">This device</span>}
                 </p>
-                <p className="text-[0.8125rem] text-ink-soft">Signed in {dateFmt.format(new Date(s.createdAt))}</p>
+                {/* The session row is renewed about once a day while the device is in use. */}
+                <p className="text-[0.8125rem] text-ink-soft">
+                  {L('Active {date}', { date: dayFmt.format(new Date(s.createdAt)) })} · {L('signed in until {date}', { date: dayFmt.format(new Date(s.expiresAt)) })}
+                </p>
               </div>
               {!s.current && (
                 <Button variant="line" size="xs" className="press" loading={busy === s.id} onClick={() => void end(s.id)}>

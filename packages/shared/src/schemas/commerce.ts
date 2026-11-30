@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CUSTOM_PLAN_CODE_RE, PRODUCT_CODES } from '../constants/products.js';
 import { RENDER_FORMATS } from '../constants/render.js';
+import { AUDIO_TYPES } from '../constants/audio.js';
 import { LAYOUTS, themeSchema } from '../templates/types.js';
 import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
 import { phoneSchema, webUrl } from './common.js';
@@ -38,7 +39,7 @@ export interface RenderDto {
 // ---------- Media ----------
 export const presignUploadSchema = z.object({
   eventId: z.uuid().optional(),
-  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'audio/mpeg']),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', ...AUDIO_TYPES]),
   bytes: z.number().int().min(1).max(15 * 1024 * 1024),
 });
 export type PresignUploadInput = z.infer<typeof presignUploadSchema>;

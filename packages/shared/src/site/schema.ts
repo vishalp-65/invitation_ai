@@ -5,6 +5,7 @@ import { eventContentSchema } from '../schemas/events.js';
 import { webUrl } from '../schemas/common.js';
 import { ALIAS_MAX, ALIAS_MIN, ALIAS_PATTERN, ALIAS_PROBLEM_TEXT } from '../constants/links.js';
 import { MUSIC_TRACK_IDS, SITE_DESIGN_IDS } from './designs.js';
+import { SITE_EDIT_FILTERS, SITE_EDIT_KEY, SITE_EDIT_OVERLAYS, SITE_EDIT_SHAPES, SITE_EDITS_MAX } from './edits.js';
 
 /**
  * Invitation website ("site") document: an ordered list of sections plus page-wide look,
@@ -214,6 +215,44 @@ export const siteSectionSchema = z.discriminatedUnion('type', [
 export type SiteSection = z.infer<typeof siteSectionSchema>;
 export type SiteSectionOf<T extends SiteSectionType> = Extract<SiteSection, { type: T }>;
 
+const n = (min: number, max: number) => z.number().min(min).max(max).optional();
+export const siteEditSchema = z.object({
+  x: n(-1500, 1500),
+  y: n(-3000, 3000),
+  s: n(0.2, 4),
+  r: n(-180, 180),
+  z: n(-5, 30),
+  color: hex.optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  font: z.string().regex(/^[A-Za-z0-9 ]{2,40}$/).optional(),
+  o: n(0.1, 1),
+  shadow: z.boolean().optional(),
+  hidden: z.boolean().optional(),
+  text: text(1500).optional(),
+  fx: n(0, 100),
+  fy: n(0, 100),
+  zoom: n(1, 4),
+  filter: z.enum(SITE_EDIT_FILTERS).optional(),
+  asset: z.uuid().optional(),
+  flip: z.boolean().optional(),
+  br: n(0.3, 2),
+  ct: n(0.3, 2),
+  sa: n(0, 2.5),
+  bl: n(0, 12),
+  cT: n(0, 45),
+  cR: n(0, 45),
+  cB: n(0, 45),
+  cL: n(0, 45),
+  shape: z.enum(SITE_EDIT_SHAPES).optional(),
+  bw: n(0, 16),
+  bc: hex.optional(),
+  ov: hex.optional(),
+  ova: n(0, 0.9),
+  ovk: z.enum(SITE_EDIT_OVERLAYS).optional(),
+});
+
 export const siteDocSchema = z.object({
   version: z.literal(1).default(1),
   /** Cinematic design pack (painted scene, bands, opening, ambient). Unset = classic look. */
@@ -286,6 +325,14 @@ export const siteDocSchema = z.object({
       fonts: z.object({ display: text(60).optional(), script: text(60).optional() }).default({}),
     })
     .default({ text: {}, photos: {}, fonts: {} }),
+  /**
+   * On-page edits made right on the preview (move, size, rotate, colour, font, photo crop):
+   * keyed by the element's `data-e` key. See `site/edits.ts`.
+   */
+  edits: z
+    .record(z.string().regex(SITE_EDIT_KEY), siteEditSchema)
+    .default({})
+    .refine((r) => Object.keys(r).length <= SITE_EDITS_MAX, 'Too many on-page edits'),
   /** Royale: second language the guest can switch to. */
   alt: z
     .object({

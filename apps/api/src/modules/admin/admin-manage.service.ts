@@ -22,6 +22,7 @@ import { disabledKey } from '../../common/guards.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { ACCESS_TTL_SEC, TokenService } from '../auth/token.service.js';
+import { forgetMusicLibrary } from '../media/media.service.js';
 import { effectiveScopes } from './scopes.js';
 
 type Q = <T>(s: ReturnType<typeof sql>) => Promise<T[]>;
@@ -259,6 +260,7 @@ export class AdminManageService {
     const [t] = await this.db.delete(musicTracks).where(eq(musicTracks.id, id)).returning();
     if (!t) throw new NotFoundException('Song not found');
     void this.storage.delete(t.storageKey).catch(() => undefined);
+    forgetMusicLibrary();
     this.audit(admin, 'music.delete', id, { name: t.title });
     return { ok: true };
   }

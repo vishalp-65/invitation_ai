@@ -1,4 +1,4 @@
-import type { MediaAssetDto } from '@cardai/shared';
+import { audioTypeOf, MAX_AUDIO_MB, type MediaAssetDto } from '@cardai/shared';
 import { api, ApiError } from './api';
 import { shrinkImage } from './shrink-image';
 
@@ -103,9 +103,11 @@ export async function uploadPhotos(eventId: string, files: File[], opts: { concu
 export const failureSummary = (failed: BatchResult['failed']) =>
   failed.length === 1 ? `${failed[0]!.name}: ${failed[0]!.message}` : `${failed.length} photos did not upload. ${failed[0]!.message}`;
 
-/** The host's own song for the website (MP3, up to 15 MB). They confirm they may use it. */
+/** The host's own song for the website (MP3, M4A, AAC or OGG, up to 15 MB). They confirm they may use it. */
 export async function uploadAudio(eventId: string, file: File, onStatus?: OnUploadStatus): Promise<MediaAssetDto> {
-  if (file.type !== 'audio/mpeg') throw new Error('Use an MP3 file.');
-  if (file.size > 15 * 1024 * 1024) throw new Error('Keep the song under 15 MB.');
-  return send(eventId, file, 'audio/mpeg', onStatus);
+  const type = audioTypeOf(file);
+  if (!type) throw new Error('Use an MP3, M4A, AAC or OGG file.');
+  if (file.size > MAX_AUDIO_MB * 1024 * 1024) throw new Error(`Keep the song under ${MAX_AUDIO_MB} MB.`);
+  // The type is normalised (Windows may report `audio/mp3` or nothing), and the PUT must match it.
+  return send(eventId, file.type === type ? file : file.slice(0, file.size, type), type, onStatus);
 }

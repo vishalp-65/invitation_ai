@@ -9,7 +9,7 @@ import { MailService } from '../mail/mail.service.js';
 import { toLocale } from '../mail/templates/index.js';
 import { GoogleService, type GoogleProfile } from './google.service.js';
 import { OtpService, type OtpTarget } from './otp.service.js';
-import { TokenService, type IssuedTokens } from './token.service.js';
+import { TokenService, type IssuedTokens, type RefreshedTokens } from './token.service.js';
 
 /** Audit action written when ADMIN_EMAILS (not a person) grants the admin role. */
 const ENV_GRANT = 'admin.env-grant';
@@ -199,10 +199,11 @@ export class AuthService {
     }
   }
 
-  async refresh(refreshToken: string, userAgent?: string): Promise<IssuedTokens> {
-    const userId = await this.tokens.consumeRefresh(refreshToken);
-    const me = await this.checkAccess(userId);
-    return this.tokens.issue({ id: me.id, role: me.role }, userAgent);
+  async refresh(refreshToken: string, userAgent?: string): Promise<RefreshedTokens> {
+    return this.tokens.refresh(refreshToken, userAgent, async (userId) => {
+      const me = await this.checkAccess(userId);
+      return { id: me.id, role: me.role };
+    });
   }
 
   /**

@@ -23,8 +23,10 @@ import {
   BRAND,
   CAPPED_SITE_SECTIONS,
   defaultSiteDoc,
+  designTrackId,
   ensureDesign,
   findBuiltinTemplate,
+  getSiteDesign,
   FREE_PLAN,
   siteBranding,
   siteDocSchema,
@@ -77,6 +79,8 @@ export function sectionAssetIds(doc: SiteDoc): string[] {
   if (doc.music?.assetId) ids.push(doc.music.assetId);
   // Photos the host placed in a layout design's slots.
   for (const p of Object.values(doc.custom?.photos ?? {})) if (p.assetId) ids.push(p.assetId);
+  // Photos swapped right on the page (cover, design frames…).
+  for (const e of Object.values(doc.edits ?? {})) if (e.asset) ids.push(e.asset);
   return ids;
 }
 
@@ -192,9 +196,10 @@ export class SitesService {
     const sectionIds = sectionAssetIds(site);
     const ids = [...s.photoAssetIds, ...s.galleryAssetIds, ...(s.backgroundAssetId ? [s.backgroundAssetId] : []), ...sectionIds];
     const [{ urls, thumbs }, musicUrl, musicLibrary, coverUrl, videoUrl, updates, wishes, album, shortUrl, claimedWishes] = await Promise.all([
-      this.media.urlsWithThumbs(ids),
+      this.media.urlsWithThumbs(ids, { eventId: event.id, userId: event.userId }),
       this.media.musicUrl(s.musicTrackId),
-      premium || owner ? this.media.musicLibrary().then((l) => Object.fromEntries(l.items.map((t) => [t.id, t.url]))) : {},
+      // The builder (owner) can switch to any track; a guest's page only needs the one it plays.
+      owner ? this.media.musicUrls() : premium ? this.media.musicUrls([site.music?.track, designTrackId(getSiteDesign(site.design))]) : {},
       this.renders.coverUrl(event.id),
       this.latestVideoUrl(event.id),
       has('updates') ? this.listUpdates(event.id) : [],
@@ -735,8 +740,9 @@ export function capSite(site: PublicSiteDto): PublicSiteDto {
   return {
     ...site,
     capped: true,
-    site: { ...site.site, sections: site.site.sections.filter((x) => CAPPED_SITE_SECTIONS.has(x.type)) },
-    media: { ...site.media, gallery: [], videoUrl: null, musicUrl: null },
+    // No music past the limit either (library track, card track or the host's own song).
+    site: { ...site.site, sections: site.site.sections.filter((x) => CAPPED_SITE_SECTIONS.has(x.type)), music: { track: 'none' } },
+    media: { ...site.media, gallery: [], videoUrl: null, musicUrl: null, musicLibrary: {} },
     features: { ...site.features, rsvp: false, gifts: false },
     updates: [],
     wishes: [],

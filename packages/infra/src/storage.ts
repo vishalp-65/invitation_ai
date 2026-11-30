@@ -90,6 +90,12 @@ export class S3Storage {
     return Buffer.from(bytes);
   }
 
+  /** The first `bytes` bytes of an object (a ranged GET), e.g. to check a file's real format. */
+  async getStart(key: string, bytes: number): Promise<Buffer> {
+    const res = await this.client.send(new GetObjectCommand({ Bucket: this.config.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }));
+    return Buffer.from((await res.Body?.transformToByteArray()) ?? []);
+  }
+
   async head(key: string): Promise<{ bytes: number; contentType: string | undefined } | null> {
     try {
       const res = await this.client.send(new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }));
