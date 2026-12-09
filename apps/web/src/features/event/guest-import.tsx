@@ -45,7 +45,13 @@ function toGuests(rows: string[][], map: Target[]): GuestInput[] {
 }
 
 /** Upload a .csv or .vcf; CSV columns are matched (and can be changed) before importing. */
-export function GuestFileImport({ onImport, busy }: { onImport: (list: GuestInput[]) => void; busy: boolean }) {
+export function GuestFileImport({
+  onImport,
+  busy,
+}: {
+  onImport: (list: GuestInput[]) => void;
+  busy: boolean;
+}) {
   const t = useTranslations('import');
   const input = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<string[][] | null>(null);
@@ -63,9 +69,14 @@ export function GuestFileImport({ onImport, busy }: { onImport: (list: GuestInpu
     const parsed = parseCsv(text);
     if (!parsed.length) return toast.error(t('empty'));
     const header = parsed[0]!;
-    const looksLikeHeader = header.some((h) => /\p{L}/u.test(h)) && !header.some((h) => cleanPhone(h));
+    const looksLikeHeader =
+      header.some((h) => /\p{L}/u.test(h)) && !header.some((h) => cleanPhone(h));
     setHasHeader(looksLikeHeader);
-    setMap(header.map((h, i) => (looksLikeHeader ? guess(h, i) : i === 0 ? 'name' : i === 1 ? 'phone' : 'skip')));
+    setMap(
+      header.map((h, i) =>
+        looksLikeHeader ? guess(h, i) : i === 0 ? 'name' : i === 1 ? 'phone' : 'skip',
+      ),
+    );
     setRows(parsed);
   }
 
@@ -96,7 +107,12 @@ export function GuestFileImport({ onImport, busy }: { onImport: (list: GuestInpu
         <div className="flex flex-col gap-3 border border-ink/10 p-3">
           <p className="text-sm">{t('match')}</p>
           <label className="flex items-center gap-2 text-sm text-ink-soft">
-            <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> {t('header')}
+            <input
+              type="checkbox"
+              checked={hasHeader}
+              onChange={(e) => setHasHeader(e.target.checked)}
+            />{' '}
+            {t('header')}
           </label>
           <div className="overflow-x-auto">
             <table className="text-sm">
@@ -108,7 +124,9 @@ export function GuestFileImport({ onImport, busy }: { onImport: (list: GuestInpu
                         aria-label={t('columnN', { n: i + 1 })}
                         className="h-8 w-auto min-w-28 text-sm"
                         value={target}
-                        onChange={(e) => setMap(map.map((m, j) => (j === i ? (e.target.value as Target) : m)))}
+                        onChange={(e) =>
+                          setMap(map.map((m, j) => (j === i ? (e.target.value as Target) : m)))
+                        }
                       >
                         {FIELDS.map((v) => (
                           <option key={v} value={v}>
@@ -134,10 +152,16 @@ export function GuestFileImport({ onImport, busy }: { onImport: (list: GuestInpu
             </table>
           </div>
           <p className="text-sm text-ink-soft">
-            {noPhone ? t('readyNoPhone', { n: ready.length, bad: noPhone }) : t('ready', { n: ready.length })}
+            {noPhone
+              ? t('readyNoPhone', { n: ready.length, bad: noPhone })
+              : t('ready', { n: ready.length })}
           </p>
           <div className="flex gap-2">
-            <Button disabled={!ready.length || !map.includes('name')} loading={busy} onClick={() => onImport(ready)}>
+            <Button
+              disabled={!ready.length || !map.includes('name')}
+              loading={busy}
+              onClick={() => onImport(ready)}
+            >
               {t('addN', { n: ready.length })}
             </Button>
             <Button variant="quiet" onClick={() => setRows(null)}>

@@ -2,7 +2,23 @@
 
 import { FREE_PLAN, type EventDto, type RenderDto, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Crown, Download, ExternalLink, Eye, FileText, Film, Globe, Image as ImageIcon, Printer, RefreshCw, Share2, Sparkles, Timer } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Crown,
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  Film,
+  Globe,
+  Image as ImageIcon,
+  Printer,
+  RefreshCw,
+  Share2,
+  Sparkles,
+  Timer,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EventPhotos } from './event-photos';
 import { QrSettingsCard } from './qr-settings';
@@ -48,8 +64,14 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   const t = useTranslations('share');
   const { data: renders } = useRenders(event.id);
   const create = useCreateRender(event.id);
-  const site = useQuery({ queryKey: ['site', event.id], queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`) });
-  const siteUrl = site.data?.vanityUrl ?? site.data?.shortUrl ?? (typeof window !== 'undefined' ? `${window.location.origin}/i/${event.slug}` : '');
+  const site = useQuery({
+    queryKey: ['site', event.id],
+    queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`),
+  });
+  const siteUrl =
+    site.data?.vanityUrl ??
+    site.data?.shortUrl ??
+    (typeof window !== 'undefined' ? `${window.location.origin}/i/${event.slug}` : '');
   const live = event.status === 'published';
   const [copied, setCopied] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -59,7 +81,11 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   const paid = event.features.includes('image_hd') && event.features.includes('video_hd');
   const usage = useQuery({
     queryKey: ['free-usage'],
-    queryFn: () => api<{ images: { used: number; max: number }; videos: { used: number; max: number; redos: number } }>('/renders/free-usage'),
+    queryFn: () =>
+      api<{
+        images: { used: number; max: number };
+        videos: { used: number; max: number; redos: number };
+      }>('/renders/free-usage'),
     enabled: !paid,
     staleTime: 30_000,
   });
@@ -99,14 +125,28 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   }
 
   const img = renders?.find((x) => x.format === 'image');
-  const vid = renders?.filter((x) => x.format === 'video' || x.format === 'site_video').sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const vid = renders
+    ?.filter((x) => x.format === 'video' || x.format === 'site_video')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   // Nothing is remade by itself after edits: an out-of-date file shows as such and is remade
   // (in full quality) only when the user shares or downloads it again.
   const stateOf = (r?: RenderDto) =>
-    !r || r.status === 'failed' ? 'none' : r.status === 'queued' || r.status === 'processing' ? 'busy' : r.stale ? 'stale' : 'ready';
+    !r || r.status === 'failed'
+      ? 'none'
+      : r.status === 'queued' || r.status === 'processing'
+        ? 'busy'
+        : r.stale
+          ? 'stale'
+          : 'ready';
   const statusText = (r?: RenderDto) => {
     const s = stateOf(r);
-    return s === 'ready' ? t('hubReady') : s === 'busy' ? t('hubMaking') : s === 'stale' ? t('outdated') : t('hubOnShare');
+    return s === 'ready'
+      ? t('hubReady')
+      : s === 'busy'
+        ? t('hubMaking')
+        : s === 'stale'
+          ? t('outdated')
+          : t('hubOnShare');
   };
   /** Makes the full file, then offers to share it once ready (a share sheet needs a tap). */
   const makeThenShare = async (format: RenderDto['format']) => {
@@ -122,10 +162,15 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   const waiting = useRef(new Set<string>());
   useEffect(() => {
     for (const r of [img, vid]) {
-      if (!r || !waiting.current.has(r.id) || (r.status !== 'completed' && r.status !== 'failed')) continue;
+      if (!r || !waiting.current.has(r.id) || (r.status !== 'completed' && r.status !== 'failed'))
+        continue;
       waiting.current.delete(r.id);
       if (r.status === 'failed') toast.error(r.error ?? t('failed'));
-      else toast.success(t('fullReady'), { action: { label: t('hubShareFile'), onClick: () => void shareOut(r) }, duration: 15_000 });
+      else
+        toast.success(t('fullReady'), {
+          action: { label: t('hubShareFile'), onClick: () => void shareOut(r) },
+          duration: 15_000,
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shareOut is recreated each render
   }, [img, vid]);
@@ -148,12 +193,23 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
     <div className="flex flex-col gap-6">
       {/* ---------------- The three outputs: one place for image, video and website ---------------- */}
       <section aria-labelledby="hub-h">
-        <h2 id="hub-h" className="text-xl">{t('hubTitle')}</h2>
+        <h2 id="hub-h" className="text-xl">
+          {t('hubTitle')}
+        </h2>
         <p className="mt-1 text-sm text-ink-soft">{t('hubBody')}</p>
         {usage.data && (
           <p className="mt-2 text-xs text-ink-soft">
-            {t('freeUsage', { images: usage.data.images.used, maxImages: usage.data.images.max, videos: usage.data.videos.used, maxVideos: usage.data.videos.max })}{' '}
-            <button type="button" onClick={onUpgrade} className="font-semibold text-ink underline underline-offset-4">
+            {t('freeUsage', {
+              images: usage.data.images.used,
+              maxImages: usage.data.images.max,
+              videos: usage.data.videos.used,
+              maxVideos: usage.data.videos.max,
+            })}{' '}
+            <button
+              type="button"
+              onClick={onUpgrade}
+              className="font-semibold text-ink underline underline-offset-4"
+            >
               {t('freeUsageUpgrade')}
             </button>
           </p>
@@ -173,12 +229,25 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 <Button size="sm" className="flex-1" onClick={() => void shareOut(img)}>
                   <Share2 className="size-4" /> {t('hubShareFile')}
                 </Button>
-                <Button size="sm" variant="line" onClick={() => setViewing(img)} aria-label={t('previewView')}>
+                <Button
+                  size="sm"
+                  variant="line"
+                  onClick={() => setViewing(img)}
+                  aria-label={t('previewView')}
+                >
                   <Eye className="size-4" />
                 </Button>
               </div>
             ) : (
-              <Button size="sm" className="w-full" variant="line" loading={stateOf(img) === 'busy' || (create.isPending && create.variables === 'image')} onClick={() => void makeThenShare('image')}>
+              <Button
+                size="sm"
+                className="w-full"
+                variant="line"
+                loading={
+                  stateOf(img) === 'busy' || (create.isPending && create.variables === 'image')
+                }
+                onClick={() => void makeThenShare('image')}
+              >
                 {t('hubMakeImage')}
               </Button>
             )}
@@ -196,34 +265,71 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 <Button size="sm" className="flex-1" onClick={() => void shareOut(vid)}>
                   <Share2 className="size-4" /> {t('hubShareFile')}
                 </Button>
-                <Button size="sm" variant="line" onClick={() => setViewing(vid)} aria-label={t('previewView')}>
+                <Button
+                  size="sm"
+                  variant="line"
+                  onClick={() => setViewing(vid)}
+                  aria-label={t('previewView')}
+                >
                   <Eye className="size-4" />
                 </Button>
               </div>
             ) : (
-              <Button size="sm" className="w-full" variant="line" loading={stateOf(vid) === 'busy' || (create.isPending && create.variables === 'video')} onClick={() => void makeThenShare('video')}>
+              <Button
+                size="sm"
+                className="w-full"
+                variant="line"
+                loading={
+                  stateOf(vid) === 'busy' || (create.isPending && create.variables === 'video')
+                }
+                onClick={() => void makeThenShare('video')}
+              >
                 {t('hubMakeVideo')}
               </Button>
             )}
           </OutputTile>
-          <OutputTile icon={Globe} title={t('hubSite')} help={t('hubSiteHelp')} status={live ? t('hubLive') : t('hubDraft')} tone={live ? 'leaf' : 'muted'}>
+          <OutputTile
+            icon={Globe}
+            title={t('hubSite')}
+            help={t('hubSiteHelp')}
+            status={live ? t('hubLive') : t('hubDraft')}
+            tone={live ? 'leaf' : 'muted'}
+          >
             <div className="flex gap-2">
-              <ButtonLink size="sm" href={`/builder/${event.id}`} className="flex-1" variant={live ? 'line' : 'primary'}>
+              <ButtonLink
+                size="sm"
+                href={`/builder/${event.id}`}
+                className="flex-1"
+                variant={live ? 'line' : 'primary'}
+              >
                 {site.data && !site.data.isDefault ? t('hubEditSite') : t('hubDesignSite')}
               </ButtonLink>
               {live && (
-                <ButtonLink size="sm" href={siteUrl} target="_blank" rel="noopener" variant="line" aria-label={t('hubOpenSite')}>
+                <ButtonLink
+                  size="sm"
+                  href={siteUrl}
+                  target="_blank"
+                  rel="noopener"
+                  variant="line"
+                  aria-label={t('hubOpenSite')}
+                >
                   <ExternalLink className="size-4" />
                 </ButtonLink>
               )}
             </div>
             {/* Free websites open in full for the first FREE_PLAN.siteVisitors people. */}
             {live && site.data?.tier === 'free' && (
-              <p className={`mt-2 text-xs ${site.data.visitors >= FREE_PLAN.siteVisitors ? 'font-semibold text-sindoor' : 'text-ink-soft'}`}>
+              <p
+                className={`mt-2 text-xs ${site.data.visitors >= FREE_PLAN.siteVisitors ? 'font-semibold text-sindoor' : 'text-ink-soft'}`}
+              >
                 {site.data.visitors >= FREE_PLAN.siteVisitors
                   ? t('siteVisitorsFull', { max: FREE_PLAN.siteVisitors })
                   : t('siteVisitors', { n: site.data.visitors, max: FREE_PLAN.siteVisitors })}{' '}
-                <button type="button" onClick={onUpgrade} className="font-semibold text-ink underline underline-offset-4">
+                <button
+                  type="button"
+                  onClick={onUpgrade}
+                  className="font-semibold text-ink underline underline-offset-4"
+                >
                   {t('freeUsageUpgrade')}
                 </button>
               </p>
@@ -240,15 +346,15 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
       </div>
 
       {/* ---------------- The link ---------------- */}
-      <Panel
-        title={t('siteTitle')}
-        description={live ? t('siteLive') : t('siteDraft')}
-      >
+      <Panel title={t('siteTitle')} description={live ? t('siteLive') : t('siteDraft')}>
         {live ? (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/[0.03] p-1.5 pl-3.5">
               <Globe className="size-4 shrink-0 text-ink-soft" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium" title={siteUrl}>
+              <span
+                className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium"
+                title={siteUrl}
+              >
                 {siteUrl.replace(/^https?:\/\//, '')}
               </span>
               <Button size="sm" variant="line" onClick={copy} aria-label={t('copyLink')}>
@@ -291,26 +397,43 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-[1.0625rem]">{label}</h3>
                       {done && <StatusPill tone="leaf">{t('ready')}</StatusPill>}
-                      {r?.watermark && done && <StatusPill tone="muted">{t('watermark')}</StatusPill>}
+                      {r?.watermark && done && (
+                        <StatusPill tone="muted">{t('watermark')}</StatusPill>
+                      )}
                       {r?.stale && done && <StatusPill tone="gold">{t('outdated')}</StatusPill>}
                       {locked && <StatusPill tone="gold">{t('paid')}</StatusPill>}
                     </div>
                     <p className="mt-0.5 text-sm text-ink-soft">{help}</p>
                   </div>
                   <div className="hidden shrink-0 sm:block">
-                    <Action locked={Boolean(locked)} done={done} busy={Boolean(busy)} pending={create.isPending && create.variables === format} label={label} onUpgrade={onUpgrade} onMake={() => make(format)} />
+                    <Action
+                      locked={Boolean(locked)}
+                      done={done}
+                      busy={Boolean(busy)}
+                      pending={create.isPending && create.variables === format}
+                      label={label}
+                      onUpgrade={onUpgrade}
+                      onMake={() => make(format)}
+                    />
                   </div>
                 </div>
 
                 {busy && (
                   <div aria-live="polite" className="sm:pl-[3.375rem]">
                     <div className="h-px overflow-hidden bg-ink/10">
-                      <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(r.progress, 5)}%` }} />
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width] duration-500"
+                        style={{ width: `${Math.max(r.progress, 5)}%` }}
+                      />
                     </div>
-                    <p className="mt-1 text-xs text-ink-soft">{r.status === 'queued' ? t('waiting') : t('making', { progress: r.progress })}</p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      {r.status === 'queued' ? t('waiting') : t('making', { progress: r.progress })}
+                    </p>
                   </div>
                 )}
-                {r?.status === 'failed' && <p className="text-sm text-sindoor sm:pl-[3.375rem]">{r.error ?? t('failed')}</p>}
+                {r?.status === 'failed' && (
+                  <p className="text-sm text-sindoor sm:pl-[3.375rem]">{r.error ?? t('failed')}</p>
+                )}
 
                 {done && (
                   <div className="flex flex-wrap items-center gap-2 sm:pl-[3.375rem]">
@@ -318,19 +441,35 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                       const ext = o.contentType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin';
                       const name = `${event.slug}-${format}${r.outputs.length > 1 ? `-${i + 1}` : ''}.${ext}`;
                       return (
-                        <span key={o.url} className="inline-flex overflow-hidden rounded-lg border border-ink/10">
-                          <button type="button" onClick={() => void shareFile(o.url, name, o.contentType, event.id)} className="inline-flex h-8 items-center gap-1.5 px-3 text-[0.8125rem] font-medium hover:bg-ink/[0.04]">
+                        <span
+                          key={o.url}
+                          className="inline-flex overflow-hidden rounded-lg border border-ink/10"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => void shareFile(o.url, name, o.contentType, event.id)}
+                            className="inline-flex h-8 items-center gap-1.5 px-3 text-[0.8125rem] font-medium hover:bg-ink/[0.04]"
+                          >
                             <Share2 className="size-3.5" aria-hidden />
                             {r.outputs.length > 1 ? t('page', { n: i + 1 }) : t('share')}
                           </button>
-                          <a href={o.url} download={name} className="grid w-8 place-items-center border-l border-ink/10 hover:bg-ink/[0.04]" aria-label={t('download', { name })}>
+                          <a
+                            href={o.url}
+                            download={name}
+                            className="grid w-8 place-items-center border-l border-ink/10 hover:bg-ink/[0.04]"
+                            aria-label={t('download', { name })}
+                          >
                             <Download className="size-3.5" />
                           </a>
                         </span>
                       );
                     })}
                     {r.watermark && (
-                      <button type="button" onClick={onUpgrade} className="text-[0.8125rem] font-medium text-primary underline-offset-4 hover:underline">
+                      <button
+                        type="button"
+                        onClick={onUpgrade}
+                        className="text-[0.8125rem] font-medium text-primary underline-offset-4 hover:underline"
+                      >
                         {t('removeWatermark')}
                       </button>
                     )}
@@ -338,7 +477,16 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 )}
 
                 <div className="sm:hidden">
-                  <Action locked={Boolean(locked)} done={done} busy={Boolean(busy)} pending={create.isPending && create.variables === format} label={label} onUpgrade={onUpgrade} onMake={() => make(format)} full />
+                  <Action
+                    locked={Boolean(locked)}
+                    done={done}
+                    busy={Boolean(busy)}
+                    pending={create.isPending && create.variables === format}
+                    label={label}
+                    onUpgrade={onUpgrade}
+                    onMake={() => make(format)}
+                    full
+                  />
                 </div>
               </li>
             );
@@ -346,7 +494,11 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
         </ul>
       </Panel>
 
-      <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.format === 'image' ? t('hubImage') : t('hubVideo')}>
+      <Dialog
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={viewing?.format === 'image' ? t('hubImage') : t('hubVideo')}
+      >
         {viewing?.outputs[0] && (
           <div className="flex flex-col items-center gap-3">
             <ProtectedMedia
@@ -355,7 +507,9 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
               kind={viewing.outputs[0].contentType.startsWith('video/') ? 'video' : 'image'}
               className="aspect-[9/16] w-full max-w-[300px] rounded-[12px] border border-ink/10 bg-ink/[0.03]"
             />
-            {viewing.preview && <p className="text-center text-xs text-ink-soft">{t('previewNote')}</p>}
+            {viewing.preview && (
+              <p className="text-center text-xs text-ink-soft">{t('previewNote')}</p>
+            )}
             <Button
               className="w-full"
               onClick={() => {
@@ -401,7 +555,15 @@ function Action({
       </Button>
     );
   return (
-    <Button size="sm" variant="line" onClick={onMake} loading={pending} disabled={busy} className={full ? 'w-full' : undefined} aria-label={`${done ? t('makeAgain') : t('make')}: ${label}`}>
+    <Button
+      size="sm"
+      variant="line"
+      onClick={onMake}
+      loading={pending}
+      disabled={busy}
+      className={full ? 'w-full' : undefined}
+      aria-label={`${done ? t('makeAgain') : t('make')}: ${label}`}
+    >
       {done ? <RefreshCw className="size-4" aria-hidden /> : null}
       {done ? t('makeAgain') : t('make')}
     </Button>
@@ -434,7 +596,14 @@ function OutputTile({
       <div className="flex items-start gap-3">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} className="pointer-events-none size-10 shrink-0 select-none rounded-[8px] border border-ink/10 object-cover" loading="lazy" />
+          <img
+            src={thumb}
+            alt=""
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
+            className="pointer-events-none size-10 shrink-0 select-none rounded-[8px] border border-ink/10 object-cover"
+            loading="lazy"
+          />
         ) : (
           <IconTile icon={Icon} />
         )}

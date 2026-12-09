@@ -2,7 +2,7 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'roka-engagement-invitation-message',
-  title: 'Roka and Engagement Invitation Message: Hindi, English',
+  title: 'Roka & Engagement Invitation Message: Hindi, English',
   h1: 'Roka, sagai and engagement invitation messages (Hindi and English)',
   description:
     'Roka, sagai and engagement invitation wording: Hindi and English samples for WhatsApp and cards, and how it differs from the wedding invitation.',

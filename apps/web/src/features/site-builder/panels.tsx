@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Chip, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useDesignVisibility } from '@/lib/offers';
@@ -266,7 +267,9 @@ function DesignThumb({
       ) : d.look ? (
         <LookThumb lookId={d.look} />
       ) : (
-        (['sky', 'far', 'mid', 'near'] as const).map((l) => <SceneLayer key={l} design={d} layer={l} lite time={0} />)
+        (['sky', 'far', 'mid', 'near'] as const).map((l) => (
+          <SceneLayer key={l} design={d} layer={l} lite time={0} />
+        ))
       )}
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-6 text-white">
         <span className="block text-sm font-medium leading-tight">{d.name}</span>
@@ -345,7 +348,8 @@ export function LookPanel({
   const track = doc.music?.track ?? 'auto';
   const { data: library } = useMusicLibrary();
   // What "Listen" plays for the dropdown choice ("Match the design" → the design's mood track).
-  const previewId = track === 'none' ? null : track === 'auto' ? designTrackId(getSiteDesign(doc.design)) : track;
+  const previewId =
+    track === 'none' ? null : track === 'auto' ? designTrackId(getSiteDesign(doc.design)) : track;
   const previewUrl = previewId ? library?.find((t) => t.id === previewId)?.url : null;
   const color = (key: 'primary' | 'accent' | 'background', label: string) => (
     <label className="flex items-center gap-2 text-sm font-medium">
@@ -438,27 +442,31 @@ export function LookPanel({
             hint="Starts when a guest opens the website (or on their first tap, if the browser blocks sound). Your own uploaded song always wins. Press Listen to hear a track first."
           >
             <div className="flex items-center gap-2">
-            <Select
-              aria-label="Background music"
-              value={track}
-              onChange={(e) =>
-                setDoc(
-                  // Keep an uploaded song: it still wins until the host removes it.
-                  (d) => void (d.music = { ...d.music, track: e.target.value as SiteDoc['music']['track'] }),
-                )
-              }
-            >
-              <option value="auto">
-                {doc.design ? 'Match the design' : 'None until you pick a design or a track'}
-              </option>
-              <option value="none">No music</option>
-              {MUSIC_TRACKS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
+              <Select
+                aria-label="Background music"
+                value={track}
+                onChange={(e) =>
+                  setDoc(
+                    // Keep an uploaded song: it still wins until the host removes it.
+                    (d) =>
+                      void (d.music = {
+                        ...d.music,
+                        track: e.target.value as SiteDoc['music']['track'],
+                      }),
+                  )
+                }
+              >
+                <option value="auto">
+                  {doc.design ? 'Match the design' : 'None until you pick a design or a track'}
                 </option>
-              ))}
-            </Select>
-            <TrackPreview url={previewUrl} />
+                <option value="none">No music</option>
+                {MUSIC_TRACKS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </Select>
+              <TrackPreview url={previewUrl} />
             </div>
             {ctx && (
               <div className="flex flex-wrap items-center gap-2">
@@ -467,7 +475,10 @@ export function LookPanel({
                     type="file"
                     accept={AUDIO_ACCEPT}
                     hidden
-                    onChange={(e) => (e.target.files?.[0] && uploadSong(e.target.files[0]), (e.target.value = ''))}
+                    onChange={(e) => (
+                      e.target.files?.[0] && uploadSong(e.target.files[0]),
+                      (e.target.value = '')
+                    )}
                   />
                   <span className="inline-flex h-9 cursor-pointer items-center rounded-[8px] border border-ink/10 px-3 text-sm font-medium">
                     {uploading
@@ -952,11 +963,21 @@ export function LivePanel({
                 size="sm"
                 variant="danger"
                 aria-label="Delete update"
-                onClick={() =>
-                  api(`/events/${eventId}/site/updates/${u.id}`, { method: 'DELETE' }).then(() =>
-                    qc.invalidateQueries({ queryKey: ['site', eventId, 'updates'] }),
+                onClick={async () => {
+                  if (
+                    !(await confirmDialog({
+                      title: 'Delete this update?',
+                      body: 'Guests no longer see it on the website.',
+                      confirmLabel: 'Delete',
+                      danger: true,
+                    }))
                   )
-                }
+                    return;
+                  await api(`/events/${eventId}/site/updates/${u.id}`, { method: 'DELETE' }).then(
+                    () => qc.invalidateQueries({ queryKey: ['site', eventId, 'updates'] }),
+                    (err: unknown) => toast.error((err as Error).message),
+                  );
+                }}
               >
                 <Trash2 className="size-4" />
               </Button>

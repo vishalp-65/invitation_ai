@@ -7,7 +7,12 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 
-const CORNER_LABEL: Record<QrCorner, string> = { tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right' };
+const CORNER_LABEL: Record<QrCorner, string> = {
+  tl: 'Top left',
+  tr: 'Top right',
+  bl: 'Bottom left',
+  br: 'Bottom right',
+};
 
 /**
  * Corner QR code: on/off for the card image, the video and the website, what it opens (venue
@@ -17,10 +22,13 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
   const qc = useQueryClient();
   const qr = qrSettingsOf(event.settings);
   const save = useMutation({
-    mutationFn: (next: QrSettings) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { settings: { qr: next } } }),
+    mutationFn: (next: QrSettings) =>
+      api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { settings: { qr: next } } }),
     onMutate: (next) => {
       // Instant switch; the server copy replaces it on success.
-      qc.setQueryData<EventDto>(qk.event(event.id), (e) => (e ? { ...e, settings: { ...e.settings, qr: next } } : e));
+      qc.setQueryData<EventDto>(qk.event(event.id), (e) =>
+        e ? { ...e, settings: { ...e.settings, qr: next } } : e,
+      );
     },
     onSuccess: (updated) => {
       qc.setQueryData(qk.event(event.id), updated);
@@ -39,12 +47,16 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
         <QrCode className="mt-0.5 size-5 shrink-0" aria-hidden />
         <div className="min-w-0">
           <h3 className="font-semibold">QR code in the corner</h3>
-          <p className="mt-0.5 text-sm text-ink-soft">Guests scan it for directions, even from a printed card or a forwarded image.</p>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Guests scan it for directions, even from a printed card or a forwarded image.
+          </p>
         </div>
       </div>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">Show on</legend>
+        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+          Show on
+        </legend>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -53,16 +65,27 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
               ['site', 'Website'],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="flex cursor-pointer items-center justify-between gap-2 rounded-[8px] border border-ink/10 px-3 py-2.5 text-sm">
+            <label
+              key={key}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-[8px] border border-ink/10 px-3 py-2.5 text-sm"
+            >
               {label}
-              <input type="checkbox" role="switch" className="switch" checked={qr[key]} onChange={(e) => set({ [key]: e.target.checked })} />
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={qr[key]}
+                onChange={(e) => set({ [key]: e.target.checked })}
+              />
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">Opens</legend>
+        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+          Opens
+        </legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup">
           {(
             [
@@ -86,8 +109,14 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
       </fieldset>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">Corner on the card and video</legend>
-        <div className="grid w-28 grid-cols-2 gap-1.5 rounded-[8px] border border-ink/10 p-1.5" role="radiogroup" aria-label="Corner">
+        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+          Corner on the card and video
+        </legend>
+        <div
+          className="grid w-28 grid-cols-2 gap-1.5 rounded-[8px] border border-ink/10 p-1.5"
+          role="radiogroup"
+          aria-label="Corner"
+        >
           {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
             <button
               key={c}

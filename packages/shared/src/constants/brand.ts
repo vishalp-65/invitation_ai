@@ -9,4 +9,9 @@ export const BRAND = {
   supportWhatsApp: '+910000000000',
   /** On free images and videos: the address tells everyone a card is forwarded to where to make one. */
   watermarkText: 'Made with Noyta · noyta.in',
+  /**
+   * Official Noyta profiles on other sites, sent as Organization `sameAs` so search engines and AI
+   * assistants can tie them to noyta.in. Add only real, live profile URLs that we control.
+   */
+  profiles: [] as readonly string[],
 } as const;

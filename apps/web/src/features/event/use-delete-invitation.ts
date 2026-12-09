@@ -2,30 +2,25 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { promptDialog } from '@/components/ui/confirm';
+import { confirmDialog } from '@/components/ui/confirm';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 
-/** Typed by the host to confirm; the same in every language so it can be typed on any keyboard. */
-const CONFIRM_WORD = 'DELETE';
-
-/** Permanently deletes the host's own invitation, after they type the confirm word. */
+/** Permanently deletes the host's own invitation after one confirm in a modal. */
 export function useDeleteInvitation() {
   const t = useTranslations('deleteInvite');
   const qc = useQueryClient();
   const [deleting, setDeleting] = useState(false);
 
   const remove = async (event: { id: string; title: string; paid: boolean }, onDeleted?: () => void) => {
-    const typed = await promptDialog({
+    const ok = await confirmDialog({
       title: t('title', { name: event.title }),
       body: event.paid ? `${t('body')} ${t('paidBody')}` : t('body'),
-      label: t('typeToConfirm', { word: CONFIRM_WORD }),
-      match: CONFIRM_WORD,
       confirmLabel: t('confirm'),
       cancelLabel: t('cancel'),
       danger: true,
     });
-    if (typed === null) return;
+    if (!ok) return;
     setDeleting(true);
     try {
       await api(`/events/${event.id}`, { method: 'DELETE' });

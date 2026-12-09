@@ -31,7 +31,17 @@ import { Panel, StatusPill, ToggleRow } from './panel-ui';
  * `trying` / `onTry`: a design picked here is first only shown (the page's preview follows it, as a
  * watermarked demo); it is saved, and the link preview's cover remade, only on "Save design".
  */
-export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto; onUpgrade: () => void; trying?: string; onTry: (templateId?: string) => void }) {
+export function EditPanel({
+  event,
+  onUpgrade,
+  trying,
+  onTry,
+}: {
+  event: EventDto;
+  onUpgrade: () => void;
+  trying?: string;
+  onTry: (templateId?: string) => void;
+}) {
   const qc = useQueryClient();
   const t = useTranslations('edit');
   const [content, setContent] = useState<EventContent>(event.content);
@@ -52,29 +62,40 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
    * video files are not remade here: that happens only when the user shares or downloads them.
    */
   const refreshCover = () =>
-    void api('/renders', { method: 'POST', json: { eventId: event.id, format: 'image', auto: true } })
+    void api('/renders', {
+      method: 'POST',
+      json: { eventId: event.id, format: 'image', auto: true },
+    })
       .then(() => qc.invalidateQueries({ queryKey: qk.renders(event.id) }))
       .catch(() => undefined);
 
   const save = useMutation({
-    mutationFn: (patch: UpdateEventInput) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: patch }),
+    mutationFn: (patch: UpdateEventInput) =>
+      api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: patch }),
     onSuccess: (updated, patch) => {
       qc.setQueryData(qk.event(event.id), updated);
       toast.success(t('saved'));
       if (changesCover(patch)) refreshCover();
     },
-    onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
+    onError: (err) =>
+      err instanceof ApiError && err.requiredFeature
+        ? onUpgrade()
+        : toast.error((err as Error).message),
   });
 
   const saveDesign = useMutation({
-    mutationFn: (templateId: string) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { templateId } }),
+    mutationFn: (templateId: string) =>
+      api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { templateId } }),
     onSuccess: (updated) => {
       qc.setQueryData(qk.event(event.id), updated);
       onTry(undefined);
       toast.success(t('designSaved'));
       refreshCover();
     },
-    onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
+    onError: (err) =>
+      err instanceof ApiError && err.requiredFeature
+        ? onUpgrade()
+        : toast.error((err as Error).message),
   });
   const shown = trying ?? event.templateId;
   const tryingTpl = trying ? templates?.find((x) => x.id === trying) : undefined;
@@ -88,7 +109,11 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
       if (failed.length) toast.error(failureSummary(failed));
       if (!done.length) return;
       await refreshMedia();
-      save.mutate({ settings: { photoAssetIds: [...event.settings.photoAssetIds, ...done.map((u) => u.id)].slice(0, 6) } });
+      save.mutate({
+        settings: {
+          photoAssetIds: [...event.settings.photoAssetIds, ...done.map((u) => u.id)].slice(0, 6),
+        },
+      });
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -97,12 +122,17 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
   async function aiImage(kind: 'background' | 'caricature', sourceAssetId?: string) {
     setAiBusy(kind);
     try {
-      const asset = await api<MediaAssetDto>('/ai/images', { method: 'POST', json: { eventId: event.id, kind, sourceAssetId } });
+      const asset = await api<MediaAssetDto>('/ai/images', {
+        method: 'POST',
+        json: { eventId: event.id, kind, sourceAssetId },
+      });
       await refreshMedia();
       save.mutate(
         kind === 'background'
           ? { settings: { backgroundAssetId: asset.id } }
-          : { settings: { photoAssetIds: [asset.id, ...event.settings.photoAssetIds].slice(0, 6) } },
+          : {
+              settings: { photoAssetIds: [asset.id, ...event.settings.photoAssetIds].slice(0, 6) },
+            },
       );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('aiBusy'));
@@ -115,7 +145,10 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
     if (!event.credits.ai_clip) return onUpgrade();
     setAiBusy('clip');
     try {
-      await api('/ai/clips', { method: 'POST', json: { eventId: event.id, firstFrameAssetId: event.settings.backgroundAssetId } });
+      await api('/ai/clips', {
+        method: 'POST',
+        json: { eventId: event.id, firstFrameAssetId: event.settings.backgroundAssetId },
+      });
       toast.success(t('clipStarted'));
       await qc.invalidateQueries({ queryKey: qk.event(event.id) });
     } catch (err) {
@@ -128,7 +161,10 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
   async function translate(target: LanguageCode) {
     setAiBusy('translate');
     try {
-      const translated = await api<EventContent>('/ai/translate', { method: 'POST', json: { eventId: event.id, targetLanguage: target } });
+      const translated = await api<EventContent>('/ai/translate', {
+        method: 'POST',
+        json: { eventId: event.id, targetLanguage: target },
+      });
       save.mutate({ content: translated, language: target });
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('translateFailed'));
@@ -137,7 +173,9 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
     }
   }
 
-  const photos = event.settings.photoAssetIds.map((id) => media?.find((m) => m.id === id)).filter(Boolean) as MediaAssetDto[];
+  const photos = event.settings.photoAssetIds
+    .map((id) => media?.find((m) => m.id === id))
+    .filter(Boolean) as MediaAssetDto[];
   const background = media?.find((m) => m.id === event.settings.backgroundAssetId);
   const set = (patch: Partial<EventContent>) => setContent((c) => ({ ...c, ...patch }));
   const dirty = title !== event.title || JSON.stringify(content) !== JSON.stringify(event.content);
@@ -152,7 +190,15 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
         footer={
           <>
             <Button
-              onClick={() => save.mutate({ title, content: { ...content, familyLines: content.familyLines.map((l) => l.trim()).filter(Boolean) } })}
+              onClick={() =>
+                save.mutate({
+                  title,
+                  content: {
+                    ...content,
+                    familyLines: content.familyLines.map((l) => l.trim()).filter(Boolean),
+                  },
+                })
+              }
               loading={save.isPending}
               disabled={!dirty}
             >
@@ -184,29 +230,98 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
       >
         <div className="flex flex-col gap-4">
           <Field label={t('title')} hint={t('titleHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} value={title} onChange={(e) => setTitle(e.target.value)} />}
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2" lang={event.language}>
-            <Field label={t('blessing')}>{(id) => <Input id={id} value={content.invocation ?? ''} onChange={(e) => set({ invocation: e.target.value })} />}</Field>
-            <Field label={t('heading')}>{(id) => <Input id={id} value={content.headline} onChange={(e) => set({ headline: e.target.value })} />}</Field>
+            <Field label={t('blessing')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  value={content.invocation ?? ''}
+                  onChange={(e) => set({ invocation: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field label={t('heading')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  value={content.headline}
+                  onChange={(e) => set({ headline: e.target.value })}
+                />
+              )}
+            </Field>
             {content.primaryNames.map((n, i) => (
-              <Field key={i} label={content.primaryNames.length > 1 ? t('nameN', { n: i + 1 }) : t('name')}>
+              <Field
+                key={i}
+                label={content.primaryNames.length > 1 ? t('nameN', { n: i + 1 }) : t('name')}
+              >
                 {(id) => (
-                  <Input id={id} value={n} onChange={(e) => set({ primaryNames: content.primaryNames.map((x, j) => (j === i ? e.target.value : x)) })} />
+                  <Input
+                    id={id}
+                    value={n}
+                    onChange={(e) =>
+                      set({
+                        primaryNames: content.primaryNames.map((x, j) =>
+                          j === i ? e.target.value : x,
+                        ),
+                      })
+                    }
+                  />
                 )}
               </Field>
             ))}
           </div>
           <div className="flex flex-col gap-4" lang={event.language}>
-            <Field label={t('hostLine')}>{(id) => <Textarea id={id} rows={2} value={content.hostLine ?? ''} onChange={(e) => set({ hostLine: e.target.value })} />}</Field>
-            <Field label={t('message')}>{(id) => <Textarea id={id} rows={3} value={content.message ?? ''} onChange={(e) => set({ message: e.target.value })} />}</Field>
+            <Field label={t('hostLine')}>
+              {(id) => (
+                <Textarea
+                  id={id}
+                  rows={2}
+                  value={content.hostLine ?? ''}
+                  onChange={(e) => set({ hostLine: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field label={t('message')}>
+              {(id) => (
+                <Textarea
+                  id={id}
+                  rows={3}
+                  value={content.message ?? ''}
+                  onChange={(e) => set({ message: e.target.value })}
+                />
+              )}
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t('family')} hint={t('familyHint')}>
                 {(id, d) => (
-                  <Textarea id={id} aria-describedby={d} rows={4} value={content.familyLines.join('\n')} onChange={(e) => set({ familyLines: e.target.value.split('\n').slice(0, 16) })} />
+                  <Textarea
+                    id={id}
+                    aria-describedby={d}
+                    rows={4}
+                    value={content.familyLines.join('\n')}
+                    onChange={(e) => set({ familyLines: e.target.value.split('\n').slice(0, 16) })}
+                  />
                 )}
               </Field>
-              <Field label={t('closing')}>{(id) => <Textarea id={id} rows={4} value={content.closing ?? ''} onChange={(e) => set({ closing: e.target.value })} />}</Field>
+              <Field label={t('closing')}>
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    rows={4}
+                    value={content.closing ?? ''}
+                    onChange={(e) => set({ closing: e.target.value })}
+                  />
+                )}
+              </Field>
             </div>
           </div>
         </div>
@@ -226,7 +341,12 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
               const on = tpl.id === shown;
               return (
                 <li key={tpl.id} className="w-28 shrink-0 snap-start">
-                  <button type="button" aria-pressed={on} onClick={() => onTry(tpl.id === event.templateId ? undefined : tpl.id)} className="group block w-full text-left">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onTry(tpl.id === event.templateId ? undefined : tpl.id)}
+                    className="group block w-full text-left"
+                  >
                     <span
                       className={`relative block aspect-[9/16] overflow-hidden rounded-lg border transition-[border-color,box-shadow] ${on ? 'border-gold ring-2 ring-gold ring-offset-2 ring-offset-surface' : 'border-ink/10 group-hover:border-ink/30'}`}
                     >
@@ -237,7 +357,9 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
                         </span>
                       )}
                     </span>
-                    <span className="mt-1.5 block truncate text-[0.8125rem] font-medium">{tpl.name}</span>
+                    <span className="mt-1.5 block truncate text-[0.8125rem] font-medium">
+                      {tpl.name}
+                    </span>
                   </button>
                 </li>
               );
@@ -250,11 +372,22 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
               <EventDesignPreview event={event} mode="card" templateId={trying} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="min-w-0 flex-1 text-sm text-ink-soft">{t('tryingDesign', { name: tryingTpl?.name ?? '' })}</p>
-              <Button size="sm" variant="line" onClick={() => onTry(undefined)} disabled={saveDesign.isPending}>
+              <p className="min-w-0 flex-1 text-sm text-ink-soft">
+                {t('tryingDesign', { name: tryingTpl?.name ?? '' })}
+              </p>
+              <Button
+                size="sm"
+                variant="line"
+                onClick={() => onTry(undefined)}
+                disabled={saveDesign.isPending}
+              >
                 {t('cancel')}
               </Button>
-              <Button size="sm" onClick={() => saveDesign.mutate(trying)} loading={saveDesign.isPending}>
+              <Button
+                size="sm"
+                onClick={() => saveDesign.mutate(trying)}
+                loading={saveDesign.isPending}
+              >
                 {t('saveDesign')}
               </Button>
             </div>
@@ -268,7 +401,11 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
           {photos.map((p) => (
             <div key={p.id} className="flex w-24 flex-col gap-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element -- user uploads on our CDN */}
-              <img src={p.thumbUrl ?? p.url} alt="" className="size-24 rounded-lg border border-ink/10 object-cover" />
+              <img
+                src={p.thumbUrl ?? p.url}
+                alt=""
+                className="size-24 rounded-lg border border-ink/10 object-cover"
+              />
               <button
                 type="button"
                 className="text-xs font-medium text-primary disabled:opacity-50"
@@ -289,7 +426,14 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
               {t('addPhotos')}
             </button>
           )}
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => onPhotos(e.target.files)} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+            onChange={(e) => onPhotos(e.target.files)}
+          />
         </div>
 
         <div className="mt-6 grid gap-3 md:grid-cols-2">
@@ -301,15 +445,28 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
             <p className="mt-1 text-sm text-ink-soft">{t('bgBody')}</p>
             {background && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={background.url} alt={t('bgAlt')} className="mt-3 h-32 w-full rounded-lg object-cover" />
+              <img
+                src={background.url}
+                alt={t('bgAlt')}
+                className="mt-3 h-32 w-full rounded-lg object-cover"
+              />
             )}
             <div className="mt-auto flex gap-2 pt-4">
-              <Button size="sm" variant="line" onClick={() => aiImage('background')} loading={aiBusy === 'background'}>
+              <Button
+                size="sm"
+                variant="line"
+                onClick={() => aiImage('background')}
+                loading={aiBusy === 'background'}
+              >
                 <Sparkles className="size-4 text-gold" aria-hidden />
                 {background ? t('paintAnother') : t('paint')}
               </Button>
               {background && (
-                <Button size="sm" variant="quiet" onClick={() => save.mutate({ settings: { backgroundAssetId: null } })}>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => save.mutate({ settings: { backgroundAssetId: null } })}
+                >
                   <Trash2 className="size-4" aria-hidden />
                   {t('remove')}
                 </Button>
@@ -319,13 +476,19 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
           <div className="flex flex-col rounded-xl border border-ink/10 p-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[1.0625rem]">{t('clipTitle')}</h3>
-              {event.settings.aiClipAssetId ? <StatusPill tone="leaf">{t('added')}</StatusPill> : !event.credits.ai_clip && <StatusPill tone="gold">{t('paid')}</StatusPill>}
+              {event.settings.aiClipAssetId ? (
+                <StatusPill tone="leaf">{t('added')}</StatusPill>
+              ) : (
+                !event.credits.ai_clip && <StatusPill tone="gold">{t('paid')}</StatusPill>
+              )}
             </div>
             <p className="mt-1 text-sm text-ink-soft">{t('clipBody')}</p>
             <div className="mt-auto pt-4">
               <Button size="sm" variant="line" onClick={aiClip} loading={aiBusy === 'clip'}>
                 <Sparkles className="size-4 text-gold" aria-hidden />
-                {event.credits.ai_clip ? t('createIntro', { credits: event.credits.ai_clip }) : t('unlockIntro')}
+                {event.credits.ai_clip
+                  ? t('createIntro', { credits: event.credits.ai_clip })
+                  : t('unlockIntro')}
               </Button>
             </div>
           </div>
@@ -356,13 +519,17 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
           bodyClassName="!pt-1"
           footer={
             <>
-              <StatusPill tone={live ? 'leaf' : 'muted'}>{live ? t('live') : t('notPublished')}</StatusPill>
+              <StatusPill tone={live ? 'leaf' : 'muted'}>
+                {live ? t('live') : t('notPublished')}
+              </StatusPill>
               <Button
                 variant={live ? 'line' : 'primary'}
                 size="sm"
                 className="ml-auto"
                 onClick={() =>
-                  api<EventDto>(`/events/${event.id}/${live ? 'unpublish' : 'publish'}`, { method: 'POST' }).then((e) => qc.setQueryData(qk.event(event.id), e))
+                  api<EventDto>(`/events/${event.id}/${live ? 'unpublish' : 'publish'}`, {
+                    method: 'POST',
+                  }).then((e) => qc.setQueryData(qk.event(event.id), e))
                 }
               >
                 {live ? t('unpublish') : t('publish')}
@@ -371,9 +538,22 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
           }
         >
           <div className="divide-y divide-ink/10">
-            <ToggleRow label={t('askRsvp')} hint={t('askRsvpHint')} checked={event.settings.rsvpEnabled} onChange={(v) => save.mutate({ settings: { rsvpEnabled: v } })} />
-            <ToggleRow label={t('askMeal')} checked={event.settings.askMealPreference} onChange={(v) => save.mutate({ settings: { askMealPreference: v } })} />
-            <ToggleRow label={t('askStay')} checked={event.settings.askAccommodation} onChange={(v) => save.mutate({ settings: { askAccommodation: v } })} />
+            <ToggleRow
+              label={t('askRsvp')}
+              hint={t('askRsvpHint')}
+              checked={event.settings.rsvpEnabled}
+              onChange={(v) => save.mutate({ settings: { rsvpEnabled: v } })}
+            />
+            <ToggleRow
+              label={t('askMeal')}
+              checked={event.settings.askMealPreference}
+              onChange={(v) => save.mutate({ settings: { askMealPreference: v } })}
+            />
+            <ToggleRow
+              label={t('askStay')}
+              checked={event.settings.askAccommodation}
+              onChange={(v) => save.mutate({ settings: { askAccommodation: v } })}
+            />
           </div>
         </Panel>
       </div>
@@ -384,14 +564,34 @@ export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto
 /** Pre-rendered design thumbnail; admin-published designs have none, so fall back to the colour. */
 function DesignThumb({ id, fallback }: { id: string; fallback: string }) {
   const [broken, setBroken] = useState(id.startsWith('adm-'));
-  if (broken) return <span className="block size-full" style={{ background: fallback }} aria-hidden />;
-  return <Image src={`/showcase/${id}.jpg`} alt="" width={216} height={384} sizes="112px" onError={() => setBroken(true)} className="size-full object-cover object-top" />;
+  if (broken)
+    return <span className="block size-full" style={{ background: fallback }} aria-hidden />;
+  return (
+    <Image
+      src={`/showcase/${id}.jpg`}
+      alt=""
+      width={216}
+      height={384}
+      sizes="112px"
+      onError={() => setBroken(true)}
+      className="size-full object-cover object-top"
+    />
+  );
 }
 
 /** Settings the card's cover never shows: saving only these leaves the link preview as it is. */
-const NOT_ON_COVER: ReadonlySet<string> = new Set(['musicTrackId', 'rsvpEnabled', 'askMealPreference', 'askAccommodation']);
+const NOT_ON_COVER: ReadonlySet<string> = new Set([
+  'musicTrackId',
+  'rsvpEnabled',
+  'askMealPreference',
+  'askAccommodation',
+]);
 
 /** Whether a save can change the cover image (anything but the settings above). */
 function changesCover(patch: UpdateEventInput): boolean {
-  return Object.entries(patch).some(([k, v]) => v !== undefined && (k !== 'settings' || Object.keys(v as object).some((s) => !NOT_ON_COVER.has(s))));
+  return Object.entries(patch).some(
+    ([k, v]) =>
+      v !== undefined &&
+      (k !== 'settings' || Object.keys(v as object).some((s) => !NOT_ON_COVER.has(s))),
+  );
 }

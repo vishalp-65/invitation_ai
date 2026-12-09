@@ -1,9 +1,32 @@
 'use client';
 
-import { composeGuestMessage, getLanguage, whatsappShareUrl, type EventDto, type GuestDto, type GuestInput, type GuestStay, type SendKind } from '@cardai/shared';
+import {
+  composeGuestMessage,
+  getLanguage,
+  whatsappShareUrl,
+  type EventDto,
+  type GuestDto,
+  type GuestInput,
+  type GuestStay,
+  type SendKind,
+} from '@cardai/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { BedDouble, BookUser, ChevronRight, Copy, MessageSquareText, Printer, ScanLine, Send, Tv, SkipForward, Trash2, UserPlus, Users } from 'lucide-react';
+import {
+  BedDouble,
+  BookUser,
+  ChevronRight,
+  Copy,
+  MessageSquareText,
+  Printer,
+  ScanLine,
+  Send,
+  Tv,
+  SkipForward,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -19,9 +42,13 @@ import { Panel, StatusPill, tableHead, type Tone } from './panel-ui';
 import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { withCredit } from '@/lib/share-credit';
+import { useConfirmRemove } from './use-confirm-remove';
 
 interface ContactsManager {
-  select: (props: string[], opts: { multiple: boolean }) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
+  select: (
+    props: string[],
+    opts: { multiple: boolean },
+  ) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
 }
 
 /** Parses "Name, phone, group" lines (paste from Excel / notes / WhatsApp). */
@@ -30,12 +57,18 @@ function parsePasted(text: string): GuestInput[] {
     .split('\n')
     .map((l) => l.split(/[,\t;]/).map((s) => s.trim()))
     .filter(([name]) => name && name.toLowerCase() !== 'name')
-    .map(([name, phone, group]) => ({ name: name!.slice(0, 100), phone: cleanPhone(phone), groupLabel: group?.slice(0, 40) || undefined, maxPax: 2 }));
+    .map(([name, phone, group]) => ({
+      name: name!.slice(0, 100),
+      phone: cleanPhone(phone),
+      groupLabel: group?.slice(0, 40) || undefined,
+      maxPax: 2,
+    }));
 }
 
 type Filter = 'all' | 'unsent' | 'unopened' | 'replied' | 'noReply' | 'arrived';
 
-const defaultKind = (g: GuestDto): SendKind => (g.invitedAt && g.viewCount === 0 ? 'unopened' : 'invite');
+const defaultKind = (g: GuestDto): SendKind =>
+  g.invitedAt && g.viewCount === 0 ? 'unopened' : 'invite';
 
 /**
  * The message is built here (not after an API round-trip) so WhatsApp opens straight from the
@@ -57,8 +90,14 @@ function inviteMessage(event: EventDto, g: GuestDto, kind: SendKind = defaultKin
 /** Labels come from messages (`send.<kind>`, `send.<kind>Hint`). */
 const QUEUES: Array<{ kind: SendKind; pick: (g: GuestDto) => boolean }> = [
   { kind: 'invite', pick: (g) => !g.invitedAt },
-  { kind: 'unopened', pick: (g) => Boolean(g.invitedAt) && !g.viewCount && !g.nudges.includes('unopened') },
-  { kind: 'rsvp', pick: (g) => Boolean(g.invitedAt) && !Object.keys(g.rsvp).length && !g.nudges.includes('rsvp') },
+  {
+    kind: 'unopened',
+    pick: (g) => Boolean(g.invitedAt) && !g.viewCount && !g.nudges.includes('unopened'),
+  },
+  {
+    kind: 'rsvp',
+    pick: (g) => Boolean(g.invitedAt) && !Object.keys(g.rsvp).length && !g.nudges.includes('rsvp'),
+  },
   { kind: 'dayBefore', pick: (g) => Boolean(g.invitedAt) && !g.nudges.includes('dayBefore') },
   { kind: 'thanks', pick: (g) => Boolean(g.invitedAt) && !g.nudges.includes('thanks') },
   { kind: 'saveTheDate', pick: (g) => !g.nudges.includes('saveTheDate') },
@@ -79,9 +118,11 @@ const NUDGES = ['unopened', 'rsvp', 'dayBefore', 'thanks', 'saveTheDate'];
 /** One short line of what happened with this guest: opens, last open, follow-ups. */
 function detail(t: T, g: GuestDto) {
   const parts: string[] = [];
-  if (g.viewCount && g.lastViewedAt) parts.push(t('openedLast', { n: g.viewCount, ago: ago(t, g.lastViewedAt) }));
+  if (g.viewCount && g.lastViewedAt)
+    parts.push(t('openedLast', { n: g.viewCount, ago: ago(t, g.lastViewedAt) }));
   for (const n of g.nudges) if (NUDGES.includes(n)) parts.push(t(`n_${n}`));
-  if (g.checkedInAt) parts.push(g.checkedInPax ? t('arrivedN', { n: g.checkedInPax }) : t('arrived'));
+  if (g.checkedInAt)
+    parts.push(g.checkedInPax ? t('arrivedN', { n: g.checkedInPax }) : t('arrived'));
   return parts.join(' · ');
 }
 
@@ -89,7 +130,8 @@ function status(t: T, g: GuestDto): [string, Tone] {
   const replies = Object.values(g.rsvp);
   const yes = replies.filter((r) => r.status === 'yes').length;
   if (g.checkedInAt) return [t('s_arrived'), 'leaf'];
-  if (replies.length) return yes ? [t('s_coming', { n: yes }), 'leaf'] : [t('s_notComing'), 'sindoor'];
+  if (replies.length)
+    return yes ? [t('s_coming', { n: yes }), 'leaf'] : [t('s_notComing'), 'sindoor'];
   if (g.viewCount) return [t('s_opened', { n: g.viewCount }), 'primary'];
   return g.invitedAt ? [t('s_sentNotOpened'), 'gold'] : [t('s_notSent'), 'muted'];
 }
@@ -98,7 +140,13 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [paste, setPaste] = useState('');
-  const [form, setForm] = useState({ name: '', phone: '', salutation: '', groupLabel: '', maxPax: 2 });
+  const [form, setForm] = useState({
+    name: '',
+    phone: '',
+    salutation: '',
+    groupLabel: '',
+    maxPax: 2,
+  });
   const [filter, setFilter] = useState<Filter>('all');
   const [queue, setQueue] = useState<{ ids: string[]; kind: SendKind | null } | null>(null);
   const params = useSearchParams();
@@ -113,12 +161,24 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
     select: (d) => d.items,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: qk.guests(event.id) });
-  const handle = (err: unknown) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message));
+  const confirmRemove = useConfirmRemove();
+  const handle = (err: unknown) =>
+    err instanceof ApiError && err.requiredFeature
+      ? onUpgrade()
+      : toast.error((err as Error).message);
 
   const importMany = useMutation({
-    mutationFn: (list: GuestInput[]) => api<{ created: number; skipped: number }>(`/events/${event.id}/guests/import`, { method: 'POST', json: { guests: list } }),
+    mutationFn: (list: GuestInput[]) =>
+      api<{ created: number; skipped: number }>(`/events/${event.id}/guests/import`, {
+        method: 'POST',
+        json: { guests: list },
+      }),
     onSuccess: (r) => {
-      toast.success(r.skipped ? t('addedSkipped', { n: r.created, skipped: r.skipped }) : t('added', { n: r.created }));
+      toast.success(
+        r.skipped
+          ? t('addedSkipped', { n: r.created, skipped: r.skipped })
+          : t('added', { n: r.created }),
+      );
       setPaste('');
       setAdding(false);
       refresh();
@@ -148,10 +208,17 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
   const supportsContacts = typeof navigator !== 'undefined' && 'contacts' in navigator;
   async function pickContacts() {
     try {
-      const picked = await (navigator as unknown as { contacts: ContactsManager }).contacts.select(['name', 'tel'], { multiple: true });
+      const picked = await (navigator as unknown as { contacts: ContactsManager }).contacts.select(
+        ['name', 'tel'],
+        { multiple: true },
+      );
       const list = picked
         .filter((c) => c.name?.[0])
-        .map((c) => ({ name: c.name![0]!.slice(0, 100), phone: cleanPhone(c.tel?.[0]), maxPax: 2 }));
+        .map((c) => ({
+          name: c.name![0]!.slice(0, 100),
+          phone: cleanPhone(c.tel?.[0]),
+          maxPax: 2,
+        }));
       if (list.length) importMany.mutate(list);
     } catch {
       /* user cancelled */
@@ -159,11 +226,21 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
   }
 
   /** Opens WhatsApp (or SMS) at once, then records the send in the background. */
-  function send(g: GuestDto, via: 'whatsapp' | 'sms' = 'whatsapp', kind: SendKind = defaultKind(g)) {
+  function send(
+    g: GuestDto,
+    via: 'whatsapp' | 'sms' = 'whatsapp',
+    kind: SendKind = defaultKind(g),
+  ) {
     const text = withCredit(inviteMessage(event, g, kind), event.features);
-    const url = via === 'sms' ? `sms:${g.phone ?? ''}?body=${encodeURIComponent(text)}` : whatsappShareUrl(text, g.phone);
+    const url =
+      via === 'sms'
+        ? `sms:${g.phone ?? ''}?body=${encodeURIComponent(text)}`
+        : whatsappShareUrl(text, g.phone);
     window.open(url, '_blank', 'noopener');
-    void api(`/events/${event.id}/guests/${g.id}/send`, { method: 'POST', json: { viaApi: false, kind } }).then(refresh, handle);
+    void api(`/events/${event.id}/guests/${g.id}/send`, {
+      method: 'POST',
+      json: { viaApi: false, kind },
+    }).then(refresh, handle);
   }
 
   const counts = useMemo(() => {
@@ -192,7 +269,12 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
   );
   const startQueue = (list: GuestDto[], kind: SendKind | null = null) =>
     // People with a mobile number first: WhatsApp opens their chat directly.
-    list.length ? setQueue({ ids: [...list].sort((a, b) => Number(!a.phone) - Number(!b.phone)).map((g) => g.id), kind }) : toast.message(t('nobody'));
+    list.length
+      ? setQueue({
+          ids: [...list].sort((a, b) => Number(!a.phone) - Number(!b.phone)).map((g) => g.id),
+          kind,
+        })
+      : toast.message(t('nobody'));
 
   // Deep link from the WhatsApp bot / follow-up hints: ?queue=unopened opens that queue.
   const wanted = params.get('queue');
@@ -203,8 +285,17 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
     // Runs once per deep link; startQueue is recreated every render and must not retrigger it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guests, wanted]);
-  const copy = (g: GuestDto) => navigator.clipboard.writeText(g.shortUrl).then(() => toast.success(t('linkCopied')));
-  const remove = (g: GuestDto) => api(`/events/${event.id}/guests/${g.id}`, { method: 'DELETE' }).then(refresh);
+  const copy = (g: GuestDto) =>
+    navigator.clipboard.writeText(g.shortUrl).then(() => toast.success(t('linkCopied')));
+  /** A guest who was never sent anything goes at once; one who has their link or replied asks first. */
+  const remove = async (g: GuestDto) => {
+    if (
+      (g.invitedAt || Object.keys(g.rsvp).length > 0) &&
+      !(await confirmRemove(t('removeName', { name: g.name })))
+    )
+      return;
+    await api(`/events/${event.id}/guests/${g.id}`, { method: 'DELETE' }).then(refresh, handle);
+  };
   const openStay = (g: GuestDto) => (royale ? setStayFor(g) : onUpgrade());
 
   const addButtons = !canManage ? null : (
@@ -250,7 +341,11 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
         )}
 
         {guests && guests.length > 0 && (
-          <div className="grid grid-cols-3 border-l border-t border-ink/10 2xl:grid-cols-6" role="group" aria-label={t('filterAria')}>
+          <div
+            className="grid grid-cols-3 border-l border-t border-ink/10 2xl:grid-cols-6"
+            role="group"
+            aria-label={t('filterAria')}
+          >
             {FILTERS.map((f) => (
               <button
                 key={f}
@@ -262,9 +357,24 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                   filter === f ? 'bg-ink/[0.04]' : 'hover:bg-ink/[0.02]',
                 )}
               >
-                <span aria-hidden className={clsx('absolute inset-x-0 top-0 h-[2px] origin-left bg-gold transition-transform duration-300', filter === f ? 'scale-x-100' : 'scale-x-0')} />
-                <span className="block font-display text-2xl tabular-nums leading-tight">{counts[f]}</span>
-                <span className={clsx('mt-1 block font-mono text-[0.6875rem]', filter === f ? 'text-ink' : 'text-ink-soft')}>{t(`f_${f}`)}</span>
+                <span
+                  aria-hidden
+                  className={clsx(
+                    'absolute inset-x-0 top-0 h-[2px] origin-left bg-gold transition-transform duration-300',
+                    filter === f ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
+                <span className="block font-display text-2xl tabular-nums leading-tight">
+                  {counts[f]}
+                </span>
+                <span
+                  className={clsx(
+                    'mt-1 block font-mono text-[0.6875rem]',
+                    filter === f ? 'text-ink' : 'text-ink-soft',
+                  )}
+                >
+                  {t(`f_${f}`)}
+                </span>
               </button>
             ))}
           </div>
@@ -279,7 +389,9 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
             </span>
             <div className="flex-1">
               <p>{ts('title')}</p>
-              <p className="text-sm text-ink-soft">{ts('body', { language: getLanguage(event.language).nativeName })}</p>
+              <p className="text-sm text-ink-soft">
+                {ts('body', { language: getLanguage(event.language).nativeName })}
+              </p>
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
@@ -295,7 +407,9 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                 >
                   <span className="min-w-0">
                     <span className="block text-[0.9375rem]">{ts(q.kind)}</span>
-                    <span className="block truncate text-xs text-ink-soft">{ts(`${q.kind}Hint`)}</span>
+                    <span className="block truncate text-xs text-ink-soft">
+                      {ts(`${q.kind}Hint`)}
+                    </span>
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 font-display text-xl tabular-nums">
                     {list.length}
@@ -306,13 +420,26 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
             })}
           </div>
           <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <Link href={`/dashboard/events/${event.id}/checkin`} className="inline-flex items-center gap-1.5 underline underline-offset-4">
+            <Link
+              href={`/dashboard/events/${event.id}/checkin`}
+              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+            >
               <ScanLine className="size-4" aria-hidden /> {ts('checkin')}
             </Link>
-            <a href={`/host/${event.id}/wall`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 underline underline-offset-4">
+            <a
+              href={`/host/${event.id}/wall`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+            >
               <Tv className="size-4" aria-hidden /> {ts('wall')}
             </a>
-            <a href={`/host/${event.id}/print`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 underline underline-offset-4">
+            <a
+              href={`/host/${event.id}/print`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+            >
               <Printer className="size-4" aria-hidden /> {ts('printList')}
             </a>
           </p>
@@ -323,7 +450,9 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
 
       {guests && guests.length > 0 && (
         <section className="overflow-clip border border-ink/10 bg-ink/[0.015]">
-          {shown.length === 0 && <p className="px-6 py-10 text-center text-sm text-ink-soft">{t('nobodyInList')}</p>}
+          {shown.length === 0 && (
+            <p className="px-6 py-10 text-center text-sm text-ink-soft">{t('nobodyInList')}</p>
+          )}
 
           {/* Phones: rows */}
           <ul className="divide-y divide-ink/10 md:hidden">
@@ -338,7 +467,9 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                         {g.phone ?? t('noNumber')}
                         {g.groupLabel ? `, ${g.groupLabel}` : ''}
                       </p>
-                      {detail(t, g) && <p className="truncate text-xs text-ink-soft">{detail(t, g)}</p>}
+                      {detail(t, g) && (
+                        <p className="truncate text-xs text-ink-soft">{detail(t, g)}</p>
+                      )}
                     </div>
                     <StatusPill tone={tone}>{label}</StatusPill>
                   </div>
@@ -347,13 +478,28 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                       <WhatsAppIcon className="size-4 text-[#1fa855]" />
                       {g.invitedAt && !g.viewCount ? t('remind') : t('send')}
                     </Button>
-                    <Button size="icon" variant="quiet" aria-label={t('copyFor', { name: g.name })} onClick={() => copy(g)}>
+                    <Button
+                      size="icon"
+                      variant="quiet"
+                      aria-label={t('copyFor', { name: g.name })}
+                      onClick={() => copy(g)}
+                    >
                       <Copy className="size-4" />
                     </Button>
-                    <Button size="icon" variant="quiet" aria-label={t('stayFor', { name: g.name })} onClick={() => openStay(g)}>
+                    <Button
+                      size="icon"
+                      variant="quiet"
+                      aria-label={t('stayFor', { name: g.name })}
+                      onClick={() => openStay(g)}
+                    >
                       <BedDouble className="size-4" />
                     </Button>
-                    <Button size="icon" variant="danger" aria-label={t('removeName', { name: g.name })} onClick={() => remove(g)}>
+                    <Button
+                      size="icon"
+                      variant="danger"
+                      aria-label={t('removeName', { name: g.name })}
+                      onClick={() => remove(g)}
+                    >
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
@@ -382,8 +528,12 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                     <tr key={g.id} className="group transition-colors hover:bg-ink/[0.025]">
                       <td className="px-6 py-3">
                         <p>{g.name}</p>
-                        <p className="mt-0.5 font-mono text-[0.6875rem] text-ink-soft">{g.phone ?? t('noNumber')}</p>
-                        {detail(t, g) && <p className="mt-0.5 text-xs text-ink-soft">{detail(t, g)}</p>}
+                        <p className="mt-0.5 font-mono text-[0.6875rem] text-ink-soft">
+                          {g.phone ?? t('noNumber')}
+                        </p>
+                        {detail(t, g) && (
+                          <p className="mt-0.5 text-xs text-ink-soft">{detail(t, g)}</p>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-sm text-ink-soft">{g.groupLabel ?? '–'}</td>
                       <td className="px-3 py-3">
@@ -395,13 +545,31 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                             <WhatsAppIcon className="size-4 text-[#1fa855]" />
                             {g.invitedAt && !g.viewCount ? t('remind') : t('send')}
                           </Button>
-                          <Button size="icon" variant="quiet" aria-label={t('copyFor', { name: g.name })} data-tip={t('copyTip')} onClick={() => copy(g)}>
+                          <Button
+                            size="icon"
+                            variant="quiet"
+                            aria-label={t('copyFor', { name: g.name })}
+                            data-tip={t('copyTip')}
+                            onClick={() => copy(g)}
+                          >
                             <Copy className="size-4" />
                           </Button>
-                          <Button size="icon" variant="quiet" aria-label={t('stayFor', { name: g.name })} data-tip={t('stayTip')} onClick={() => openStay(g)}>
+                          <Button
+                            size="icon"
+                            variant="quiet"
+                            aria-label={t('stayFor', { name: g.name })}
+                            data-tip={t('stayTip')}
+                            onClick={() => openStay(g)}
+                          >
                             <BedDouble className="size-4" />
                           </Button>
-                          <Button size="icon" variant="danger" aria-label={t('removeName', { name: g.name })} data-tip={t('removeTip')} onClick={() => remove(g)}>
+                          <Button
+                            size="icon"
+                            variant="danger"
+                            aria-label={t('removeName', { name: g.name })}
+                            data-tip={t('removeTip')}
+                            onClick={() => remove(g)}
+                          >
                             <Trash2 className="size-4" />
                           </Button>
                         </div>
@@ -423,19 +591,57 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
             addOne.mutate();
           }}
         >
-          <Field label={t('name')}>{(id) => <Input id={id} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field>
+          <Field label={t('name')}>
+            {(id) => (
+              <Input
+                id={id}
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            )}
+          </Field>
           <Field label={t('mobileOpt')}>
-            {(id) => <Input id={id} inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
+            {(id) => (
+              <Input
+                id={id}
+                inputMode="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            )}
           </Field>
           <Field label={t('greeting')} hint={t('greetingHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} value={form.salutation} onChange={(e) => setForm({ ...form, salutation: e.target.value })} />}
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                value={form.salutation}
+                onChange={(e) => setForm({ ...form, salutation: e.target.value })}
+              />
+            )}
           </Field>
           <Field label={t('group')} hint={t('groupHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} maxLength={40} value={form.groupLabel} onChange={(e) => setForm({ ...form, groupLabel: e.target.value })} />}
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                maxLength={40}
+                value={form.groupLabel}
+                onChange={(e) => setForm({ ...form, groupLabel: e.target.value })}
+              />
+            )}
           </Field>
           <Field label={t('pax')}>
             {(id) => (
-              <Input id={id} type="number" min={1} max={50} value={form.maxPax} onChange={(e) => setForm({ ...form, maxPax: Number(e.target.value) })} />
+              <Input
+                id={id}
+                type="number"
+                min={1}
+                max={50}
+                value={form.maxPax}
+                onChange={(e) => setForm({ ...form, maxPax: Number(e.target.value) })}
+              />
             )}
           </Field>
           <Button type="submit" loading={addOne.isPending}>
@@ -451,7 +657,14 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
 
         <Field label={t('pasteLabel')} hint={t('pasteHint')}>
           {(id, d) => (
-            <Textarea id={id} aria-describedby={d} rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Gupta Ji, 9811111111, Bride side\nAnita, 9822222222'} />
+            <Textarea
+              id={id}
+              aria-describedby={d}
+              rows={5}
+              value={paste}
+              onChange={(e) => setPaste(e.target.value)}
+              placeholder={'Gupta Ji, 9811111111, Bride side\nAnita, 9822222222'}
+            />
           )}
         </Field>
         <div className="my-6 flex items-center gap-3 text-xs text-ink-soft">
@@ -480,7 +693,14 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
           onClose={() => setQueue(null)}
         />
       )}
-      {stayFor && <StayDialog event={event} guest={stayFor} onClose={() => setStayFor(null)} onSaved={refresh} />}
+      {stayFor && (
+        <StayDialog
+          event={event}
+          guest={stayFor}
+          onClose={() => setStayFor(null)}
+          onSaved={refresh}
+        />
+      )}
     </div>
   );
 }
@@ -512,19 +732,24 @@ function SendQueue({
     setI((n) => n + 1);
   };
   return (
-    <Dialog open onClose={onClose} title={done ? t('allDone') : t('guestOf', { i: i + 1, n: ids.length })}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={done ? t('allDone') : t('guestOf', { i: i + 1, n: ids.length })}
+    >
       {done ? (
         <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <p className="text-lg">
-            {t('sentN', { n: sent })}
-          </p>
+          <p className="text-lg">{t('sentN', { n: sent })}</p>
           <p className="text-ink-soft">{t('sentHint')}</p>
           <Button onClick={onClose}>{t('close')}</Button>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="h-px overflow-hidden bg-ink/10">
-            <div className="h-full bg-ink transition-[width] duration-500" style={{ width: `${(i / ids.length) * 100}%` }} />
+            <div
+              className="h-full bg-ink transition-[width] duration-500"
+              style={{ width: `${(i / ids.length) * 100}%` }}
+            />
           </div>
           <div>
             <p className="text-2xl">{g.salutation || g.name}</p>
@@ -532,7 +757,9 @@ function SendQueue({
               {g.phone ?? t('noNumberAsk')}
               {g.groupLabel ? `, ${g.groupLabel}` : ''}
             </p>
-            <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-ink/15 pl-3 text-sm text-ink-soft">{preview(g)}</p>
+            <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-ink/15 pl-3 text-sm text-ink-soft">
+              {preview(g)}
+            </p>
           </div>
           <Button size="lg" onClick={() => next('whatsapp')}>
             <WhatsAppIcon className="size-5" /> {t('sendWhatsapp')}
@@ -549,7 +776,8 @@ function SendQueue({
           </div>
           {i + 1 < ids.length && (
             <p className="flex items-center gap-1 text-sm text-ink-soft">
-              {t('next', { name: guests.find((x) => x.id === ids[i + 1])?.name ?? '' })} <ChevronRight className="size-4" aria-hidden />
+              {t('next', { name: guests.find((x) => x.id === ids[i + 1])?.name ?? '' })}{' '}
+              <ChevronRight className="size-4" aria-hidden />
             </p>
           )}
         </div>
@@ -559,13 +787,28 @@ function SendQueue({
 }
 
 /** Royale travel manager: what this guest sees in "Travel & stay". */
-function StayDialog({ event, guest, onClose, onSaved }: { event: EventDto; guest: GuestDto; onClose: () => void; onSaved: () => void }) {
+function StayDialog({
+  event,
+  guest,
+  onClose,
+  onSaved,
+}: {
+  event: EventDto;
+  guest: GuestDto;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const t = useTranslations('guests');
   const [stay, setStay] = useState<GuestStay>(guest.stay ?? {});
   const save = useMutation({
     mutationFn: () => {
-      const clean = Object.fromEntries(Object.entries(stay).filter(([, v]) => typeof v === 'string' && v.trim())) as GuestStay;
-      return api(`/events/${event.id}/guests/${guest.id}`, { method: 'PATCH', json: { stay: Object.keys(clean).length ? clean : null } });
+      const clean = Object.fromEntries(
+        Object.entries(stay).filter(([, v]) => typeof v === 'string' && v.trim()),
+      ) as GuestStay;
+      return api(`/events/${event.id}/guests/${guest.id}`, {
+        method: 'PATCH',
+        json: { stay: Object.keys(clean).length ? clean : null },
+      });
     },
     onSuccess: () => {
       toast.success(t('staySaved'));
@@ -576,7 +819,15 @@ function StayDialog({ event, guest, onClose, onSaved }: { event: EventDto; guest
   });
   const f = (key: keyof GuestStay, label: string, max: number, placeholder?: string) => (
     <Field label={label}>
-      {(id) => <Input id={id} maxLength={max} placeholder={placeholder} value={stay[key] ?? ''} onChange={(e) => setStay({ ...stay, [key]: e.target.value })} />}
+      {(id) => (
+        <Input
+          id={id}
+          maxLength={max}
+          placeholder={placeholder}
+          value={stay[key] ?? ''}
+          onChange={(e) => setStay({ ...stay, [key]: e.target.value })}
+        />
+      )}
     </Field>
   );
   return (

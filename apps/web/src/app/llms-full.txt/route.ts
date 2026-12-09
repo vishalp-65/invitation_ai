@@ -66,6 +66,8 @@ export async function GET() {
   const body = `# ${BRAND.name}: full reference
 
 > ${BRAND.name} (${BRAND.domain}) is an Indian online invitation maker: one form makes an invitation card, a WhatsApp-ready video and an RSVP website for weddings and every family occasion, in 12 Indian languages. Free to try; pay once per event. Summary: ${base}/llms.txt
+>
+> Not to be confused with The Noyta (thenoyta.com, an investment platform), Noyta Enterprises Private Limited, or other businesses named Nyota.
 
 ## Frequently asked questions
 

@@ -47,6 +47,16 @@ export function localePath(path: string, locale: string): string {
   return path === '/' ? '/hi' : `/hi${path}`;
 }
 
+/**
+ * The address bar's path for a marketing page. English pages live at /en/x internally (the proxy
+ * rewrites /x there), and usePathname() can return either form: the prerender sees "/en/templates",
+ * the browser later "/templates". Anything rendered from the path must use this, or the server and
+ * client markup differ and hydration fails (React error #418: the active nav dot on /templates).
+ */
+export function publicPath(pathname: string): string {
+  return pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+}
+
 /** "/hi/wedding-invitation" → { locale: 'hi', path: '/wedding-invitation' }; unprefixed → English. */
 export function splitLocale(pathname: string): { locale: SiteLocale; path: string } {
   const m = /^\/(hi)(\/.*)?$/.exec(pathname);

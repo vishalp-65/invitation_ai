@@ -4,23 +4,14 @@ import { clsx } from 'clsx';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { LIGHT_ONLY, THEME_KEY as KEY } from './theme-boot';
 
 export type ThemePref = 'light' | 'dark' | 'system';
 export type Theme = 'light' | 'dark';
 
-const KEY = 'cardai-theme';
-/** Guest-facing invitation sites keep their own designed look; everything else follows the theme. */
-const LIGHT_ONLY = /^\/i\/|^\/preview\//;
-
 export function isLightOnly(pathname: string) {
   return LIGHT_ONLY.test(pathname);
 }
-
-/**
- * Runs in <head> before first paint so there's no light flash on dark devices.
- * Kept tiny and dependency-free; mirrors `resolve()` below.
- */
-export const THEME_BOOT_SCRIPT = `(()=>{try{var p=localStorage.getItem('${KEY}')||'dark';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(${LIGHT_ONLY}.test(location.pathname))d=false;document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('cardai-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`;
 
 // ---- tiny external store (no context, no re-render cascade)
 const listeners = new Set<() => void>();

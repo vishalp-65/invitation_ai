@@ -186,7 +186,7 @@ export const MORE_OCCASION_PAGES: OccasionPage[] = [
   make('first-birthday', {
     name: n('First birthday', 'पहला जन्मदिन'),
     title: 'First Birthday Invitation Card & Video Maker',
-    description: 'Make a 1st birthday invitation card with your baby’s photo, a WhatsApp video and an RSVP page. Cute themes in Hindi, English and 10 more languages. Preview free.',
+    description: 'Make a 1st birthday invitation card with your baby’s photo, a WhatsApp video and an RSVP page. Cute themes in Hindi, English and more. Preview free.',
     h1: n('First birthday invitations', 'पहले जन्मदिन के निमंत्रण'),
     intro: n(
       'Balloons, cakes and storybook designs for the big first birthday, with your baby’s photo on the card, video and website.',
@@ -264,7 +264,7 @@ export const MORE_OCCASION_PAGES: OccasionPage[] = [
   make('satyanarayan-katha', {
     name: n('Satyanarayan Katha', 'सत्यनारायण कथा'),
     title: 'Satyanarayan Katha Invitation Card Maker',
-    description: 'Make a Satyanarayan Katha or puja invitation card in Hindi, a WhatsApp video and a page with the address on a map. Devotional designs. Preview every design free.',
+    description: 'Make a Satyanarayan Katha or puja invitation card in Hindi, a WhatsApp video and a page with the address on a map. Devotional designs. Preview free.',
     h1: n('Satyanarayan Katha invitations', 'सत्यनारायण कथा के निमंत्रण'),
     intro: n(
       'Devotional designs for the katha at home: a card with a blessing, a short video and a page with the time, address and prasad timing.',

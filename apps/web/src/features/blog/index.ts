@@ -30,12 +30,15 @@ import { post as firstBirthday } from './posts/first-birthday-invitation-message
 import { post as retirement } from './posts/retirement-party-invitation-message';
 import { post as shopOpening } from './posts/shop-opening-invitation-message';
 import { post as nimantranPatra } from './posts/nimantran-patra-format';
+import { post as muhurat2027 } from './posts/vivah-muhurat-2027';
+import { post as gujaratiKankotri } from './posts/gujarati-kankotri-matter';
+import { post as vsCanva } from './posts/noyta-vs-canva-wedding-invitation';
 import type { BlogPost } from './types';
 
 export type { BlogPost, Block } from './types';
 
 /** Every post, newest first (ties keep this order). Add a post: create it in ./posts and list it here. */
-export const POSTS: BlogPost[] = [eInviteWedding, cardMatterEnglish, saveTheDate, nimantranPatra, firstBirthday, retirement, shopOpening, nyota, formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
+export const POSTS: BlogPost[] = [gujaratiKankotri, muhurat2027, vsCanva, eInviteWedding, cardMatterEnglish, saveTheDate, nimantranPatra, firstBirthday, retirement, shopOpening, nyota, formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
   b.published.localeCompare(a.published),
 );
 

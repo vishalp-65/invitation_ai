@@ -439,7 +439,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
 
   page('upanayana', {
     name: { en: 'Thread ceremony', hi: 'उपनयन' },
-    title: 'Janeu & Upanayanam (Thread Ceremony) Invitation Maker',
+    title: 'Janeu & Upanayanam Thread Ceremony Invitation Maker',
     description:
       'Make an upanayanam, janeu or munj thread ceremony invitation card, WhatsApp video and RSVP website in Telugu, Kannada, Tamil, Marathi, Hindi and more.',
     h1: { en: 'Thread ceremony and upanayanam invitations', hi: 'उपनयन और जनेऊ संस्कार के निमंत्रण' },

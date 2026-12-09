@@ -17,10 +17,23 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
   const t = useTranslations('print');
   const { data: partners } = useQuery({
     queryKey: ['print-partners'],
-    queryFn: () => api<{ items: Array<{ id: string; name: string; city: string; state: string }> }>('/print/partners'),
+    queryFn: () =>
+      api<{ items: Array<{ id: string; name: string; city: string; state: string }> }>(
+        '/print/partners',
+      ),
     select: (d) => d.items,
   });
-  const [f, setF] = useState({ partnerId: '', quantity: 100, paperType: 'matte_300gsm', name: '', phone: '', line1: '', city: '', state: '', pincode: '' });
+  const [f, setF] = useState({
+    partnerId: '',
+    quantity: 100,
+    paperType: 'matte_300gsm',
+    name: '',
+    phone: '',
+    line1: '',
+    city: '',
+    state: '',
+    pincode: '',
+  });
 
   const order = useMutation({
     mutationFn: () =>
@@ -31,11 +44,21 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           partnerId: f.partnerId || undefined,
           quantity: f.quantity,
           paperType: f.paperType,
-          shippingAddress: { name: f.name, phone: f.phone, line1: f.line1, city: f.city, state: f.state, pincode: f.pincode },
+          shippingAddress: {
+            name: f.name,
+            phone: f.phone,
+            line1: f.line1,
+            city: f.city,
+            state: f.state,
+            pincode: f.pincode,
+          },
         },
       }),
     onSuccess: () => toast.success(t('sent')),
-    onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
+    onError: (err) =>
+      err instanceof ApiError && err.requiredFeature
+        ? onUpgrade()
+        : toast.error((err as Error).message),
   });
 
   if (!event.features.includes('print_pdf')) {
@@ -79,7 +102,18 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 </Select>
               )}
             </Field>
-            <Field label={t('quantity')}>{(id) => <Input id={id} type="number" min={25} max={5000} value={f.quantity} onChange={set('quantity')} />}</Field>
+            <Field label={t('quantity')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  type="number"
+                  min={25}
+                  max={5000}
+                  value={f.quantity}
+                  onChange={set('quantity')}
+                />
+              )}
+            </Field>
             <Field label={t('paper')}>
               {(id) => (
                 <Select id={id} value={f.paperType} onChange={set('paperType')}>
@@ -106,16 +140,71 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('name')}>{(id) => <Input id={id} required autoComplete="name" value={f.name} onChange={set('name')} />}</Field>
-            <Field label={t('mobile')}>{(id) => <Input id={id} required inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} />}</Field>
+            <Field label={t('name')}>
+              {(id) => (
+                <Input id={id} required autoComplete="name" value={f.name} onChange={set('name')} />
+              )}
+            </Field>
+            <Field label={t('mobile')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  required
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={f.phone}
+                  onChange={set('phone')}
+                />
+              )}
+            </Field>
             <div className="sm:col-span-2">
-              <Field label={t('address')}>{(id) => <Input id={id} required autoComplete="street-address" value={f.line1} onChange={set('line1')} />}</Field>
+              <Field label={t('address')}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    required
+                    autoComplete="street-address"
+                    value={f.line1}
+                    onChange={set('line1')}
+                  />
+                )}
+              </Field>
             </div>
-            <Field label={t('city')}>{(id) => <Input id={id} required autoComplete="address-level2" value={f.city} onChange={set('city')} />}</Field>
+            <Field label={t('city')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  required
+                  autoComplete="address-level2"
+                  value={f.city}
+                  onChange={set('city')}
+                />
+              )}
+            </Field>
             <div className="grid grid-cols-2 gap-4">
-              <Field label={t('state')}>{(id) => <Input id={id} required autoComplete="address-level1" value={f.state} onChange={set('state')} />}</Field>
+              <Field label={t('state')}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    required
+                    autoComplete="address-level1"
+                    value={f.state}
+                    onChange={set('state')}
+                  />
+                )}
+              </Field>
               <Field label={t('pin')}>
-                {(id) => <Input id={id} required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={f.pincode} onChange={set('pincode')} />}
+                {(id) => (
+                  <Input
+                    id={id}
+                    required
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    value={f.pincode}
+                    onChange={set('pincode')}
+                  />
+                )}
               </Field>
             </div>
           </div>
@@ -127,7 +216,9 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
         <ol className="mt-4 flex flex-col gap-4">
           {STEPS.map((step, i) => (
             <li key={step} className="flex gap-3 text-sm">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-ink/10 text-xs font-medium tabular-nums">{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-ink/10 text-xs font-medium tabular-nums">
+                {i + 1}
+              </span>
               <span className="pt-0.5 text-ink-soft">{step}</span>
             </li>
           ))}

@@ -1,6 +1,17 @@
 'use client';
 
-import { ceremonyPack, ceremonyStart, ceremonyText, findCeremony, functionIcon, type Ceremony, type EventContent, type EventDto, type EventFunctionInput, type UpdateEventInput } from '@cardai/shared';
+import {
+  ceremonyPack,
+  ceremonyStart,
+  ceremonyText,
+  findCeremony,
+  functionIcon,
+  type Ceremony,
+  type EventContent,
+  type EventDto,
+  type EventFunctionInput,
+  type UpdateEventInput,
+} from '@cardai/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -29,13 +40,29 @@ interface FnDraft {
 }
 
 const ICON_EMOJI: Record<string, string> = {
-  haldi: '🟡', mehendi: '🌿', sangeet: '🎶', baraat: '🐎', wedding: '🛕', pheras: '🔥', reception: '🥂', rings: '💍', puja: '🪔', nikah: '🌙', cake: '🎂', dinner: '🍽️', flower: '🌸',
+  haldi: '🟡',
+  mehendi: '🌿',
+  sangeet: '🎶',
+  baraat: '🐎',
+  wedding: '🛕',
+  pheras: '🔥',
+  reception: '🥂',
+  rings: '💍',
+  puja: '🪔',
+  nikah: '🌙',
+  cake: '🎂',
+  dinner: '🍽️',
+  flower: '🌸',
 };
 
 /** "2026-12-14" + "19:00" → ISO in IST. */
 const toIso = (date: string, time: string) => `${date}T${time || '18:00'}:00+05:30`;
 
-const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+const lines = (s: string) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 function fromEvent(e: EventDto): FnDraft[] {
   return e.functions.map((f) => {
@@ -71,7 +98,9 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
     const r = event.content.rsvpContacts ?? [];
     return [0, 1, 2].map((i) => ({ name: r[i]?.name ?? '', phone: r[i]?.phone ?? '' }));
   });
-  const [rsvpBy, setRsvpBy] = useState(event.settings.rsvpDeadline ? splitIso(event.settings.rsvpDeadline).date : '');
+  const [rsvpBy, setRsvpBy] = useState(
+    event.settings.rsvpDeadline ? splitIso(event.settings.rsvpDeadline).date : '',
+  );
 
   useEffect(() => {
     setFns(fromEvent(event));
@@ -79,15 +108,20 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
   }, [event]);
 
   const save = useMutation({
-    mutationFn: (patch: UpdateEventInput) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: patch }),
+    mutationFn: (patch: UpdateEventInput) =>
+      api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: patch }),
     onSuccess: (updated) => {
       qc.setQueryData(qk.event(event.id), updated);
       toast.success(t('saved'));
     },
-    onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
+    onError: (err) =>
+      err instanceof ApiError && err.requiredFeature
+        ? onUpgrade()
+        : toast.error((err as Error).message),
   });
 
-  const upFn = (key: string, patch: Partial<FnDraft>) => setFns((list) => list.map((f) => (f.key === key ? { ...f, ...patch } : f)));
+  const upFn = (key: string, patch: Partial<FnDraft>) =>
+    setFns((list) => list.map((f) => (f.key === key ? { ...f, ...patch } : f)));
   const move = (i: number, d: number) =>
     setFns((list) => {
       const j = i + d;
@@ -102,7 +136,8 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
   const have = new Set(fns.map((f) => findCeremony(f.name)?.id).filter(Boolean));
   const missing = pack.filter((c) => !have.has(c.id));
   /** The wedding day: the function that is the wedding itself, else the last one. */
-  const weddingDay = (fns.find((f) => findCeremony(f.name)?.day === 0) ?? fns[fns.length - 1])?.date;
+  const weddingDay = (fns.find((f) => findCeremony(f.name)?.day === 0) ?? fns[fns.length - 1])
+    ?.date;
   function addCeremonies(list: Ceremony[]) {
     if (!weddingDay) return toast.message(t('ceremonyNeedDate'));
     const main = fns.find((f) => f.venueName.trim()) ?? fns[0];
@@ -121,7 +156,9 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
       };
     });
     // Keep the schedule in date order.
-    setFns((l) => [...l, ...added].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)));
+    setFns((l) =>
+      [...l, ...added].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)),
+    );
     if (list.length > room) toast.message(t('ceremonyMax'));
   }
 
@@ -144,20 +181,28 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
       welcomeLines: lines(welcome).slice(0, 16),
       complimentsTitle: c.complimentsTitle?.trim() || undefined,
       complimentsLines: lines(compliments).slice(0, 12),
-      rsvpContacts: contacts.map((r) => ({ name: r.name.trim(), phone: r.phone.trim() })).filter((r) => r.name || r.phone),
+      rsvpContacts: contacts
+        .map((r) => ({ name: r.name.trim(), phone: r.phone.trim() }))
+        .filter((r) => r.name || r.phone),
       note: c.note?.trim() || undefined,
-      hashtag: c.hashtag?.trim() ? (c.hashtag.trim().startsWith('#') ? c.hashtag.trim() : `#${c.hashtag.trim()}`) : undefined,
+      hashtag: c.hashtag?.trim()
+        ? c.hashtag.trim().startsWith('#')
+          ? c.hashtag.trim()
+          : `#${c.hashtag.trim()}`
+        : undefined,
     };
-    save.mutate({ functions, content, settings: { rsvpDeadline: rsvpBy ? toIso(rsvpBy, '23:59') : null } });
+    save.mutate({
+      functions,
+      content,
+      settings: { rsvpDeadline: rsvpBy ? toIso(rsvpBy, '23:59') : null },
+    });
   }
 
   return (
     <section className="flex flex-col gap-6">
       <div>
         <h2 className="text-base font-medium">{t('title')}</h2>
-        <p className="mt-1 text-[0.95rem] text-ink-soft">
-          {t('body')}
-        </p>
+        <p className="mt-1 text-[0.95rem] text-ink-soft">{t('body')}</p>
       </div>
 
       {/* Functions */}
@@ -172,28 +217,104 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
                   {f.name || t('functionN', { n: i + 1 })}
                 </span>
                 <span className="flex text-ink-soft">
-                  <button type="button" aria-label={t('moveUp')} className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)}>
+                  <button
+                    type="button"
+                    aria-label={t('moveUp')}
+                    className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                  >
                     <ArrowUp className="size-4" />
                   </button>
-                  <button type="button" aria-label={t('moveDown')} className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30" disabled={i === fns.length - 1} onClick={() => move(i, 1)}>
+                  <button
+                    type="button"
+                    aria-label={t('moveDown')}
+                    className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
+                    disabled={i === fns.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
                     <ArrowDown className="size-4" />
                   </button>
-                  <button type="button" aria-label={t('removeFn')} className="grid size-8 place-items-center rounded text-sindoor hover:bg-sindoor/10 disabled:opacity-30" disabled={fns.length <= 1} onClick={() => setFns((l) => l.filter((x) => x.key !== f.key))}>
+                  <button
+                    type="button"
+                    aria-label={t('removeFn')}
+                    className="grid size-8 place-items-center rounded text-sindoor hover:bg-sindoor/10 disabled:opacity-30"
+                    disabled={fns.length <= 1}
+                    onClick={() => setFns((l) => l.filter((x) => x.key !== f.key))}
+                  >
                     <Trash2 className="size-4" />
                   </button>
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2" lang={event.language}>
-                <Field label={t('name')}>{(id) => <Input id={id} value={f.name} placeholder={t('namePh')} onChange={(e) => upFn(f.key, { name: e.target.value })} />}</Field>
+                <Field label={t('name')}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={f.name}
+                      placeholder={t('namePh')}
+                      onChange={(e) => upFn(f.key, { name: e.target.value })}
+                    />
+                  )}
+                </Field>
                 <div className="grid grid-cols-[1.35fr_1fr] gap-3">
-                  <Field label={t('date')}>{(id) => <DatePicker id={id} value={f.date} onChange={(v) => upFn(f.key, { date: v })} />}</Field>
-                  <Field label={t('time')}>{(id) => <TimePicker id={id} value={f.time} onChange={(v) => upFn(f.key, { time: v })} />}</Field>
+                  <Field label={t('date')}>
+                    {(id) => (
+                      <DatePicker
+                        id={id}
+                        value={f.date}
+                        onChange={(v) => upFn(f.key, { date: v })}
+                      />
+                    )}
+                  </Field>
+                  <Field label={t('time')}>
+                    {(id) => (
+                      <TimePicker
+                        id={id}
+                        value={f.time}
+                        onChange={(v) => upFn(f.key, { time: v })}
+                      />
+                    )}
+                  </Field>
                 </div>
-                <Field label={t('venue')}>{(id) => <Input id={id} value={f.venueName} onChange={(e) => upFn(f.key, { venueName: e.target.value })} />}</Field>
-                <Field label={t('address')}>{(id) => <Input id={id} value={f.venueAddress} onChange={(e) => upFn(f.key, { venueAddress: e.target.value })} />}</Field>
-                <Field label={t('dress')}>{(id) => <Input id={id} value={f.dressCode} placeholder={t('dressPh')} onChange={(e) => upFn(f.key, { dressCode: e.target.value })} />}</Field>
+                <Field label={t('venue')}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={f.venueName}
+                      onChange={(e) => upFn(f.key, { venueName: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <Field label={t('address')}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={f.venueAddress}
+                      onChange={(e) => upFn(f.key, { venueAddress: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <Field label={t('dress')}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={f.dressCode}
+                      placeholder={t('dressPh')}
+                      onChange={(e) => upFn(f.key, { dressCode: e.target.value })}
+                    />
+                  )}
+                </Field>
                 <Field label={t('desc')}>
-                  {(id) => <Input id={id} value={f.notes} maxLength={300} placeholder={t('descPh')} onChange={(e) => upFn(f.key, { notes: e.target.value })} />}
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={f.notes}
+                      maxLength={300}
+                      placeholder={t('descPh')}
+                      onChange={(e) => upFn(f.key, { notes: e.target.value })}
+                    />
+                  )}
                 </Field>
               </div>
             </li>
@@ -206,7 +327,19 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
           disabled={fns.length >= 12}
           onClick={() => {
             const last = fns[fns.length - 1];
-            setFns((l) => [...l, { key: `new-${Date.now()}`, name: '', date: last?.date ?? '', time: '18:00', venueName: last?.venueName ?? '', venueAddress: last?.venueAddress ?? '', dressCode: '', notes: '' }]);
+            setFns((l) => [
+              ...l,
+              {
+                key: `new-${Date.now()}`,
+                name: '',
+                date: last?.date ?? '',
+                time: '18:00',
+                venueName: last?.venueName ?? '',
+                venueAddress: last?.venueAddress ?? '',
+                dressCode: '',
+                notes: '',
+              },
+            ]);
           }}
         >
           <Plus className="size-4" /> {t('addFn')}
@@ -230,7 +363,12 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
                 </button>
               ))}
               {missing.length > 1 && (
-                <Button size="sm" variant="line" disabled={fns.length >= 12} onClick={() => addCeremonies(missing)}>
+                <Button
+                  size="sm"
+                  variant="line"
+                  disabled={fns.length >= 12}
+                  onClick={() => addCeremonies(missing)}
+                >
                   {t('ceremonyAll')}
                 </Button>
               )}
@@ -244,16 +382,48 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
         <div className="flex flex-col gap-3">
           <h3 className="text-[1.0625rem]">{t('welcome')}</h3>
           <Field label={t('heading')} hint={t('welcomeHint')}>
-            {(id, desc) => <Input id={id} aria-describedby={desc} value={c.welcomeTitle ?? ''} onChange={(e) => setC({ ...c, welcomeTitle: e.target.value })} />}
+            {(id, desc) => (
+              <Input
+                id={id}
+                aria-describedby={desc}
+                value={c.welcomeTitle ?? ''}
+                onChange={(e) => setC({ ...c, welcomeTitle: e.target.value })}
+              />
+            )}
           </Field>
-          <Field label={t('names')}>{(id) => <Textarea id={id} rows={4} value={welcome} onChange={(e) => setWelcome(e.target.value)} />}</Field>
+          <Field label={t('names')}>
+            {(id) => (
+              <Textarea
+                id={id}
+                rows={4}
+                value={welcome}
+                onChange={(e) => setWelcome(e.target.value)}
+              />
+            )}
+          </Field>
         </div>
         <div className="flex flex-col gap-3">
           <h3 className="text-[1.0625rem]">{t('compliments')}</h3>
           <Field label={t('heading')} hint={t('complimentsHint')}>
-            {(id, desc) => <Input id={id} aria-describedby={desc} value={c.complimentsTitle ?? ''} onChange={(e) => setC({ ...c, complimentsTitle: e.target.value })} />}
+            {(id, desc) => (
+              <Input
+                id={id}
+                aria-describedby={desc}
+                value={c.complimentsTitle ?? ''}
+                onChange={(e) => setC({ ...c, complimentsTitle: e.target.value })}
+              />
+            )}
           </Field>
-          <Field label={t('names')}>{(id) => <Textarea id={id} rows={4} value={compliments} onChange={(e) => setCompliments(e.target.value)} />}</Field>
+          <Field label={t('names')}>
+            {(id) => (
+              <Textarea
+                id={id}
+                rows={4}
+                value={compliments}
+                onChange={(e) => setCompliments(e.target.value)}
+              />
+            )}
+          </Field>
         </div>
       </div>
 
@@ -263,22 +433,76 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
         <div className="grid gap-3 sm:grid-cols-2">
           {contacts.map((r, i) => (
             <div key={i} className="contents">
-              <Field label={t('contactN', { n: i + 1 })}>{(id) => <Input id={id} value={r.name} onChange={(e) => setContacts(contacts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />}</Field>
-              <Field label={t('phone')}>{(id) => <Input id={id} type="tel" inputMode="tel" value={r.phone} onChange={(e) => setContacts(contacts.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))} />}</Field>
+              <Field label={t('contactN', { n: i + 1 })}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    value={r.name}
+                    onChange={(e) =>
+                      setContacts(
+                        contacts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
+                      )
+                    }
+                  />
+                )}
+              </Field>
+              <Field label={t('phone')}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="tel"
+                    inputMode="tel"
+                    value={r.phone}
+                    onChange={(e) =>
+                      setContacts(
+                        contacts.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)),
+                      )
+                    }
+                  />
+                )}
+              </Field>
             </div>
           ))}
         </div>
         <Field label={t('rsvpBy')} hint={t('rsvpByHint')}>
-          {(id, desc) => <DatePicker id={id} aria-describedby={desc} className="max-w-64" clearable min={todayYmd()} value={rsvpBy} onChange={setRsvpBy} />}
+          {(id, desc) => (
+            <DatePicker
+              id={id}
+              aria-describedby={desc}
+              className="max-w-64"
+              clearable
+              min={todayYmd()}
+              value={rsvpBy}
+              onChange={setRsvpBy}
+            />
+          )}
         </Field>
       </div>
 
       {/* Note & hashtag */}
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]" lang={event.language}>
         <Field label={t('note')} hint={t('noteHint')}>
-          {(id, desc) => <Input id={id} aria-describedby={desc} maxLength={240} value={c.note ?? ''} onChange={(e) => setC({ ...c, note: e.target.value })} />}
+          {(id, desc) => (
+            <Input
+              id={id}
+              aria-describedby={desc}
+              maxLength={240}
+              value={c.note ?? ''}
+              onChange={(e) => setC({ ...c, note: e.target.value })}
+            />
+          )}
         </Field>
-        <Field label={t('hashtag')}>{(id) => <Input id={id} maxLength={40} placeholder="#PriyaWedsRahul" value={c.hashtag ?? ''} onChange={(e) => setC({ ...c, hashtag: e.target.value })} />}</Field>
+        <Field label={t('hashtag')}>
+          {(id) => (
+            <Input
+              id={id}
+              maxLength={40}
+              placeholder="#PriyaWedsRahul"
+              value={c.hashtag ?? ''}
+              onChange={(e) => setC({ ...c, hashtag: e.target.value })}
+            />
+          )}
+        </Field>
       </div>
 
       <Button onClick={submit} loading={save.isPending} className="self-start">

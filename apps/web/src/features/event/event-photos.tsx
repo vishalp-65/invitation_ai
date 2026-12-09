@@ -31,7 +31,17 @@ const isPhoto = (m: MediaAssetDto) => m.contentType.startsWith('image/');
  * paste), reorder, edit (filters, crop, AI styles) and bring back earlier photos from the library.
  * Lists always show the small thumbnail copy, never the full photo.
  */
-export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { event: EventDto; onChange?: () => void; onUpgrade?: () => void; compact?: boolean }) {
+export function EventPhotos({
+  event,
+  onChange,
+  onUpgrade,
+  compact = false,
+}: {
+  event: EventDto;
+  onChange?: () => void;
+  onUpgrade?: () => void;
+  compact?: boolean;
+}) {
   const L = useL();
   const qc = useQueryClient();
   const { data: media } = useEventMedia(event.id);
@@ -43,13 +53,19 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
   const ids = event.settings.photoAssetIds;
   const byId = new Map((media ?? []).map((m) => [m.id, m]));
   const photos = ids.map((id) => byId.get(id)).filter((m): m is MediaAssetDto => Boolean(m));
-  const unused = (media ?? []).filter((m) => isPhoto(m) && !ids.includes(m.id) ).slice(0, 24);
+  const unused = (media ?? []).filter((m) => isPhoto(m) && !ids.includes(m.id)).slice(0, 24);
 
   const save = useMutation({
-    mutationFn: (photoAssetIds: string[]) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { settings: { photoAssetIds } } satisfies UpdateEventInput }),
+    mutationFn: (photoAssetIds: string[]) =>
+      api<EventDto>(`/events/${event.id}`, {
+        method: 'PATCH',
+        json: { settings: { photoAssetIds } } satisfies UpdateEventInput,
+      }),
     onMutate: (photoAssetIds) => {
       // Instant reorder / remove on screen; the server copy follows.
-      qc.setQueryData<EventDto>(qk.event(event.id), (e) => (e ? { ...e, settings: { ...e.settings, photoAssetIds } } : e));
+      qc.setQueryData<EventDto>(qk.event(event.id), (e) =>
+        e ? { ...e, settings: { ...e.settings, photoAssetIds } } : e,
+      );
     },
     onSuccess: (updated) => {
       qc.setQueryData(qk.event(event.id), updated);
@@ -62,7 +78,9 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
   });
   /** New photos go straight into the list on screen (no waiting for a refetch). */
   const addToMedia = (assets: MediaAssetDto[]) =>
-    qc.setQueryData<{ items: MediaAssetDto[] }>(['events', event.id, 'media'], (d) => ({ items: [...assets, ...(d?.items ?? []).filter((m) => !assets.some((a) => a.id === m.id))] }));
+    qc.setQueryData<{ items: MediaAssetDto[] }>(['events', event.id, 'media'], (d) => ({
+      items: [...assets, ...(d?.items ?? []).filter((m) => !assets.some((a) => a.id === m.id))],
+    }));
 
   // Free the device previews when the panel goes away.
   const pendingRef = useRef(pending);
@@ -74,19 +92,27 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
     if (list.length && !files.length) return toast.error(L('Use a JPG, PNG or WebP photo.'));
     if (!files.length) return;
     const room = MAX - ids.length - pending.length;
-    if (room <= 0) return toast.message(L('Up to {max} photos. Remove one to add another.', { max: MAX }));
+    if (room <= 0)
+      return toast.message(L('Up to {max} photos. Remove one to add another.', { max: MAX }));
     const take = files.slice(0, room);
-    if (files.length > room) toast.message(L('Only {room} more fit. Up to {max} photos.', { room, max: MAX }));
-    const batch = take.map((f, i) => ({ key: `${Date.now()}-${i}`, preview: URL.createObjectURL(f), status: { step: 'preparing' } as UploadStatus }));
+    if (files.length > room)
+      toast.message(L('Only {room} more fit. Up to {max} photos.', { room, max: MAX }));
+    const batch = take.map((f, i) => ({
+      key: `${Date.now()}-${i}`,
+      preview: URL.createObjectURL(f),
+      status: { step: 'preparing' } as UploadStatus,
+    }));
     setPending((p) => [...p, ...batch]);
     try {
       const { done, failed } = await uploadPhotos(event.id, take, {
-        onStatus: (i, status) => setPending((p) => p.map((x) => (x.key === batch[i]!.key ? { ...x, status } : x))),
+        onStatus: (i, status) =>
+          setPending((p) => p.map((x) => (x.key === batch[i]!.key ? { ...x, status } : x))),
       });
       if (failed.length) toast.error(failureSummary(failed));
       if (done.length) {
         addToMedia(done);
-        const current = qc.getQueryData<EventDto>(qk.event(event.id))?.settings.photoAssetIds ?? ids;
+        const current =
+          qc.getQueryData<EventDto>(qk.event(event.id))?.settings.photoAssetIds ?? ids;
         save.mutate([...current, ...done.map((d) => d.id)].slice(0, MAX));
       }
     } catch (err) {
@@ -109,8 +135,14 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
     addToMedia([asset]);
     const i = ids.indexOf(oldId);
     if (i < 0) return save.mutate([...ids, asset.id].slice(0, MAX));
-    if (keepOriginal && ids.length < MAX) return save.mutate([...ids.slice(0, i + 1), asset.id, ...ids.slice(i + 1)]);
-    if (keepOriginal) toast.message(L('All 6 places are used, so the edit replaced the photo. The original is in your library.'));
+    if (keepOriginal && ids.length < MAX)
+      return save.mutate([...ids.slice(0, i + 1), asset.id, ...ids.slice(i + 1)]);
+    if (keepOriginal)
+      toast.message(
+        L(
+          'All 6 places are used, so the edit replaced the photo. The original is in your library.',
+        ),
+      );
     save.mutate(ids.map((x) => (x === oldId ? asset.id : x)));
   };
 
@@ -124,7 +156,10 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
 
   return (
     <section
-      className={clsx('rounded-[12px] border p-4 transition-colors', dropping ? 'border-primary bg-primary/5' : 'border-ink/10')}
+      className={clsx(
+        'rounded-[12px] border p-4 transition-colors',
+        dropping ? 'border-primary bg-primary/5' : 'border-ink/10',
+      )}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
@@ -142,7 +177,11 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
         <div className="min-w-0">
           <h3 className="font-semibold">{L('Your photos')}</h3>
           <p className="mt-0.5 text-sm text-ink-soft">
-            {compact ? L('Shown in your card, video and website.') : L('Shown in your card, video and website. The first photo is the cover; couple designs use the first two.')}
+            {compact
+              ? L('Shown in your card, video and website.')
+              : L(
+                  'Shown in your card, video and website. The first photo is the cover; couple designs use the first two.',
+                )}
           </p>
         </div>
         <span className="shrink-0 font-mono text-xs text-ink-soft">
@@ -152,12 +191,31 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
 
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {photos.map((p, i) => (
-          <li key={p.id} className="group relative aspect-[3/4] overflow-hidden rounded-[8px] bg-ink/5">
-            <button type="button" onClick={() => setEditing({ id: p.id, url: p.url })} className="block size-full" aria-label={`${L('Edit photo')} ${i + 1}`}>
+          <li
+            key={p.id}
+            className="group relative aspect-[3/4] overflow-hidden rounded-[8px] bg-ink/5"
+          >
+            <button
+              type="button"
+              onClick={() => setEditing({ id: p.id, url: p.url })}
+              className="block size-full"
+              aria-label={`${L('Edit photo')} ${i + 1}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- small stored thumbnail */}
-              <img src={p.thumbUrl ?? p.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" style={p.focus ? { objectPosition: `${p.focus.x}% ${p.focus.y}%` } : undefined} />
+              <img
+                src={p.thumbUrl ?? p.url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+                style={p.focus ? { objectPosition: `${p.focus.x}% ${p.focus.y}%` } : undefined}
+              />
             </button>
-            {i === 0 && <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">{L('Cover')}</span>}
+            {i === 0 && (
+              <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                {L('Cover')}
+              </span>
+            )}
             <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
               <div className="flex gap-1">
                 {i > 0 && (
@@ -167,10 +225,16 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
                 )}
               </div>
               <div className="flex gap-1">
-                <PhotoButton label={L('Edit, filters and AI styles')} onClick={() => setEditing({ id: p.id, url: p.url })}>
+                <PhotoButton
+                  label={L('Edit, filters and AI styles')}
+                  onClick={() => setEditing({ id: p.id, url: p.url })}
+                >
                   <Wand2 className="size-3.5" />
                 </PhotoButton>
-                <PhotoButton label={L('Remove')} onClick={() => save.mutate(ids.filter((x) => x !== p.id))}>
+                <PhotoButton
+                  label={L('Remove')}
+                  onClick={() => save.mutate(ids.filter((x) => x !== p.id))}
+                >
                   <Trash2 className="size-3.5" />
                 </PhotoButton>
               </div>
@@ -183,10 +247,19 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
             <img src={p.preview} alt="" className="size-full object-cover opacity-60" />
             <div className="absolute inset-x-2 bottom-2">
               <div className="h-1.5 overflow-hidden rounded-full bg-white/50">
-                <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${p.status.step === 'saving' ? 100 : p.status.step === 'preparing' ? 4 : (p.status.pct ?? 0)}%` }} />
+                <div
+                  className="h-full bg-primary transition-[width] duration-300"
+                  style={{
+                    width: `${p.status.step === 'saving' ? 100 : p.status.step === 'preparing' ? 4 : (p.status.pct ?? 0)}%`,
+                  }}
+                />
               </div>
               <p className="mt-1 text-center text-[10px] font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
-                {p.status.step === 'preparing' ? L('Preparing…') : p.status.step === 'saving' ? L('Finishing…') : `${p.status.pct ?? 0}%`}
+                {p.status.step === 'preparing'
+                  ? L('Preparing…')
+                  : p.status.step === 'saving'
+                    ? L('Finishing…')
+                    : `${p.status.pct ?? 0}%`}
               </p>
             </div>
           </li>
@@ -200,7 +273,9 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
             >
               <ImagePlus className="size-5" aria-hidden />
               {L('Add photos')}
-              <span className="text-[10px] leading-tight max-sm:hidden">{L('or drop them here')}</span>
+              <span className="text-[10px] leading-tight max-sm:hidden">
+                {L('or drop them here')}
+              </span>
             </button>
           </li>
         )}
@@ -208,19 +283,30 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
 
       {photos.length > 0 && !compact && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft">
-          <Wand2 className="size-3.5 shrink-0" aria-hidden /> {L('Tap a photo for filters, crop and AI styles. Your original stays in the library.')}
+          <Wand2 className="size-3.5 shrink-0" aria-hidden />{' '}
+          {L('Tap a photo for filters, crop and AI styles. Your original stays in the library.')}
         </p>
       )}
 
       {unused.length > 0 && (
         <div className="mt-3 border-t border-ink/10 pt-3">
-          <button type="button" onClick={() => setLibrary((o) => !o)} aria-expanded={library} className="flex w-full items-center justify-between text-sm font-medium">
+          <button
+            type="button"
+            onClick={() => setLibrary((o) => !o)}
+            aria-expanded={library}
+            className="flex w-full items-center justify-between text-sm font-medium"
+          >
             {L('Library')} · {unused.length}
-            <ChevronDown className={clsx('size-4 transition-transform', library && 'rotate-180')} aria-hidden />
+            <ChevronDown
+              className={clsx('size-4 transition-transform', library && 'rotate-180')}
+              aria-hidden
+            />
           </button>
           {library && (
             <>
-              <p className="mt-1 text-xs text-ink-soft">{L('Earlier photos, originals and AI versions. Tap one to use it again.')}</p>
+              <p className="mt-1 text-xs text-ink-soft">
+                {L('Earlier photos, originals and AI versions. Tap one to use it again.')}
+              </p>
               <ul className="mt-2 grid grid-cols-5 gap-1.5">
                 {unused.map((m) => (
                   <li key={m.id}>
@@ -232,7 +318,13 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
                       className="group relative block aspect-square w-full overflow-hidden rounded-[8px] bg-ink/5 disabled:opacity-50"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- small stored thumbnail */}
-                      <img src={m.thumbUrl ?? m.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+                      <img
+                        src={m.thumbUrl ?? m.url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                      />
                       <span className="absolute inset-0 grid place-items-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100">
                         <Plus className="size-4" aria-hidden />
                       </span>
@@ -245,13 +337,38 @@ export function EventPhotos({ event, onChange, onUpgrade, compact = false }: { e
         </div>
       )}
 
-      <input ref={fileRef} type="file" accept={ACCEPT.join(',')} multiple hidden onChange={(e) => void add([...(e.target.files ?? [])])} />
-      <PhotoEditor eventId={event.id} photo={editing} onClose={() => setEditing(null)} onSaved={(asset, keep) => editing && onEdited(asset, keep, editing.id)} onUpgrade={onUpgrade} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept={ACCEPT.join(',')}
+        multiple
+        hidden
+        onChange={(e) => void add([...(e.target.files ?? [])])}
+      />
+      <PhotoEditor
+        eventId={event.id}
+        photo={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(asset, keep) => editing && onEdited(asset, keep, editing.id)}
+        onUpgrade={onUpgrade}
+      />
     </section>
   );
 }
 
-function PhotoButton({ label, onClick, disabled, children, className }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode; className?: string }) {
+function PhotoButton({
+  label,
+  onClick,
+  disabled,
+  children,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <button
       type="button"
@@ -259,7 +376,10 @@ function PhotoButton({ label, onClick, disabled, children, className }: { label:
       disabled={disabled}
       aria-label={label}
       data-tip={label}
-      className={clsx('grid size-7 place-items-center rounded-[6px] bg-white/90 text-neutral-800 hover:bg-white disabled:opacity-50', className)}
+      className={clsx(
+        'grid size-7 place-items-center rounded-[6px] bg-white/90 text-neutral-800 hover:bg-white disabled:opacity-50',
+        className,
+      )}
     >
       {children}
     </button>

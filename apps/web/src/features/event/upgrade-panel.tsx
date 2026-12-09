@@ -1,6 +1,12 @@
 'use client';
 
-import { customPlans, formatINR, type CouponQuoteDto, type EventDto, type ProductCode } from '@cardai/shared';
+import {
+  customPlans,
+  formatINR,
+  type CouponQuoteDto,
+  type EventDto,
+  type ProductCode,
+} from '@cardai/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Check, ShieldCheck, Tag, X } from 'lucide-react';
@@ -16,7 +22,18 @@ import { track } from '@/lib/track';
 import { controlClass } from '@/components/ui/field';
 import { Panel, StatusPill } from './panel-ui';
 
-const ORDER: ProductCode[] = ['combo', 'website', 'website_royale', 'royale_upgrade', 'card', 'video', 'ai_clip', 'ai_backgrounds', 'site_year', 'print'];
+const ORDER: ProductCode[] = [
+  'combo',
+  'website',
+  'website_royale',
+  'royale_upgrade',
+  'card',
+  'video',
+  'ai_clip',
+  'ai_backgrounds',
+  'site_year',
+  'print',
+];
 
 /** Hide offers that don't apply to this invitation (e.g. the Royale upgrade before Premium). */
 function visible(code: string, features: string[]) {
@@ -44,7 +61,10 @@ export function UpgradePanel({ event }: { event: EventDto }) {
     track('upgrade_view', { props: { eventId: event.id } });
   }, [event.id]);
   const [couponInput, setCouponInput] = useState('');
-  const [coupon, setCoupon] = useState<{ code: string; quotes: Partial<Record<string, CouponQuoteDto>> } | null>(null);
+  const [coupon, setCoupon] = useState<{
+    code: string;
+    quotes: Partial<Record<string, CouponQuoteDto>>;
+  } | null>(null);
   const [checking, setChecking] = useState(false);
 
   /** Checks the code against every product shown; it may only apply to some of them. */
@@ -53,11 +73,21 @@ export function UpgradePanel({ event }: { event: EventDto }) {
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     setChecking(true);
-    const results = await Promise.allSettled(codes.map((c) => api<CouponQuoteDto>('/offers/coupon/quote', { method: 'POST', json: { code, productCode: c } }).then((q) => [c, q] as const)));
+    const results = await Promise.allSettled(
+      codes.map((c) =>
+        api<CouponQuoteDto>('/offers/coupon/quote', {
+          method: 'POST',
+          json: { code, productCode: c },
+        }).then((q) => [c, q] as const),
+      ),
+    );
     setChecking(false);
-    const quotes = Object.fromEntries(results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
+    const quotes = Object.fromEntries(
+      results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])),
+    );
     if (!Object.keys(quotes).length) {
-      const first = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+      const first = results.find((r) => r.status === 'rejected') as
+        PromiseRejectedResult | undefined;
       toast.error(first?.reason instanceof ApiError ? first.reason.message : t('badCoupon'));
       return;
     }
@@ -97,16 +127,25 @@ export function UpgradePanel({ event }: { event: EventDto }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {offers?.sale ? (
             <StatusPill tone="gold">
-              <Tag className="size-3.5" aria-hidden /> {t('saleOff', { name: offers.sale.name, percent: offers.sale.percentOff })}
+              <Tag className="size-3.5" aria-hidden />{' '}
+              {t('saleOff', { name: offers.sale.name, percent: offers.sale.percentOff })}
             </StatusPill>
           ) : (
             <span />
           )}
-          <form onSubmit={(e) => void applyCoupon(e)} className="flex w-full items-center gap-2 sm:max-w-sm">
+          <form
+            onSubmit={(e) => void applyCoupon(e)}
+            className="flex w-full items-center gap-2 sm:max-w-sm"
+          >
             {coupon ? (
               <p className="flex h-10 flex-1 items-center gap-2 rounded-lg border border-leaf/40 bg-leaf/10 px-3 text-sm font-medium text-leaf">
                 <Check className="size-4" /> {t('applied', { code: coupon.code })}
-                <button type="button" onClick={() => setCoupon(null)} aria-label={t('removeCoupon')} className="ml-auto rounded-md p-1 hover:bg-leaf/15">
+                <button
+                  type="button"
+                  onClick={() => setCoupon(null)}
+                  aria-label={t('removeCoupon')}
+                  className="ml-auto rounded-md p-1 hover:bg-leaf/15"
+                >
                   <X className="size-4" />
                 </button>
               </p>
@@ -123,7 +162,12 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                   maxLength={24}
                   className={`${controlClass} h-10 min-w-0 flex-1 px-3 text-sm uppercase tracking-wide`}
                 />
-                <Button type="submit" variant="line" loading={checking} disabled={!couponInput.trim()}>
+                <Button
+                  type="submit"
+                  variant="line"
+                  loading={checking}
+                  disabled={!couponInput.trim()}
+                >
                   {t('apply')}
                 </Button>
               </>
@@ -133,65 +177,89 @@ export function UpgradePanel({ event }: { event: EventDto }) {
       </Panel>
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {codes.filter((code) => products[code] && !products[code].disabled).map((code) => {
-          const p = products[code]!;
-          const q = coupon?.quotes[code];
-          const pay = q ? q.totalPaise : p.pricePaise;
-          const was = q ? p.pricePaise : p.mrpPaise;
-          const save = was && was > pay ? Math.round((1 - pay / was) * 100) : 0;
-          const owned = p.features.every((f) => event.features.includes(f)) && !p.credits;
-          const hl = p.highlight && !owned;
-          return (
-            <li
-              key={code}
-              className={clsx(
-                'flex flex-col rounded-[var(--radius-card)] border p-5',
-                hl ? 'border-plum bg-plum text-white sm:col-span-2 lg:col-span-1 lg:row-span-2 dark:border-gold/40 dark:bg-plum-deep' : 'border-ink/10 bg-surface',
-                owned && 'opacity-80',
-              )}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-base font-medium">{p.name}</h3>
-                {owned ? (
-                  <StatusPill tone="leaf">{t('unlocked')}</StatusPill>
-                ) : hl ? (
-                  <span className="whitespace-nowrap bg-ink px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-widest text-ivory">{t('bestValue')}</span>
-                ) : (
-                  save > 0 && <span className="rounded-md bg-leaf/10 px-2 py-0.5 text-xs font-medium text-leaf">{t('saveN', { n: save })}</span>
+        {codes
+          .filter((code) => products[code] && !products[code].disabled)
+          .map((code) => {
+            const p = products[code]!;
+            const q = coupon?.quotes[code];
+            const pay = q ? q.totalPaise : p.pricePaise;
+            const was = q ? p.pricePaise : p.mrpPaise;
+            const save = was && was > pay ? Math.round((1 - pay / was) * 100) : 0;
+            const owned = p.features.every((f) => event.features.includes(f)) && !p.credits;
+            const hl = p.highlight && !owned;
+            return (
+              <li
+                key={code}
+                className={clsx(
+                  'flex flex-col rounded-[var(--radius-card)] border p-5',
+                  hl
+                    ? 'border-plum bg-plum text-white sm:col-span-2 lg:col-span-1 lg:row-span-2 dark:border-gold/40 dark:bg-plum-deep'
+                    : 'border-ink/10 bg-surface',
+                  owned && 'opacity-80',
                 )}
-              </div>
-              <p className="mt-3 flex flex-wrap items-baseline gap-2">
-                <span className="font-display text-3xl leading-none">{formatINR(pay)}</span>
-                {was && was > pay && <s className="text-sm opacity-60">{formatINR(was)}</s>}
-                {q && <span className="rounded-md bg-leaf px-2 py-0.5 text-xs font-medium text-white">{q.code}</span>}
-              </p>
-              <p className={clsx('mt-3 text-[0.9375rem]', hl ? 'text-white/85' : 'text-ink-soft')}>{p.description}</p>
-              <div className="mt-auto pt-5">
-                {owned ? (
-                  <p className="flex items-center gap-2 text-sm font-medium text-leaf">
-                    <Check className="size-4" /> {t('already')}
-                  </p>
-                ) : (
-                  <Button
-                    variant={hl ? 'solid' : 'line'}
-                    className={clsx('w-full', hl && '!bg-white !text-black hover:!bg-white/90')}
-                    onClick={() => purchase(code)}
-                    loading={busy === code}
-                  >
-                    {t('pay', { amount: formatINR(pay) })}
-                  </Button>
-                )}
-                {code === 'ai_clip' && event.credits.ai_clip ? <p className="mt-2 text-sm">{t('clipCredits', { n: event.credits.ai_clip })}</p> : null}
-                {code === 'site_year' && event.credits.site_extra_year ? (
-                  <p className="mt-2 text-sm">
-                    {t('extraYears', { n: event.credits.site_extra_year })}
-                  </p>
-                ) : null}
-                {code === 'ai_backgrounds' && event.credits.ai_background ? <p className="mt-2 text-sm">{t('bgCredits', { n: event.credits.ai_background })}</p> : null}
-              </div>
-            </li>
-          );
-        })}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-medium">{p.name}</h3>
+                  {owned ? (
+                    <StatusPill tone="leaf">{t('unlocked')}</StatusPill>
+                  ) : hl ? (
+                    <span className="whitespace-nowrap bg-ink px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-widest text-ivory">
+                      {t('bestValue')}
+                    </span>
+                  ) : (
+                    save > 0 && (
+                      <span className="rounded-md bg-leaf/10 px-2 py-0.5 text-xs font-medium text-leaf">
+                        {t('saveN', { n: save })}
+                      </span>
+                    )
+                  )}
+                </div>
+                <p className="mt-3 flex flex-wrap items-baseline gap-2">
+                  <span className="font-display text-3xl leading-none">{formatINR(pay)}</span>
+                  {was && was > pay && <s className="text-sm opacity-60">{formatINR(was)}</s>}
+                  {q && (
+                    <span className="rounded-md bg-leaf px-2 py-0.5 text-xs font-medium text-white">
+                      {q.code}
+                    </span>
+                  )}
+                </p>
+                <p
+                  className={clsx('mt-3 text-[0.9375rem]', hl ? 'text-white/85' : 'text-ink-soft')}
+                >
+                  {p.description}
+                </p>
+                <div className="mt-auto pt-5">
+                  {owned ? (
+                    <p className="flex items-center gap-2 text-sm font-medium text-leaf">
+                      <Check className="size-4" /> {t('already')}
+                    </p>
+                  ) : (
+                    <Button
+                      variant={hl ? 'solid' : 'line'}
+                      className={clsx('w-full', hl && '!bg-white !text-black hover:!bg-white/90')}
+                      onClick={() => purchase(code)}
+                      loading={busy === code}
+                    >
+                      {t('pay', { amount: formatINR(pay) })}
+                    </Button>
+                  )}
+                  {code === 'ai_clip' && event.credits.ai_clip ? (
+                    <p className="mt-2 text-sm">{t('clipCredits', { n: event.credits.ai_clip })}</p>
+                  ) : null}
+                  {code === 'site_year' && event.credits.site_extra_year ? (
+                    <p className="mt-2 text-sm">
+                      {t('extraYears', { n: event.credits.site_extra_year })}
+                    </p>
+                  ) : null}
+                  {code === 'ai_backgrounds' && event.credits.ai_background ? (
+                    <p className="mt-2 text-sm">
+                      {t('bgCredits', { n: event.credits.ai_background })}
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
       </ul>
     </div>
   );

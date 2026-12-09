@@ -2,7 +2,7 @@ import type { BlogPost } from '../types';
 
 export const post: BlogPost = {
   slug: 'nikah-walima-invitation-wording',
-  title: 'Nikah & Walima Invitation Wording: Urdu, Hindi, English',
+  title: 'Nikah & Walima Invitation Wording: Urdu & Hindi',
   h1: 'Nikah and walima invitation wording in Urdu, Hindi and English',
   description:
     'Nikah and walima invitation wording with samples in English, Urdu and Hindi, plus what to include, respectful phrases and a WhatsApp message you can copy.',

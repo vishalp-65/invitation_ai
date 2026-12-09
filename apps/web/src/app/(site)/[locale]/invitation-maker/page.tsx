@@ -28,11 +28,40 @@ const crumbs = [
   { name: 'Invitation maker', href: '/invitation-maker' },
 ];
 
+/** The hub as a collection of its language pages and maker pages, like the language pages' own WebPage. */
+function hubSchema() {
+  const url = `${BRAND.url}/invitation-maker`;
+  const links = [
+    ...LANGUAGE_PAGES.map((l) => ({ name: `${getLanguage(l.code).name} wedding card maker`, href: languageHref(l.slug) })),
+    ...MAKER_PAGES.map((m) => ({ name: m.label, href: makerHref(m.slug) })),
+  ];
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumbSchema(crumbs),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#page`,
+        url,
+        name: TITLE,
+        description: DESCRIPTION,
+        inLanguage: 'en-IN',
+        isPartOf: { '@id': `${BRAND.url}/#site` },
+        mainEntity: {
+          '@type': 'ItemList',
+          name: 'Invitation makers by language and format',
+          itemListElement: links.map((l, k) => ({ '@type': 'ListItem', position: k + 1, name: l.name, url: `${BRAND.url}${l.href}` })),
+        },
+      },
+    ],
+  };
+}
+
 export default async function InvitationMakerHub({ params }: LocaleParams) {
   await enterLocale(params, EN_ONLY);
   return (
     <>
-      <JsonLd data={{ '@context': 'https://schema.org', '@graph': [breadcrumbSchema(crumbs)] }} />
+      <JsonLd data={hubSchema()} />
       <SiteHeader />
       <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-16">
         <Breadcrumbs items={crumbs} />

@@ -21,7 +21,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { isSitePath, localePath, splitLocale } from '@/i18n/site';
+import { isSitePath, localePath, publicPath, splitLocale } from '@/i18n/site';
 import { useLogout, useMe } from '@/lib/hooks';
 import { isLightOnly, ThemeSegmented, ThemeToggle } from '@/lib/theme';
 import { AnnouncementBar } from './announcement-bar';
@@ -135,7 +135,7 @@ export function useDismiss(open: boolean, close: () => void, ref: React.RefObjec
 export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
   const t = useTranslations('nav');
   const { data: me, isLoading } = useMe();
-  const pathname = usePathname();
+  const pathname = publicPath(usePathname());
   const [drawer, setDrawer] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const { scrolled, hidden } = useScrollState(headerRef, drawer);
@@ -635,7 +635,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
   const { data: me } = useMe();
   const logout = useLogout();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = publicPath(usePathname());
   const lang = useSwitchLocale();
   const [occasions, setOccasions] = useState(false);
 

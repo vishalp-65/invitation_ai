@@ -1,7 +1,8 @@
 import { BRAND, type CompactTemplate } from '@cardai/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { GallerySkeleton } from '@/components/ui/skeletons';
+import { loadOffers } from '@/lib/offers-server';
+import { StaticDesignGrid } from './static-design-grid';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -73,7 +74,7 @@ async function initialTemplates(): Promise<InitialTemplates | null> {
 
 export default async function TemplatesPage({ params }: LocaleParams) {
   await enterLocale(params, EN_ONLY);
-  const initial = await initialTemplates();
+  const [initial, { designs }] = await Promise.all([initialTemplates(), loadOffers()]);
   return (
     <>
       <JsonLd data={templatesJsonLd()} />
@@ -88,7 +89,7 @@ export default async function TemplatesPage({ params }: LocaleParams) {
             Image cards, video invites and invitation websites. One invitation makes all three, so pick what matters most to you now and change the rest any time.
           </p>
         </div>
-        <Suspense fallback={<GallerySkeleton />}>
+        <Suspense fallback={<StaticDesignGrid items={initial?.items ?? null} hidden={designs.hiddenTemplates} />}>
           <TemplateGallery initial={initial} />
         </Suspense>
       </main>

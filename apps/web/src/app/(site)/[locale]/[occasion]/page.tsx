@@ -12,6 +12,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { postHref, postsForOccasion } from '@/features/blog';
 import { OCCASION_PAGES, occasionBySlug, type L, type OccasionPage } from '@/features/occasions/content';
 import { designsFor } from '@/features/occasions/designs';
+import { OCCASION_GUIDES } from '@/features/occasions/guides';
 import { occasionHref } from '@/features/occasions/routes';
 import { localePath, siteAlternates } from '@/i18n/site';
 import { enterLocale } from '@/i18n/site-server';
@@ -26,12 +27,19 @@ export function generateStaticParams() {
 
 type Props = { params: Promise<{ locale: string; occasion: string }> };
 
+/**
+ * Endings for a short Hindi intro, longest first: many intros are one line (80–120 chars), which
+ * wastes the snippet, so the first ending that keeps the whole thing within 160 chars is added.
+ */
+const HINDI_DESC_ENDINGS = [' हिन्दी समेत 12 भाषाओं में, फ्री में बनाएँ और WhatsApp पर भेजें।', ' फ्री में बनाएँ और WhatsApp पर भेजें।'];
+
 /** Hindi <title> and description, built from the page's own Hindi copy. */
 function hindiMeta(o: OccasionPage): { title: string; description: string } {
   const title = `${o.name.hi} निमंत्रण कार्ड और वीडियो बनाएँ`;
   const intro = o.intro.hi;
-  const description = intro.length <= 158 ? intro : `${intro.slice(0, intro.lastIndexOf(' ', 155))}…`;
-  return { title, description };
+  if (intro.length > 158) return { title, description: `${intro.slice(0, intro.lastIndexOf(' ', 155))}…` };
+  const ending = intro.length < 130 ? HINDI_DESC_ENDINGS.find((e) => intro.length + e.length <= 160) : undefined;
+  return { title, description: ending ? intro + ending : intro };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -65,6 +73,7 @@ export default async function OccasionLandingPage({ params }: Props) {
   const galleryHref = `/templates?type=${o.type}`;
   const functions = ev.defaultFunctions;
   const guides = postsForOccasion(o.type).slice(0, 3);
+  const guide = OCCASION_GUIDES[o.type];
 
   return (
     <>
@@ -196,6 +205,41 @@ export default async function OccasionLandingPage({ params }: Props) {
                 );
               })}
             </ul>
+          </section>
+        )}
+
+        {/* ---------------- Occasion guide: what it is, wording samples, tips (unique copy per page) ---------------- */}
+        {guide && (
+          <section className="mt-20 grid gap-12 lg:mt-28 lg:grid-cols-12" aria-labelledby="about-h">
+            <div className="lg:col-span-5">
+              <h2 id="about-h" className="display-md">{t(guide.aboutTitle)}</h2>
+              <div className="mt-6 space-y-4 text-lg leading-relaxed text-ink-soft">
+                {guide.about.map((p) => (
+                  <p key={p.en}>{t(p)}</p>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-10 lg:col-span-7">
+              <div>
+                <h3 className="font-mono text-xs text-ink-soft">{hi ? `${name} निमंत्रण के शब्द` : `${o.name.en} invitation wording`}</h3>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {guide.wording.map((w) => (
+                    <figure key={w.label.en} className="rounded-[var(--radius-card)] border border-hairline p-6">
+                      <figcaption className="text-sm font-medium">{t(w.label)}</figcaption>
+                      <p lang={hi ? 'hi' : 'en'} className="mt-3 whitespace-pre-line text-ink-soft">{t(w.text)}</p>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className="font-mono text-xs text-ink-soft">{hi ? 'सुझाव' : 'Tips'}</h3>
+                <ul className="mt-4 list-disc space-y-2 pl-5 text-ink-soft">
+                  {guide.tips.map((tip) => (
+                    <li key={tip.en}>{t(tip)}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </section>
         )}
 

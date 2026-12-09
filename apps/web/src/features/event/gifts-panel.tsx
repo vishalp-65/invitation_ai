@@ -12,6 +12,7 @@ import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { api } from '@/lib/api';
 import { Panel, StatusPill, tableHead } from './panel-ui';
 import { Select } from '@/components/ui/select';
+import { useConfirmRemove } from './use-confirm-remove';
 
 /** Method labels: `gifts.upi|cash|gift`. */
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
@@ -22,8 +23,17 @@ export function GiftsPanel({ event }: { event: EventDto }) {
   const t = useTranslations('gifts');
   const key = ['events', event.id, 'gifts'] as const;
   const canManage = event.access !== 'viewer';
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api<{ items: GiftDto[]; totalAmount: number; thanked: number }>(`/events/${event.id}/gifts`) });
-  const [form, setForm] = useState({ name: '', amount: '', method: 'cash' as GiftMethod, note: '' });
+  const { data, isLoading } = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      api<{ items: GiftDto[]; totalAmount: number; thanked: number }>(`/events/${event.id}/gifts`),
+  });
+  const [form, setForm] = useState({
+    name: '',
+    amount: '',
+    method: 'cash' as GiftMethod,
+    note: '',
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: key });
   const fail = (err: unknown) => toast.error((err as Error).message);
 
@@ -31,7 +41,12 @@ export function GiftsPanel({ event }: { event: EventDto }) {
     mutationFn: () =>
       api<GiftDto>(`/events/${event.id}/gifts`, {
         method: 'POST',
-        json: { name: form.name, amount: form.amount ? Number(form.amount) : undefined, method: form.method, note: form.note || undefined },
+        json: {
+          name: form.name,
+          amount: form.amount ? Number(form.amount) : undefined,
+          method: form.method,
+          note: form.note || undefined,
+        },
       }),
     onSuccess: () => {
       setForm({ name: '', amount: '', method: form.method, note: '' });
@@ -44,7 +59,9 @@ export function GiftsPanel({ event }: { event: EventDto }) {
   async function thank(g: GiftDto) {
     const tab = window.open('about:blank', '_blank');
     try {
-      const r = await api<{ shareUrl: string }>(`/events/${event.id}/gifts/${g.id}/thank`, { method: 'POST' });
+      const r = await api<{ shareUrl: string }>(`/events/${event.id}/gifts/${g.id}/thank`, {
+        method: 'POST',
+      });
       if (tab) tab.location.href = r.shareUrl;
       else window.location.href = r.shareUrl;
       refresh();
@@ -53,7 +70,11 @@ export function GiftsPanel({ event }: { event: EventDto }) {
       fail(err);
     }
   }
-  const remove = (g: GiftDto) => api(`/events/${event.id}/gifts/${g.id}`, { method: 'DELETE' }).then(refresh, fail);
+  const confirmRemove = useConfirmRemove();
+  const remove = async (g: GiftDto) => {
+    if (!(await confirmRemove(t('removeName', { name: g.name })))) return;
+    await api(`/events/${event.id}/gifts/${g.id}`, { method: 'DELETE' }).then(refresh, fail);
+  };
   const items = data?.items ?? [];
 
   return (
@@ -63,7 +84,10 @@ export function GiftsPanel({ event }: { event: EventDto }) {
         description={t('body')}
         actions={
           items.length > 0 ? (
-            <a href={`/api/events/${event.id}/gifts/export.csv`} className={buttonClass('line', 'md')}>
+            <a
+              href={`/api/events/${event.id}/gifts/export.csv`}
+              className={buttonClass('line', 'md')}
+            >
               <Download className="size-4" aria-hidden /> {t('download')}
             </a>
           ) : undefined
@@ -96,13 +120,39 @@ export function GiftsPanel({ event }: { event: EventDto }) {
             record.mutate();
           }}
         >
-          <Field label={t('from')}>{(id) => <Input id={id} required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('fromPh')} />}</Field>
+          <Field label={t('from')}>
+            {(id) => (
+              <Input
+                id={id}
+                required
+                maxLength={100}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder={t('fromPh')}
+              />
+            )}
+          </Field>
           <Field label={t('amount')}>
-            {(id) => <Input id={id} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/\D/g, '').slice(0, 8) })} placeholder="1100" />}
+            {(id) => (
+              <Input
+                id={id}
+                inputMode="numeric"
+                value={form.amount}
+                onChange={(e) =>
+                  setForm({ ...form, amount: e.target.value.replace(/\D/g, '').slice(0, 8) })
+                }
+                placeholder="1100"
+              />
+            )}
           </Field>
           <label className="flex flex-col gap-1.5 text-sm">
             <span>{t('how')}</span>
-            <Select aria-label="Gift type" className="h-11 w-auto min-w-36" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as GiftMethod })}>
+            <Select
+              aria-label="Gift type"
+              className="h-11 w-auto min-w-36"
+              value={form.method}
+              onChange={(e) => setForm({ ...form, method: e.target.value as GiftMethod })}
+            >
               {GIFT_METHODS.map((m) => (
                 <option key={m} value={m}>
                   {t(m)}
@@ -110,7 +160,17 @@ export function GiftsPanel({ event }: { event: EventDto }) {
               ))}
             </Select>
           </label>
-          <Field label={t('note')}>{(id) => <Input id={id} maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t('notePh')} />}</Field>
+          <Field label={t('note')}>
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={300}
+                value={form.note}
+                onChange={(e) => setForm({ ...form, note: e.target.value })}
+                placeholder={t('notePh')}
+              />
+            )}
+          </Field>
           <Button type="submit" loading={record.isPending}>
             {t('add')}
           </Button>
@@ -148,7 +208,9 @@ export function GiftsPanel({ event }: { event: EventDto }) {
                     </p>
                   </td>
                   <td className="px-3 py-3 tabular-nums">{g.amount ? rupees(g.amount) : '–'}</td>
-                  <td className="hidden px-3 py-3 text-sm text-ink-soft sm:table-cell">{g.note ?? ''}</td>
+                  <td className="hidden px-3 py-3 text-sm text-ink-soft sm:table-cell">
+                    {g.note ?? ''}
+                  </td>
                   <td className="px-4 py-3 sm:px-6">
                     <div className="flex justify-end gap-1">
                       {g.thankedAt ? (
@@ -163,7 +225,12 @@ export function GiftsPanel({ event }: { event: EventDto }) {
                         )
                       )}
                       {canManage && (
-                        <Button size="icon" variant="danger" aria-label={t('removeName', { name: g.name })} onClick={() => void remove(g)}>
+                        <Button
+                          size="icon"
+                          variant="danger"
+                          aria-label={t('removeName', { name: g.name })}
+                          onClick={() => void remove(g)}
+                        >
                           <Trash2 className="size-4" />
                         </Button>
                       )}

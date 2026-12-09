@@ -10,7 +10,13 @@ import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 
-const DEFAULTS: FollowUps = { auto: false, unopenedDays: 3, rsvpDaysBefore: 7, dayBefore: true, thanks: true };
+const DEFAULTS: FollowUps = {
+  auto: false,
+  unopenedDays: 3,
+  rsvpDaysBefore: 7,
+  dayBefore: true,
+  thanks: true,
+};
 
 /**
  * When follow-ups go out. With the Website plan they can send themselves from our WhatsApp
@@ -24,7 +30,10 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
   const paid = event.features.includes('personalized_links');
   const save = useMutation({
     mutationFn: (followUps: FollowUps) =>
-      api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { settings: { followUps } } satisfies UpdateEventInput }),
+      api<EventDto>(`/events/${event.id}`, {
+        method: 'PATCH',
+        json: { settings: { followUps } } satisfies UpdateEventInput,
+      }),
     onSuccess: (updated) => {
       qc.setQueryData(qk.event(event.id), updated);
       toast.success(t('saved'));
@@ -32,7 +41,12 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
     onError: (err) => toast.error((err as Error).message),
   });
   const set = (patch: Partial<FollowUps>) => setRules((r) => ({ ...r, ...patch }));
-  const num = (label: string, key: 'unopenedDays' | 'rsvpDaysBefore', max: number, suffix: string) => (
+  const num = (
+    label: string,
+    key: 'unopenedDays' | 'rsvpDaysBefore',
+    max: number,
+    suffix: string,
+  ) => (
     <label className="flex flex-wrap items-center gap-2 text-sm">
       <span className="min-w-44">{label}</span>
       <input
@@ -48,14 +62,23 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
   );
   const box = (label: string, key: 'dayBefore' | 'thanks') => (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={rules[key]} onChange={(e) => set({ [key]: e.target.checked })} />
+      <input
+        type="checkbox"
+        checked={rules[key]}
+        onChange={(e) => set({ [key]: e.target.checked })}
+      />
       {label}
     </label>
   );
 
   return (
     <section className="border border-ink/10 bg-ink/[0.015] p-5 sm:p-6">
-      <button type="button" className="flex w-full items-center gap-4 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        className="flex w-full items-center gap-4 text-left"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
         <span className="grid size-10 shrink-0 place-items-center border border-ink/15">
           <BellRing className="size-5" strokeWidth={1.6} aria-hidden />
         </span>
@@ -65,7 +88,9 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
             {event.settings.followUps?.auto && paid ? t('autoOn') : t('autoOff')}
           </span>
         </span>
-        <span className="text-sm underline underline-offset-4">{open ? t('close') : t('setUp')}</span>
+        <span className="text-sm underline underline-offset-4">
+          {open ? t('close') : t('setUp')}
+        </span>
       </button>
       {open && (
         <div className="mt-5 flex flex-col gap-3 border-t border-ink/10 pt-5">
@@ -74,15 +99,23 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
           {box(t('dayBefore'), 'dayBefore')}
           {box(t('thanks'), 'thanks')}
           <label className="mt-2 flex items-start gap-2 text-sm">
-            <input type="checkbox" disabled={!paid} checked={rules.auto && paid} onChange={(e) => set({ auto: e.target.checked })} className="mt-1" />
+            <input
+              type="checkbox"
+              disabled={!paid}
+              checked={rules.auto && paid}
+              onChange={(e) => set({ auto: e.target.checked })}
+              className="mt-1"
+            />
             <span>
               {t('auto')}
-              <span className="block text-ink-soft">
-                {paid ? t('autoPaid') : t('autoFree')}
-              </span>
+              <span className="block text-ink-soft">{paid ? t('autoPaid') : t('autoFree')}</span>
             </span>
           </label>
-          <Button className="self-start" loading={save.isPending} onClick={() => save.mutate(rules)}>
+          <Button
+            className="self-start"
+            loading={save.isPending}
+            onClick={() => save.mutate(rules)}
+          >
             {t('save')}
           </Button>
         </div>

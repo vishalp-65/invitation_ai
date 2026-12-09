@@ -72,7 +72,10 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
               <Printer className="size-4" aria-hidden />
               {tr('printList')}
             </Link>
-            <a href={`/api/events/${event.id}/rsvps/export.csv`} className={buttonClass('line', 'sm')}>
+            <a
+              href={`/api/events/${event.id}/rsvps/export.csv`}
+              className={buttonClass('line', 'sm')}
+            >
               <Download className="size-4" />
               {tr('download')}
             </a>
@@ -85,8 +88,14 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
               <div key={label} className="border-b border-r border-ink/10 px-4 py-3.5">
                 <dt className="font-mono text-[0.6875rem] text-ink-soft">{label}</dt>
                 <dd className="mt-0.5 flex items-baseline gap-2">
-                  <span className="font-display text-2xl tabular-nums">{n.toLocaleString('en-IN')}</span>
-                  {i > 0 && t.invited > 0 && <span className="font-mono text-[0.6875rem] text-ink-soft">{Math.round((n / t.invited) * 100)}%</span>}
+                  <span className="font-display text-2xl tabular-nums">
+                    {n.toLocaleString('en-IN')}
+                  </span>
+                  {i > 0 && t.invited > 0 && (
+                    <span className="font-mono text-[0.6875rem] text-ink-soft">
+                      {Math.round((n / t.invited) * 100)}%
+                    </span>
+                  )}
                 </dd>
               </div>
             ))}
@@ -105,7 +114,9 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
                   </h3>
                   <p className="mt-2 flex items-baseline gap-1.5">
                     <span className="font-display text-3xl tabular-nums">{f.headcount}</span>
-                    <span className="font-mono text-[0.6875rem] text-ink-soft">{tr('expected')}</span>
+                    <span className="font-mono text-[0.6875rem] text-ink-soft">
+                      {tr('expected')}
+                    </span>
                   </p>
                   <div className="mt-4 flex h-1 overflow-hidden bg-ink/10" aria-hidden>
                     <span className="bg-ink" style={{ width: pct(f.yes) }} />
@@ -151,7 +162,9 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
                     <p className="truncate">{r.name}</p>
                     <p className="truncate text-sm text-ink-soft" lang={event.language}>
                       {r.function}
-                      {r.status !== 'no' ? `, ${r.headcount === 1 ? tr('person') : tr('people', { n: r.headcount })}` : ''}
+                      {r.status !== 'no'
+                        ? `, ${r.headcount === 1 ? tr('person') : tr('people', { n: r.headcount })}`
+                        : ''}
                     </p>
                   </div>
                   <StatusPill tone={TONE[r.status]}>{tr(r.status)}</StatusPill>
@@ -179,7 +192,11 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
                       <StatusPill tone={TONE[r.status]}>{tr(r.status)}</StatusPill>
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{r.headcount}</td>
-                    <td className="px-6 py-3 text-sm text-ink-soft">{[r.mealPreference ? tr(`m_${r.mealPreference}`) : null, r.note].filter(Boolean).join(', ') || '–'}</td>
+                    <td className="px-6 py-3 text-sm text-ink-soft">
+                      {[r.mealPreference ? tr(`m_${r.mealPreference}`) : null, r.note]
+                        .filter(Boolean)
+                        .join(', ') || '–'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -202,7 +219,10 @@ function CatererTotals({ event, summary }: { event: EventDto; summary: RsvpSumma
     <div className="mt-6 border-t border-ink/10 pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[0.95rem]">{tr('caterer')}</h3>
-        <Link href={`/dashboard/events/${event.id}/checkin`} className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4">
+        <Link
+          href={`/dashboard/events/${event.id}/checkin`}
+          className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
+        >
           <ScanLine className="size-4" aria-hidden /> {tr('checkIn')}
         </Link>
       </div>
@@ -239,9 +259,7 @@ function CatererTotals({ event, summary }: { event: EventDto; summary: RsvpSumma
         <p className="mt-2 text-sm text-ink-soft">{tr('mealsOff')}</p>
       )}
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[0.6875rem] text-ink-soft">
-        {event.settings.askAccommodation && (
-          <span>{tr('needRoom', { n: summary.needsStay })}</span>
-        )}
+        {event.settings.askAccommodation && <span>{tr('needRoom', { n: summary.needsStay })}</span>}
         <span>{tr('arrived', { n: t.checkedIn, pax: t.checkedInPax })}</span>
       </p>
     </div>

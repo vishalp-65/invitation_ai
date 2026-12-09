@@ -37,7 +37,11 @@ export function Panel({
         </header>
       )}
       {children && <div className={clsx('px-5 py-5 sm:px-6', bodyClassName)}>{children}</div>}
-      {footer && <footer className="flex flex-wrap items-center gap-3 border-t border-ink/10 bg-ink/[0.02] px-5 py-3.5 sm:px-6">{footer}</footer>}
+      {footer && (
+        <footer className="flex flex-wrap items-center gap-3 border-t border-ink/10 bg-ink/[0.02] px-5 py-3.5 sm:px-6">
+          {footer}
+        </footer>
+      )}
     </section>
   );
 }
@@ -94,9 +98,23 @@ const TONES: Record<Tone, string> = {
   primary: 'bg-ink text-ivory',
 };
 
-export function StatusPill({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
+export function StatusPill({
+  tone,
+  children,
+  className,
+}: {
+  tone: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <span className={clsx('inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 font-mono text-[0.625rem] uppercase tracking-wider', TONES[tone], className)}>
+    <span
+      className={clsx(
+        'inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 font-mono text-[0.625rem] uppercase tracking-wider',
+        TONES[tone],
+        className,
+      )}
+    >
       <span className="size-1.5 rounded-full bg-current opacity-80" aria-hidden />
       {children}
     </span>
@@ -104,14 +122,30 @@ export function StatusPill({ tone, children, className }: { tone: Tone; children
 }
 
 /** A labelled iOS-style switch row. */
-export function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function ToggleRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
       <span>
         <span className="block text-[0.9375rem]">{label}</span>
         {hint && <span className="mt-0.5 block text-[0.8125rem] text-ink-soft">{hint}</span>}
       </span>
-      <input type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        role="switch"
+        className="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
     </label>
   );
 }
@@ -119,11 +153,17 @@ export function ToggleRow({ label, hint, checked, onChange }: { label: string; h
 /** Icon tile used at the start of list rows. */
 export function IconTile({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
   return (
-    <span className={clsx('grid size-10 shrink-0 place-items-center border border-ink/15 text-ink', className)}>
+    <span
+      className={clsx(
+        'grid size-10 shrink-0 place-items-center border border-ink/15 text-ink',
+        className,
+      )}
+    >
       <Icon className="size-[1.1rem]" strokeWidth={1.6} aria-hidden />
     </span>
   );
 }
 
 /** Table shell shared by Guests and Replies. */
-export const tableHead = 'border-b border-ink/10 bg-ink/[0.02] text-left font-mono text-[0.6875rem] font-normal uppercase tracking-[0.06em] text-ink-soft';
+export const tableHead =
+  'border-b border-ink/10 bg-ink/[0.02] text-left font-mono text-[0.6875rem] font-normal uppercase tracking-[0.06em] text-ink-soft';

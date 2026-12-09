@@ -1,80 +1,167 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useEffect, useState } from 'react';
-import { ArtImage, Frame, Kicker, useInView, useOnScreen } from './primitives';
+import { ArrowRight, Check, CheckCheck } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { Frame, Kicker, rise, useInView } from './primitives';
 
-const STEP_MS = 6000;
-
-/** "Choose. Personalise. Share." — three auto-advancing steps on a darker band. */
-export function StudioProcess({ hi }: { hi: boolean }) {
+/**
+ * "How it works": three steps, each with a small picture of the real screen, so people know what
+ * to expect before they start. Static on purpose (no auto-advancing carousel to chase).
+ */
+export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
   const [ref, on] = useInView<HTMLElement>();
-  const [active, setActive] = useState(0);
-  const live = useOnScreen(ref);
-  // Restarts after each step (or a click), and only runs while the section is on screen.
-  useEffect(() => {
-    if (!live) return;
-    const id = setTimeout(() => setActive((n) => (n + 1) % 3), STEP_MS);
-    return () => clearTimeout(id);
-  }, [active, live]);
 
   const steps = hi
     ? [
-        { n: '01', t: 'चुनें', s: 'अपना अवसर', d: 'शादी, गृह प्रवेश, जन्मदिन, पूजा। आपकी परंपरा के हिसाब से डिज़ाइन और शब्द पहले से तैयार।' },
-        { n: '02', t: 'सजाएँ', s: 'अपनी भाषा में', d: 'नाम अंग्रेज़ी में टाइप करें, लिपि अपने-आप बदलेगी। या बोलकर बताइए, AI शब्द लिख देगा।' },
-        { n: '03', t: 'भेजें', s: 'WhatsApp पर', d: 'कार्ड, वीडियो और लिंक एक टैप में परिवार के ग्रुप में। जवाब सीधे आपकी सूची में।' },
+        { n: '01', t: 'अवसर और डिज़ाइन चुनें', d: 'शादी, सगाई, गृह प्रवेश, जन्मदिन या पूजा। आपकी परंपरा के हिसाब से डिज़ाइन और शब्द पहले से तैयार।', v: <PickVisual hi /> },
+        { n: '02', t: 'नाम, तारीख़ और जगह भरें', d: 'नाम अंग्रेज़ी में लिखिए, लिपि अपने-आप बदलेगी। हर समारोह का समय और जगह एक ही फ़ॉर्म में।', v: <FormVisual hi /> },
+        { n: '03', t: 'WhatsApp पर भेजें', d: 'कार्ड, वीडियो और वेबसाइट की लिंक एक टैप में परिवार के ग्रुप में। जवाब सीधे आपकी सूची में।', v: <ShareVisual hi /> },
       ]
     : [
-        { n: '01', t: 'Choose', s: 'your occasion', d: 'Wedding, griha pravesh, birthday, puja. Designs and wording already fit your tradition.' },
-        { n: '02', t: 'Personalise', s: 'in your language', d: 'Type names in English and they convert to your script. Or speak, and AI writes the wording.' },
-        { n: '03', t: 'Share', s: 'on WhatsApp', d: 'Card, video and link go to the family group in one tap. Replies land in your guest list.' },
+        { n: '01', t: 'Pick the occasion and a design', d: 'Wedding, engagement, griha pravesh, birthday or puja. Designs and wording already fit your tradition.', v: <PickVisual /> },
+        { n: '02', t: 'Add names, dates and venue', d: 'Type names in English and they appear in your script. Every function’s time and place in one short form.', v: <FormVisual /> },
+        { n: '03', t: 'Share on WhatsApp', d: 'Send the card, video and website link to the family group in one tap. Replies land in your guest list.', v: <ShareVisual /> },
       ];
 
   return (
-    <section id="how-it-works" ref={ref} className="relative overflow-clip bg-sand py-20 sm:py-24 lg:py-32">
-      <div aria-hidden className="pointer-events-none absolute bottom-0 left-0 size-[400px] rounded-full [background:radial-gradient(closest-side,color-mix(in_srgb,var(--color-ink)_4%,transparent),transparent)]" />
+    <section id="how-it-works" ref={ref} aria-labelledby="how-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
       <Frame>
-        <div className="grid items-end gap-4 lg:grid-cols-2 lg:gap-12">
-          <div className="pb-0 lg:pb-32">
-            <div className={clsx('transition-[opacity,transform] duration-1000', on ? 'translate-x-0 opacity-100' : '-translate-x-12 opacity-0')}>
-              <Kicker className="mb-8">{hi ? 'कैसे काम करता है' : 'How it works'}</Kicker>
-            </div>
-            <h2 className={clsx('display-xl !leading-[0.85] transition-[opacity,transform] delay-100 duration-1000', on ? 'translate-y-0 opacity-100' : 'translate-y-16 opacity-0')}>
-              <span className="block">{hi ? 'चुनें।' : 'Choose.'}</span>
-              <span className="block text-ink/30">{hi ? 'सजाएँ।' : 'Personalise.'}</span>
-              <span className="block text-ink/10">{hi ? 'भेजें।' : 'Share.'}</span>
+        <div className="mb-12 grid items-end gap-6 lg:mb-16 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <Kicker className="mb-6">{hi ? 'कैसे काम करता है' : 'How it works'}</Kicker>
+            <h2 id="how-title" className={clsx('display-md', rise(on))}>
+              {hi ? 'तीन आसान कदम,' : 'Three steps,'}
+              <br />
+              <span className="text-ink-soft">{hi ? 'दो मिनट में निमंत्रण।' : 'about two minutes.'}</span>
             </h2>
           </div>
-          <div className={clsx('art-wrap parallax-slow relative h-[260px] transition-opacity delay-200 duration-1000 sm:h-[320px] lg:h-[600px]', on ? 'opacity-100' : 'opacity-0')}>
-            <ArtImage name="process-tree" collapse className="absolute inset-0" imgClassName="object-contain object-bottom" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-sand via-transparent to-transparent" />
-          </div>
+          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', rise(on, 'sm'))}>
+            {hi
+              ? 'कोई डिज़ाइन सॉफ़्टवेयर नहीं, कोई ऐप डाउनलोड नहीं। फ़ोन के ब्राउज़र में ही बनाइए, और बनाते-बनाते लाइव प्रीव्यू देखिए।'
+              : 'No design software and nothing to install. Make it in your phone’s browser and watch a live preview as you type.'}
+          </p>
         </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-3 lg:mt-0">
-          {steps.map((s, k) => {
-            const on = active === k;
-            return (
-              <button
-                key={s.n}
-                type="button"
-                onClick={() => setActive(k)}
-                aria-pressed={on}
-                className={clsx('relative border bg-ivory p-6 text-left transition-[border-color] duration-500 sm:p-8 lg:p-12', on ? 'border-ink/60' : 'border-ink/20 hover:border-ink/45')}
-              >
-                <div className="mb-8 flex items-center gap-4">
-                  <span className={clsx('font-display text-4xl transition-colors duration-300', on ? 'text-gold' : 'text-ink/20')}>{s.n}</span>
-                  <div className="h-px flex-1 overflow-clip bg-ink/10">{on && <div key={active} className="bar-fill h-full bg-gold/60" style={{ animationDuration: `${STEP_MS}ms` }} />}</div>
-                </div>
-                <h3 className="mb-2 font-display text-4xl font-normal">{s.t}</h3>
-                <span className="mb-6 block font-display text-xl text-ink-soft">{s.s}</span>
-                <p className={clsx('leading-relaxed text-ink-soft transition-opacity duration-300', on ? 'opacity-100' : 'opacity-60')}>{s.d}</p>
-                <div className={clsx('absolute inset-x-0 bottom-0 h-1 origin-left bg-gold transition-transform duration-500', on ? 'scale-x-100' : 'scale-x-0')} />
-              </button>
-            );
-          })}
+        <ol className="grid gap-4 md:grid-cols-3 lg:gap-6">
+          {steps.map((s, k) => (
+            <li
+              key={s.n}
+              className={clsx('flex flex-col overflow-clip border border-ink/10 bg-ink/[0.02]', rise(on, 'lg'))}
+              style={{ transitionDelay: `${k * 100}ms` }}
+            >
+              <div aria-hidden className="relative h-56 overflow-clip border-b border-ink/10 bg-sand sm:h-60">
+                {s.v}
+              </div>
+              <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <span className="font-mono text-sm text-gold">{s.n}</span>
+                <h3 className="mt-3 text-xl font-medium">{s.t}</h3>
+                <p className="mt-2 leading-relaxed text-ink-soft">{s.d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-10 flex justify-center">
+          <Link
+            href="/create"
+            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
+          >
+            {cta}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+          </Link>
         </div>
       </Frame>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- step pictures (decorative)
+
+function PickVisual({ hi }: { hi?: boolean }) {
+  const chips = hi ? ['शादी', 'सगाई', 'हल्दी', 'जन्मदिन'] : ['Wedding', 'Engagement', 'Haldi', 'Birthday'];
+  return (
+    <div className="absolute inset-0 flex flex-col gap-4 p-5">
+      <div className="flex flex-wrap gap-1.5">
+        {chips.map((c, k) => (
+          <span key={c} className={clsx('rounded-full border px-3 py-1 text-xs', k === 0 ? 'border-ink bg-ink text-ivory' : 'border-ink/15 bg-ivory text-ink-soft')}>
+            {c}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-1 items-end justify-center gap-3">
+        {['raat-mahal-maroon', 'sheesh-mahal-emerald', 'gulab-ring-blush'].map((id, k) => (
+          <div key={id} className={clsx('relative w-[28%] max-w-[96px] overflow-clip border', k === 1 ? 'border-ink ring-2 ring-ink/20' : 'border-ink/10')}>
+            <Image src={`/showcase/${id}.jpg`} alt="" width={432} height={768} sizes="96px" className="aspect-[9/16] object-cover" />
+            {k === 1 && (
+              <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-ink text-ivory">
+                <Check className="size-3" />
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FormVisual({ hi }: { hi?: boolean }) {
+  const fields = [
+    { l: hi ? 'दुल्हन का नाम' : 'Bride’s name', typed: 'Priya', out: 'प्रिया' },
+    { l: hi ? 'दूल्हे का नाम' : 'Groom’s name', typed: 'Rahul', out: 'राहुल' },
+  ];
+  return (
+    <div className="absolute inset-0 flex flex-col justify-center gap-3 p-5">
+      {fields.map((f) => (
+        <div key={f.l} className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+          <span className="block text-[0.6875rem] text-ink-soft">{f.l}</span>
+          <span className="mt-0.5 flex items-center justify-between gap-3 text-sm">
+            <span>{f.typed}</span>
+            <span className="inline-flex items-center gap-1.5 text-ink-soft">
+              <ArrowRight className="size-3" />
+              <span lang="hi" className="text-ink">{f.out}</span>
+            </span>
+          </span>
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+          <span className="block text-[0.6875rem] text-ink-soft">{hi ? 'तारीख़' : 'Date'}</span>
+          <span className="mt-0.5 block text-sm">12 Feb 2027</span>
+        </div>
+        <div className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+          <span className="block text-[0.6875rem] text-ink-soft">{hi ? 'जगह' : 'Venue'}</span>
+          <span className="mt-0.5 block truncate text-sm">Jaipur</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ShareVisual({ hi }: { hi?: boolean }) {
+  return (
+    <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-[#e9e3d8] p-5 dark:bg-[#0f1714]">
+      <div className="flex items-center gap-2 text-xs text-ink-soft">
+        <WhatsAppIcon className="size-4 text-[#1fa855]" />
+        {hi ? 'शर्मा परिवार' : 'Sharma Family'}
+      </div>
+      <div className="ml-auto w-[72%] rounded-[8px] bg-[#d9fdd3] p-1.5 text-black dark:bg-[#144d37] dark:text-white">
+        <div className="flex gap-2">
+          <Image src="/showcase/raat-mahal-maroon.jpg" alt="" width={432} height={768} sizes="48px" className="aspect-[9/16] w-12 rounded-[4px] object-cover" />
+          <p className="text-[0.75rem] leading-snug">
+            {hi ? 'राहुल और प्रिया की शादी में आप सादर आमंत्रित हैं।' : 'You are invited to Rahul & Priya’s wedding.'}
+            <span className="mt-1 block truncate text-[#027eb5] dark:text-[#53bdeb]">noyta.in/rahul-priya</span>
+          </p>
+        </div>
+        <span className="mt-1 flex items-center justify-end gap-1 text-[0.625rem] opacity-60">
+          10:24 <CheckCheck className="size-3 text-[#53bdeb]" />
+        </span>
+      </div>
+      <div className="w-[60%] rounded-[8px] bg-white px-2.5 py-1.5 text-[0.75rem] text-black dark:bg-[#202c33] dark:text-white">
+        {hi ? 'हम चारों आ रहे हैं!' : 'All four of us are coming!'}
+      </div>
+    </div>
   );
 }

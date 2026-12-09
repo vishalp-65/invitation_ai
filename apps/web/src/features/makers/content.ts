@@ -423,7 +423,7 @@ export const MAKER_PAGES: MakerPage[] = [
     slug: 'ai-invitation-maker',
     title: 'AI Invitation Maker: Card & Video Free',
     description:
-      'AI invitation maker for Indian events: AI writes the wording in 12 languages, paints backgrounds and caricatures, and makes your card, WhatsApp video and RSVP site.',
+      'AI invitation maker for Indian events: AI writes wording in 12 languages, paints backgrounds and caricatures, and makes the card, WhatsApp video and RSVP site.',
     label: 'AI invitation maker',
     h1: 'AI invitation maker: wording, art and video, made for Indian events',
     intro:

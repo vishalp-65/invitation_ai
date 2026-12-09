@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { publicPath } from '@/i18n/site';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useOffers } from '@/lib/offers';
@@ -17,7 +18,7 @@ const TONE = {
 /** Admin-scheduled offer banner. Dismissal is remembered per banner in this browser. */
 export function AnnouncementBar() {
   const { data } = useOffers();
-  const pathname = usePathname();
+  const pathname = publicPath(usePathname());
   const t = useTranslations('common');
   // null until this browser's dismissals are read, so a banner you closed never flashes back on load.
   const [dismissed, setDismissed] = useState<string[] | null>(null);

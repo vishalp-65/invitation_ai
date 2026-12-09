@@ -6,7 +6,7 @@ import { Instrument_Sans, JetBrains_Mono, Noto_Sans_Devanagari } from 'next/font
 import type { ReactNode } from 'react';
 import { ErrorReporter } from '@/components/error-reporter';
 import { LITE_BOOT_SCRIPT } from '@/lib/perf-boot';
-import { THEME_BOOT_SCRIPT } from '@/lib/theme';
+import { THEME_BOOT_SCRIPT } from '@/lib/theme-boot';
 import '@/styles/globals.css';
 
 /**

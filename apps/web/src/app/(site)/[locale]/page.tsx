@@ -10,19 +10,16 @@ import { StudioFeatures } from '@/components/studio/features';
 import { StudioHero } from '@/components/studio/hero';
 import { StudioLanguages } from '@/components/studio/languages';
 import { StudioLiveRsvp } from '@/components/studio/live-rsvp';
+import { StudioDesignGallery } from '@/components/studio/design-gallery';
 import { StudioOccasions } from '@/components/studio/occasions';
-import { StudioPremiumTunnel } from '@/components/studio/premium-tunnel';
 import { StudioPricing } from '@/components/studio/pricing';
-import { StudioPrivacy } from '@/components/studio/privacy';
 import { StudioProcess } from '@/components/studio/process';
-import { StudioSculpture } from '@/components/studio/sculpture';
-import { StudioShare } from '@/components/studio/share';
 import { StudioSiteDeck } from '@/components/studio/site-deck';
-import { StudioVoice } from '@/components/studio/voice';
+import { StudioWhy } from '@/components/studio/why';
 import { ArtProvider, Frame, Kicker } from '@/components/studio/primitives';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { BRAND } from '@cardai/shared';
+import { BRAND, formatINR } from '@cardai/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -34,9 +31,10 @@ import { WHATSAPP_CHAT_URL } from '@/lib/whatsapp';
 
 const WHATSAPP_BOT = WHATSAPP_CHAT_URL;
 
-// Broadest intent first ("invitation card maker"), then the two biggest occasions; the brand
+// Broadest intent first ("invitation card maker"), then the two biggest occasions ("shaadi" keeps it
+// within 60 chars and matches how people search; "wedding" is in the description); the brand
 // ends the title so "Noyta" searches match it too.
-const TITLE = `Invitation Card & Video Maker Free: Wedding, Birthday · ${BRAND.name}`;
+const TITLE = `Free Invitation Card & Video Maker: Shaadi, Birthday · ${BRAND.name}`;
 const DESCRIPTION =
   'Make invitation cards, WhatsApp video invites and RSVP websites free: wedding (shaadi), birthday, griha pravesh, puja and more, in 12 Indian languages.';
 
@@ -72,42 +70,35 @@ export default async function HomePage({ params }: LocaleParams) {
   const plans = [products.card, products.video, products.combo, products.website];
   const art = await landingArt();
   const prices = plans.map((p) => p.pricePaise / 100);
+  const fromPrice = formatINR(Math.min(...plans.map((p) => p.pricePaise)));
   const faq = homeFaq(products);
 
   return (
     <ArtProvider names={art}>
-      <JsonLd data={structuredData(Math.max(...prices), faq)} />
+      <JsonLd data={structuredData(Math.max(...prices), plans.length + 1, faq)} />
       <div className="grain bg-ivory">
         <SiteHeader overlay />
-        <StudioHero hi={hi} cta={t('hero.cta')} whatsappHref={WHATSAPP_BOT} />
+        <StudioHero hi={hi} cta={t('hero.cta')} whatsappHref={WHATSAPP_BOT} fromPrice={fromPrice} />
 
+        {/* Order follows a first-time visitor's questions: how does it work, what do I get, what does
+            it look like, what do guests see, does it speak my language, why not print, what does it cost. */}
         <main id="main">
+          <StudioProcess hi={hi} cta={t('hero.cta')} />
           <StudioFeatures hi={hi} />
-          {/* No cv-auto: the WebGL canvas sizes itself from layout, which content-visibility skips. */}
-          <StudioSculpture hi={hi} />
-          <StudioPremiumTunnel hi={hi} hidden={designs.hiddenTemplates} />
-          <div className="cv-auto">
-            <StudioProcess hi={hi} />
-          </div>
+          <StudioDesignGallery hi={hi} hidden={designs.hiddenTemplates} />
           <div className="cv-auto">
             <StudioVideoCarousel hi={hi} />
           </div>
           {/* No cv-auto here: content-visibility would break the deck's sticky scroll stage. */}
           <StudioSiteDeck hi={hi} />
           <div className="cv-auto">
-            <StudioLanguages hi={hi} />
-          </div>
-          <div className="cv-auto">
             <StudioLiveRsvp hi={hi} />
           </div>
           <div className="cv-auto">
-            <StudioShare hi={hi} />
+            <StudioLanguages hi={hi} />
           </div>
           <div className="cv-auto">
-            <StudioPrivacy hi={hi} />
-          </div>
-          <div className="cv-auto">
-            <StudioVoice hi={hi} />
+            <StudioWhy hi={hi} />
           </div>
           <div className="cv-auto">
             <StudioOccasions hi={hi} />
@@ -163,8 +154,8 @@ async function landingArt(): Promise<string[]> {
   }
 }
 
-/** Organization, WebSite, the app itself (free to try, paid plans up to `highPrice` INR) and the FAQ below. */
-function structuredData(highPrice: number, faq: Array<[string, string]>) {
+/** Organization, WebSite, the app itself (free plan plus the paid plans, up to `highPrice` INR) and the FAQ below. */
+function structuredData(highPrice: number, offerCount: number, faq: Array<[string, string]>) {
   // Google's logo guidelines want a crawlable raster image of at least 112×112, so the 512px PNG, not the SVG favicon.
   const logo = { '@type': 'ImageObject', '@id': `${BRAND.url}/#logo`, url: `${BRAND.url}/icons/icon-512.png`, contentUrl: `${BRAND.url}/icons/icon-512.png`, width: 512, height: 512, caption: BRAND.name };
   const org = {
@@ -183,6 +174,8 @@ function structuredData(highPrice: number, faq: Array<[string, string]>) {
     knowsAbout: ['Invitation card making', 'Wedding invitations', 'Shaadi card', 'Video invitations', 'E-invites', 'Wedding websites', 'RSVP'],
     email: BRAND.supportEmail,
     contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: BRAND.supportEmail, availableLanguage: ['English', 'Hindi'] },
+    // Our profiles elsewhere, so search engines and AI assistants know they are the same Noyta.
+    ...(BRAND.profiles.length ? { sameAs: [...BRAND.profiles] } : {}),
   };
   return {
     '@context': 'https://schema.org',
@@ -199,7 +192,7 @@ function structuredData(highPrice: number, faq: Array<[string, string]>) {
         operatingSystem: 'Any (web browser)',
         inLanguage: ['en-IN', 'hi-IN'],
         publisher: { '@id': org['@id'] },
-        offers: { '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: 0, highPrice, offerCount: 5 },
+        offers: { '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: 0, highPrice, offerCount },
       },
       {
         '@type': 'FAQPage',

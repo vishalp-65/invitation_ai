@@ -1011,7 +1011,6 @@
     "title": "Delete “{name}”?",
     "body": "The card, video, website, guest list, replies and photos are erased for good. Its links stop working and anyone can take your custom link.",
     "paidBody": "You paid for upgrades on this invitation: they are lost, with no refund.",
-    "typeToConfirm": "Type {word} to confirm",
     "confirm": "Delete forever",
     "cancel": "Cancel",
     "done": "Invitation deleted",
