@@ -64,5 +64,11 @@ async function shutdown(signal: string) {
   await ctx.close();
   process.exit(0);
 }
+// A stray rejected promise (a DB blip in a fire-and-forget write) must not take down every
+// in-flight render with it: log it and keep working.
+process.on('unhandledRejection', (reason) => {
+  ctx.log.error({ err: reason }, 'unhandled rejection');
+  void recordAppError(ctx.db, { source: 'worker', message: String((reason as Error)?.message ?? reason), stack: (reason as Error)?.stack, url: 'unhandledRejection' }).catch(() => undefined);
+});
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));

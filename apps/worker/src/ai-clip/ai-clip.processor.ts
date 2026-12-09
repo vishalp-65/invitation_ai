@@ -8,6 +8,8 @@ import type { WorkerContext } from '../context.js';
 
 const POLL_MS = 10_000;
 const MAX_WAIT_MS = 15 * 60_000;
+/** Consecutive status-check errors (about a minute of them) before the clip is given up. */
+const MAX_POLL_ERRORS = 6;
 
 /**
  * Generates a short cinematic intro via OpenRouter's async video API.
@@ -41,16 +43,41 @@ export function createAiClipProcessor(ctx: WorkerContext) {
         await ctx.db.update(aiGenerations).set({ externalId }).where(eq(aiGenerations.id, gen.id));
       }
 
+      // The video is already paid for once submitted, so one failed status check must not throw it
+      // away: only several failures in a row (or the deadline) end the wait.
       const deadline = Date.now() + MAX_WAIT_MS;
-      let status = await ctx.ai.getVideo(externalId);
-      while (!['completed', 'failed', 'cancelled', 'expired'].includes(status.status)) {
+      const id = externalId;
+      let pollErrors = 0;
+      const check = async (): Promise<Awaited<ReturnType<typeof ctx.ai.getVideo>> | null> => {
+        try {
+          const s = await ctx.ai.getVideo(id);
+          pollErrors = 0;
+          return s;
+        } catch (err) {
+          if (++pollErrors >= MAX_POLL_ERRORS) throw err;
+          log.warn({ err, pollErrors }, 'AI clip status check failed; retrying');
+          return null;
+        }
+      };
+      let status = await check();
+      while (!status || !['completed', 'failed', 'cancelled', 'expired'].includes(status.status)) {
         if (Date.now() > deadline) throw new Error('AI clip timed out');
         await sleep(POLL_MS);
-        status = await ctx.ai.getVideo(externalId);
+        status = await check();
       }
       if (status.status !== 'completed' || !status.urls[0]) throw new Error(status.error ?? `AI clip ${status.status}`);
 
-      const bytes = await ctx.ai.download(status.urls[0]);
+      const videoUrl = status.urls[0];
+      let bytes: Awaited<ReturnType<typeof ctx.ai.download>> | undefined;
+      for (let attempt = 1; !bytes; attempt++) {
+        try {
+          bytes = await ctx.ai.download(videoUrl);
+        } catch (err) {
+          if (attempt >= 3) throw err;
+          log.warn({ err, attempt }, 'AI clip download failed; retrying');
+          await sleep(5_000 * attempt);
+        }
+      }
       const assetId = randomUUID();
       const key = `u/${gen.userId}/${assetId}.mp4`;
       await ctx.storage.put(key, bytes, 'video/mp4');

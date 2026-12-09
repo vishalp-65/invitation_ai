@@ -117,7 +117,9 @@
     "hidePreview": "Hide preview",
     "createdTitle": "Your invitation is ready.",
     "createdBody": "Your website is live now. The card image and video are being made and will appear below in a minute.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "savedTitle": "Your invitation is saved.",
+    "savedBody": "The website link is live. The card image and video are made in full quality when you share or download them."
   },
   "send": {
     "title": "Send to a whole list, one tap each",
@@ -211,7 +213,8 @@
     "previewBadge": "Preview",
     "previewView": "View preview",
     "previewNote": "Low-quality preview with a watermark, for checking your design. Share or download makes the full-quality file.",
-    "outdated": "Out of date"
+    "outdated": "Out of date",
+    "hubOnShare": "Made when you share"
   },
   "edit": {
     "saved": "Saved",
@@ -271,7 +274,12 @@
     "askRsvp": "Ask guests to RSVP",
     "askRsvpHint": "Guests reply for each function.",
     "askMeal": "Ask meal preference",
-    "askStay": "Ask if they need a stay"
+    "askStay": "Ask if they need a stay",
+    "cancel": "Cancel",
+    "designSaved": "Design saved",
+    "tryingDesign": "Previewing “{name}”. Save to use it.",
+    "saveDesign": "Save design",
+    "designBodyTry": "Tap a design to preview it, then save. Your words stay the same."
   },
   "pages": {
     "saved": "Saved. Your card pages are updated.",
@@ -853,7 +861,12 @@
     "gParty": "Party invitation",
     "gPartyHint": "Invite people: date, venue, map and RSVP.",
     "gFrom": "From (your family or business)",
-    "comingUp": "Coming up"
+    "comingUp": "Coming up",
+    "saveInvite": "Save invitation",
+    "saveIntro": "Your invitation is ready. Sign in once to save it and get its link. Nothing you entered is lost.",
+    "targetAsk": "Update it or make a new one?",
+    "targetAskBody": "You already have an invitation with these details: “{title}”. Updating it keeps its link, guests and replies.",
+    "targetNewFull": "Make a new invitation"
   },
   "picker": {
     "chooseDate": "Choose a date",

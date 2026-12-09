@@ -35,7 +35,7 @@ import { WHATSAPP_CHAT_URL } from '@/lib/whatsapp';
 const WHATSAPP_BOT = WHATSAPP_CHAT_URL;
 
 // Broadest intent first ("invitation card maker"), then the two biggest occasions; the brand
-// ends the title so "Noyta" / "Nyota" searches match it too.
+// ends the title so "Noyta" searches match it too.
 const TITLE = `Invitation Card & Video Maker Free: Wedding, Birthday · ${BRAND.name}`;
 const DESCRIPTION =
   'Make invitation cards, WhatsApp video invites and RSVP websites free: wedding (shaadi), birthday, griha pravesh, puja and more, in 12 Indian languages.';
@@ -172,7 +172,8 @@ function structuredData(highPrice: number, faq: Array<[string, string]>) {
     '@id': `${BRAND.url}/#org`,
     name: BRAND.name,
     // Spellings people actually type for the brand (from न्योता), so they still find us.
-    alternateName: [BRAND.domain, 'Nyota', 'Nyota Invitations', 'Noyta Invitations', 'न्योता', 'न्यौता'],
+    // Not "Nyota": other businesses trade under that name (a family event app, card printers).
+    alternateName: [BRAND.domain, 'Noyta Invitations', 'न्योता', 'न्यौता'],
     url: BRAND.url,
     logo,
     image: { '@id': logo['@id'] },
@@ -188,7 +189,7 @@ function structuredData(highPrice: number, faq: Array<[string, string]>) {
     '@graph': [
       org,
       // WebSite name + alternateName feed the site name Google shows above the result.
-      { '@type': 'WebSite', '@id': `${BRAND.url}/#site`, url: `${BRAND.url}/`, name: BRAND.name, alternateName: [`${BRAND.name} Invitations`, BRAND.domain, 'Nyota', 'Nyota Invitations'], inLanguage: ['en-IN', 'hi-IN'], publisher: { '@id': org['@id'] } },
+      { '@type': 'WebSite', '@id': `${BRAND.url}/#site`, url: `${BRAND.url}/`, name: BRAND.name, alternateName: [`${BRAND.name} Invitations`, BRAND.domain], inLanguage: ['en-IN', 'hi-IN'], publisher: { '@id': org['@id'] } },
       {
         '@type': 'WebApplication',
         name: BRAND.name,

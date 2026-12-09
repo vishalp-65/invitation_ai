@@ -1,5 +1,5 @@
-import { and, eq, events, inArray, lt, renders, type RenderOutput } from '@cardai/db';
-import { COMPOSITION_IDS, DESIGN_PRINT, isPreviewRender, PREVIEW_QUALITY, RENDER_QUALITY, VIDEO, type RenderJobData } from '@cardai/shared';
+import { and, entitlements, eq, events, inArray, lt, renders, type RenderOutput } from '@cardai/db';
+import { COMPOSITION_IDS, DESIGN_PRINT, isPreviewRender, PREVIEW_QUALITY, RENDER_QUALITY, VIDEO, type Feature, type RenderJobData } from '@cardai/shared';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import type { Job } from 'bullmq';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -58,7 +58,10 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
     const prefix = `renders/${render.eventId}/${render.id}`;
     // Automatic in-app preview: half size, fast encode, tiled PREVIEW mark, cover page only.
     const preview = isPreviewRender(render);
-    const markProps = preview ? { watermark: true, preview: true } : {};
+    // Paid (watermark-free) files keep a minimal noyta.in mark; print files and white-label
+    // (Site Royale, sold as "no branding") stay clean.
+    const brandMark = !preview && !render.watermark && render.format !== 'print_pdf' && !(await hasFeature(ctx, render.eventId, 'website_royale'));
+    const markProps = preview ? { watermark: true, preview: true } : { brandMark };
 
     /** One H.264 MP4 (card video or cinematic site video), uploaded; 1080p, or 540p for previews. */
     const renderMp4 = async (browser: Browser, serveUrl: string, id: string, props: Record<string, unknown>): Promise<RenderOutput> => {
@@ -84,7 +87,8 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
         concurrency: ctx.env.REMOTION_CONCURRENCY,
         // Remotion's default frame cache is half of system RAM, far too much inside a container.
         offthreadVideoCacheSizeInBytes: ctx.env.OFFTHREAD_VIDEO_CACHE_MB * 1024 * 1024,
-        onProgress: ({ progress }) => void setProgress(progress),
+        // Progress is cosmetic: a failed write must never reject unhandled (that kills the process).
+        onProgress: ({ progress }) => void setProgress(progress).catch((err: unknown) => log.warn({ err }, 'progress update failed')),
       });
       return upload(ctx, file, `${prefix}/invite.mp4`, 'video/mp4');
     };
@@ -147,7 +151,7 @@ export function createRenderProcessor(ctx: WorkerContext, remotion: RemotionRunt
           });
           files[slot] = file;
           if (render.format === 'image') pageOutputs[slot] = await upload(ctx, file, `${prefix}/page-${i + 1}.jpg`, 'image/jpeg');
-          await setProgress(++done / (pages.length + 1));
+          await setProgress(++done / (pages.length + 1)).catch((err: unknown) => log.warn({ err }, 'progress update failed'));
         });
         if (render.format === 'image') outputs.push(...pageOutputs);
 
@@ -241,4 +245,14 @@ function videoKbps(seconds: number): number {
 async function upload(ctx: WorkerContext, file: string, key: string, contentType: string): Promise<RenderOutput> {
   const put = await ctx.storage.put(key, await readFile(file), contentType);
   return { key, contentType, bytes: put.bytes };
+}
+
+/** Whether the event holds a bought feature (e.g. `website_royale`, the white-label plan). */
+async function hasFeature(ctx: WorkerContext, eventId: string, feature: Feature): Promise<boolean> {
+  const [row] = await ctx.db
+    .select({ feature: entitlements.feature })
+    .from(entitlements)
+    .where(and(eq(entitlements.eventId, eventId), eq(entitlements.feature, feature)))
+    .limit(1);
+  return Boolean(row);
 }

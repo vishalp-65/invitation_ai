@@ -18,6 +18,7 @@ import { FollowUpsCard } from './follow-ups-card';
 import { Panel, StatusPill, tableHead, type Tone } from './panel-ui';
 import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
+import { withCredit } from '@/lib/share-credit';
 
 interface ContactsManager {
   select: (props: string[], opts: { multiple: boolean }) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
@@ -159,7 +160,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
 
   /** Opens WhatsApp (or SMS) at once, then records the send in the background. */
   function send(g: GuestDto, via: 'whatsapp' | 'sms' = 'whatsapp', kind: SendKind = defaultKind(g)) {
-    const text = inviteMessage(event, g, kind);
+    const text = withCredit(inviteMessage(event, g, kind), event.features);
     const url = via === 'sms' ? `sms:${g.phone ?? ''}?body=${encodeURIComponent(text)}` : whatsappShareUrl(text, g.phone);
     window.open(url, '_blank', 'noopener');
     void api(`/events/${event.id}/guests/${g.id}/send`, { method: 'POST', json: { viaApi: false, kind } }).then(refresh, handle);

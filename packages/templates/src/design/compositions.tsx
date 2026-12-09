@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AbsoluteFill, Audio, continueRender, delayRender, interpolate, OffthreadVideo, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFamily } from '../fonts';
 import { DesignPage, fontsForPages, type RenderGate } from './DesignPage';
-import { BrandOutro } from '../components/BrandOutro';
+import { BrandOutro, PaidBrandMark } from '../components/BrandOutro';
 import { PreviewMark } from '../components/PreviewMark';
 
 /** Serialisable props for designed cards (Remotion inputProps). */
@@ -17,6 +17,8 @@ export interface DesignRenderProps {
   watermarkText: string;
   /** Automatic low-quality in-app preview: tiled PREVIEW mark over the whole card. */
   preview?: boolean;
+  /** Paid (watermark-free) file: a tiny noyta.in corner mark (videos: last second only). */
+  brandMark?: boolean;
   musicUrl: string | null;
   aiClipUrl: string | null;
   /** Where the painted art (`/art/...`) is served (the web app); the renderer runs on another origin. */
@@ -77,6 +79,7 @@ export function DesignCard(props: DesignRenderProps) {
         </AbsoluteFill>
       )}
       {props.preview && <PreviewMark />}
+      {props.brandMark && !props.watermark && <PaidBrandMark />}
     </AbsoluteFill>
   );
 }
@@ -140,6 +143,7 @@ export function DesignVideo(props: DesignRenderProps) {
       )}
       {props.preview && <PreviewMark />}
       {props.watermark && <BrandOutro />}
+      {props.brandMark && !props.watermark && <PaidBrandMark video />}
       {props.musicUrl && (
         <Audio
           src={props.musicUrl}

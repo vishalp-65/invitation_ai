@@ -52,7 +52,9 @@ function Wizard() {
   const [showErrors, setShowErrors] = useState(false);
   /** Direction of the last move, so the new step slides in from the side it came from. */
   const [back, setBack] = useState(false);
-  const { ensureLogin, dialog } = useRequireLogin(t('loginSave'));
+  const { ensureLogin, dialog } = useRequireLogin(t('loginSave'), <SaveIntro />);
+  /** These details already make an invitation: asked at Save whether to update it or make another. */
+  const [askTarget, setAskTarget] = useState<{ id: string; title: string } | null>(null);
   /** The occasion a deep link asked for: the account's latest invitation is only offered if it matches. */
   const linkedType = useRef<string | null>(null);
 
@@ -152,10 +154,6 @@ function Wizard() {
     };
   }, [me]);
 
-  // These details already make an invitation: the design step changes its design by default.
-  const changeTarget = d.lastEvent && d.lastEvent.key === detailsKey(d) ? d.lastEvent : undefined;
-  const changing = Boolean(changeTarget) && !d.newInvite;
-
   // On the step that ends in Create, warm up sign-in (providers + Google's script) so the dialog opens instantly.
   const qc = useQueryClient();
   useEffect(() => {
@@ -175,7 +173,11 @@ function Wizard() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function create() {
+  /**
+   * Save: the only moment anything is stored or made. Until here every design is a live,
+   * watermarked demo in the browser. `choice` answers "update that invitation or make a new one?".
+   */
+  async function create(choice?: 'update' | 'new') {
     // Fresh state, not this render's: "Use this design" picks and creates in the same tap.
     const d = useDraft.getState();
     const problem = detailsProblem(d);
@@ -193,9 +195,15 @@ function Wizard() {
       return;
     }
     sessionStorage.removeItem(PENDING_CREATE);
+    // Same details as an invitation made earlier: ask, never guess (a silent update or a silent
+    // duplicate both surprised people).
+    const target = d.lastEvent && d.lastEvent.key === detailsKey(d) ? d.lastEvent : undefined;
+    if (target && !choice) {
+      setAskTarget(target);
+      return;
+    }
     setCreating(true);
-    const target = d.lastEvent && d.lastEvent.key === detailsKey(d) && !d.newInvite ? d.lastEvent : undefined;
-    if (target) return changeDesign(target);
+    if (target && choice === 'update') return changeDesign(target);
     try {
       const title = d.names.filter(Boolean).join(' & ') || getEventType(d.type).label;
       const event = await api<EventDto>('/events', {
@@ -222,8 +230,8 @@ function Wizard() {
       track('event_created', { templateId: d.templateId, props: { type: d.type, language: d.language, source: d.source } });
       // Publish right away so the website link works when shared; the user can unpublish.
       await api(`/events/${event.id}/publish`, { method: 'POST' });
-      // Start the card image now so it is ready on the next page (the video starts there, once opened).
-      // `auto`: it uses no free-plan image until the user actually shares or downloads it.
+      // One small cover image for the link preview on WhatsApp (`auto`: watermarked, uses no free
+      // image). The real image and video are made only when the user shares or downloads them.
       await api('/renders', { method: 'POST', json: { eventId: event.id, format: 'image', auto: true } }).catch(() => undefined);
       // Keep the event details: the next design for this event opens straight on the design step.
       d.keepDetails({ id: event.id, title: event.title });
@@ -240,6 +248,7 @@ function Wizard() {
     try {
       await api<EventDto>(`/events/${target.id}`, { method: 'PATCH', json: { templateId: d.templateId, ...(d.siteDesign ? { siteDesign: d.siteDesign } : {}) } });
       track('design_changed', { templateId: d.templateId, props: { type: d.type } });
+      // The link preview's cover follows the saved design; nothing else is made until shared.
       await api('/renders', { method: 'POST', json: { eventId: target.id, format: 'image', auto: true } }).catch(() => undefined);
       d.keepDetails(target);
       router.push(`/dashboard/events/${target.id}`);
@@ -269,8 +278,8 @@ function Wizard() {
   }
 
   const primary = finishing ? (
-    <Button variant="solid" className="press group h-11 min-w-0 px-5 sm:px-6" onClick={create} loading={creating}>
-      <span className="truncate">{changing ? t('changeDesign') : t('create')}</span>
+    <Button variant="solid" className="press group h-11 min-w-0 px-5 sm:px-6" onClick={() => void create()} loading={creating}>
+      <span className="truncate">{t('saveInvite')}</span>
       <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
     </Button>
   ) : step > 0 ? (
@@ -296,7 +305,6 @@ function Wizard() {
           }}
         />
       )}
-      {id === 'design' && changeTarget && <TargetChoice title={changeTarget.title} changing={changing} onChange={(c) => d.set({ newInvite: !c })} />}
     </div>
   );
 
@@ -355,8 +363,8 @@ function Wizard() {
             onChangeDesign={() => go(2)}
             footer={
               finishHere ? (
-                <Button variant="solid" className="press group h-12 self-end px-8 max-lg:!hidden" onClick={create} loading={creating}>
-                  {changing ? t('changeDesign') : t('create')}
+                <Button variant="solid" className="press group h-12 self-end px-8 max-lg:!hidden" onClick={() => void create()} loading={creating}>
+                  {t('saveInvite')}
                   <ArrowRight className="size-4 transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:translate-x-1" />
                 </Button>
               ) : (
@@ -368,7 +376,7 @@ function Wizard() {
             }
           />
         )}
-        {id === 'design' && <StepDesign heading={heading} onUse={() => void create()} creating={creating} useLabel={changing ? t('changeDesign') : t('create')} />}
+        {id === 'design' && <StepDesign heading={heading} onUse={() => void create()} creating={creating} useLabel={t('saveInvite')} />}
       </div>
 
       {/* Phones and tablets only: a slim action bar (back, a tap-to-enlarge thumbnail, the next step). */}
@@ -421,25 +429,49 @@ function Wizard() {
           </div>
         )}
       </Dialog>
+
+      <Dialog open={Boolean(askTarget)} onClose={() => setAskTarget(null)} title={t('targetAsk')}>
+        {askTarget && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-ink-soft">{t('targetAskBody', { title: askTarget.title })}</p>
+            <Button
+              variant="solid"
+              className="h-11 w-full"
+              onClick={() => {
+                setAskTarget(null);
+                void create('update');
+              }}
+            >
+              <RefreshCw className="size-4" aria-hidden />
+              <span className="truncate">{t('targetChange', { title: askTarget.title })}</span>
+            </Button>
+            <Button
+              variant="line"
+              className="h-11 w-full"
+              onClick={() => {
+                setAskTarget(null);
+                void create('new');
+              }}
+            >
+              <Plus className="size-4" aria-hidden />
+              {t('targetNewFull')}
+            </Button>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }
 
-/** When the details already make an invitation: change its design (default) or make another. */
-function TargetChoice({ title, changing, onChange }: { title: string; changing: boolean; onChange: (changing: boolean) => void }) {
+/** Above the sign-in at Save: the card they made, so signing in feels like the last step, not a detour. */
+function SaveIntro() {
   const t = useTranslations('create');
-  const opt = (on: boolean) =>
-    clsx('press inline-flex h-9 min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm transition-colors', on ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.05] hover:text-ink');
   return (
-    <div role="radiogroup" aria-label={t('targetLabel')} className="flex w-fit max-w-full flex-wrap gap-1 rounded-[var(--radius-control)] border border-ink/10 p-1">
-      <button type="button" role="radio" aria-checked={changing} onClick={() => onChange(true)} className={opt(changing)}>
-        <RefreshCw className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{t('targetChange', { title })}</span>
-      </button>
-      <button type="button" role="radio" aria-checked={!changing} onClick={() => onChange(false)} className={opt(!changing)}>
-        <Plus className="size-3.5 shrink-0" aria-hidden />
-        {t('targetNew')}
-      </button>
+    <div className="mb-5 flex items-center gap-3.5 rounded-[var(--radius-control)] border border-ink/10 bg-ink/[0.02] p-3">
+      <span className="shrink-0 rounded-[4px] border border-ink/15 p-0.5">
+        <DraftThumb className="w-[44px]" />
+      </span>
+      <p className="text-sm text-ink-soft">{t('saveIntro')}</p>
     </div>
   );
 }

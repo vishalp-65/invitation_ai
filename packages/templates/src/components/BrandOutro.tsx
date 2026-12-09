@@ -43,3 +43,41 @@ export function BrandOutro() {
     </AbsoluteFill>
   );
 }
+
+/** Seconds at the end of a paid video that show the small Noyta mark. */
+export const PAID_MARK_SECONDS = 1;
+
+/**
+ * Paid files keep a minimal credit: a tiny, low-contrast "noyta.in" in the bottom corner of a
+ * still, and on a video only during its last second. Never on print files or white-label plans.
+ */
+export function PaidBrandMark({ video = false }: { video?: boolean }) {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const { width } = useFrameSize();
+  const u = width / 1080;
+  let a = 1;
+  if (video) {
+    const start = durationInFrames - Math.round(PAID_MARK_SECONDS * fps);
+    if (frame < start) return null;
+    a = interpolate(frame, [start, start + fps * 0.3], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  }
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        right: 30 * u,
+        bottom: 26 * u,
+        opacity: a,
+        fontFamily: 'sans-serif',
+        fontSize: (video ? 26 : 20) * u,
+        letterSpacing: '0.06em',
+        color: 'rgba(255,255,255,0.72)',
+        textShadow: `0 0 ${3 * u}px rgba(0,0,0,0.5)`,
+        pointerEvents: 'none',
+      }}
+    >
+      {video ? `made with ${BRAND.domain}` : BRAND.domain}
+    </div>
+  );
+}

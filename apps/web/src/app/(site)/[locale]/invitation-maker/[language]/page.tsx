@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { breadcrumbSchema, Breadcrumbs } from '@/components/seo/breadcrumbs';
 import { JsonLd } from '@/components/seo/json-ld';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { CardShot } from '@/components/studio/primitives';
 import { ButtonLink } from '@/components/ui/button';
 import { designsFor } from '@/features/occasions/designs';
@@ -31,11 +32,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = languagePageBySlug((await params).language);
   if (!p) return {};
   const name = nameOf(p);
+  // "lagna patrika" → "Lagna Patrika": the native word for the card is what people search.
+  const term = p.termRoman.replace(/\b\w/g, (c) => c.toUpperCase());
+  const title = `${name} Wedding Card Maker: ${term}`;
+  const description = `Make a wedding or family invitation in ${name} (${getLanguage(p.code).nativeName}): card, WhatsApp video and RSVP website in the right script. Free to try, no subscription.`;
   return {
-    title: `${name} Wedding Card Maker: ${p.termRoman}`,
-    description: `Make a wedding or family invitation in ${name} (${getLanguage(p.code).nativeName}): card, WhatsApp video and RSVP website in the right script. Free to try, no subscription.`,
+    title,
+    description,
     keywords: p.keywords,
     alternates: { canonical: languageHref(p.slug) },
+    openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: languageHref(p.slug), title: `${title} · ${BRAND.name}`, description, images: [DEFAULT_OG_IMAGE] },
+    twitter: { card: 'summary_large_image', title: `${title} · ${BRAND.name}`, description, images: [DEFAULT_OG_IMAGE.url] },
   };
 }
 

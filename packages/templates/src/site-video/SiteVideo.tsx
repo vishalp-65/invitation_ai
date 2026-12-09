@@ -5,7 +5,7 @@ import { AbsoluteFill, Audio, continueRender, delayRender, Easing, Img, interpol
 import { loadFamily } from '../fonts';
 import { planPhotoStory, PhotoStory } from './PhotoStory';
 import { Ambient, Divider, Marker, SceneLayer, SceneStill, VintageCar, WaxSeal, type ImgLike } from '../scenes';
-import { BrandOutro } from '../components/BrandOutro';
+import { BrandOutro, PaidBrandMark } from '../components/BrandOutro';
 import { PreviewMark } from '../components/PreviewMark';
 
 /**
@@ -34,6 +34,8 @@ export interface SiteVideoProps {
   watermarkText: string;
   /** Automatic low-quality in-app preview: tiled PREVIEW mark over every frame. */
   preview?: boolean;
+  /** Paid (watermark-free) file: a small noyta.in mark during the last second. */
+  brandMark?: boolean;
   /** Short link printed on the last scene ("Open your invitation"). */
   link: string | null;
   /** cinematic (full film) | teaser (15 s save-the-date reel) | storybook (page turns). */
@@ -526,6 +528,7 @@ export function SiteVideo(props: SiteVideoProps) {
       )}
       {props.preview && <PreviewMark />}
       {props.watermark && <BrandOutro />}
+      {props.brandMark && !props.watermark && <PaidBrandMark video />}
       {props.musicUrl && (
         <Audio src={props.musicUrl} volume={(f) => interpolate(f, [0, fps, durationInFrames - fps * 1.5, durationInFrames], [0, 0.8, 0.8, 0], clamp)} />
       )}

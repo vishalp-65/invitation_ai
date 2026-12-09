@@ -4,6 +4,7 @@ import { coverPageIndex, type LanguageCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
 import { inLanguage, useDraft } from './draft-store';
 import { useDraftDesign } from './use-draft-design';
@@ -24,7 +25,10 @@ export function DraftPreview({ templateId, language, className }: { templateId?:
   return (
     <div className={className}>
       <div className="group relative">
-        <DesignView page={doc.pages[current]!} data={data} language={d.language} className="overflow-hidden rounded-xl" />
+        {/* Not saved yet: a live demo with a light watermark (the real files come on share / download). */}
+        <DemoGuard className="overflow-hidden rounded-xl">
+          <DesignView page={doc.pages[current]!} data={data} language={d.language} />
+        </DemoGuard>
         {n > 1 && (
           <>
             <PageArrow side="left" disabled={current === 0} onClick={() => setPage(current - 1)} />

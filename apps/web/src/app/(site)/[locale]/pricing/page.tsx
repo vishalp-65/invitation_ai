@@ -5,15 +5,21 @@ import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { JsonLd } from '@/components/seo/json-ld';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { ButtonLink } from '@/components/ui/button';
 import { loadOffers } from '@/lib/offers-server';
 import { EN_ONLY, enterLocale, type LocaleParams } from '@/i18n/site-server';
 
+const TITLE = 'Pricing: invitation card, video & website plans';
+const DESCRIPTION =
+  'Make and share invitations free. Pay once per event for an HD card, a WhatsApp video invite or an RSVP website. No subscription; UPI, cards and wallets.';
+
 export const metadata: Metadata = {
-  title: 'Pricing: invitation card, video & website plans',
-  description:
-    'Make and share invitations free. Pay once per event for an HD card, a WhatsApp video invite or an RSVP website. No subscription; UPI, cards and wallets.',
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/pricing' },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/pricing', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  twitter: { card: 'summary_large_image', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 const FREE = [

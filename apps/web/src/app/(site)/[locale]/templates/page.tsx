@@ -1,19 +1,59 @@
-import type { CompactTemplate } from '@cardai/shared';
+import { BRAND, type CompactTemplate } from '@cardai/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { GallerySkeleton } from '@/components/ui/skeletons';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { JsonLd } from '@/components/seo/json-ld';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
+import { OCCASION_PAGES } from '@/features/occasions/content';
 import { serverApi } from '@/lib/server-api';
 import { TemplateGallery, type InitialTemplates } from './template-gallery';
 import { EN_ONLY, enterLocale, type LocaleParams } from '@/i18n/site-server';
 
+const TITLE = 'Wedding & festival invitation card designs';
+const DESCRIPTION = 'Browse wedding, griha pravesh, birthday, puja and nikah invitation designs as image cards, video invites and invitation websites. Preview any design free.';
+
 export const metadata: Metadata = {
-  title: 'Wedding & festival invitation card designs',
-  description: 'Browse wedding, griha pravesh, birthday, puja and nikah invitation designs as image cards, video invites and invitation websites. Preview any design free.',
+  title: TITLE,
+  description: DESCRIPTION,
   // Filters (?format=video, ?price=, ?type=) narrow the same gallery.
   alternates: { canonical: '/templates' },
+  // Listed explicitly: without it this page shared with no picture at all.
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/templates', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  twitter: { card: 'summary_large_image', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
+
+/** The gallery as a collection, pointing at each occasion's own design page (they carry the designs' images). */
+function templatesJsonLd() {
+  const url = `${BRAND.url}/templates`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': url,
+        url,
+        name: TITLE,
+        description: DESCRIPTION,
+        inLanguage: 'en-IN',
+        isPartOf: { '@type': 'WebSite', name: BRAND.name, url: BRAND.url },
+        mainEntity: {
+          '@type': 'ItemList',
+          name: 'Invitation designs by occasion',
+          itemListElement: OCCASION_PAGES.map((o, k) => ({ '@type': 'ListItem', position: k + 1, name: `${o.name.en} invitation designs`, url: `${BRAND.url}/${o.slug}` })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: BRAND.url },
+          { '@type': 'ListItem', position: 2, name: 'Invitation designs', item: url },
+        ],
+      },
+    ],
+  };
+}
 
 /**
  * Every design, fetched on the server so the gallery is in the HTML (crawlers, link previews,
@@ -36,6 +76,7 @@ export default async function TemplatesPage({ params }: LocaleParams) {
   const initial = await initialTemplates();
   return (
     <>
+      <JsonLd data={templatesJsonLd()} />
       <SiteHeader />
       <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-12">
         <div className="max-w-4xl">

@@ -53,7 +53,7 @@ export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; l
   if (!m) notFound();
   const hi = locale === 'hi';
   const ui = MAKER_UI[locale];
-  const designs = await designsFor(m.designType, 8);
+  const designs = m.designTag ? (await designsFor(m.designType, 200)).filter((t) => hasLook(t, m.designTag!)).slice(0, 8) : await designsFor(m.designType, 8);
   const guides = m.guides.map(postBySlug).filter((p) => p !== undefined);
   const crumbs = [
     { name: ui.home, href: localePath('/', locale) },
@@ -305,4 +305,9 @@ function structuredData(m: MakerPage, locale: SiteLocale, crumbs: Array<{ name: 
       },
     ],
   };
+}
+
+/** A design carries a look (e.g. "caricature") in its tags or its declared styles. */
+function hasLook(t: { tags?: readonly string[]; styles?: readonly string[] }, look: string): boolean {
+  return Boolean(t.tags?.includes(look) || t.styles?.includes(look));
 }

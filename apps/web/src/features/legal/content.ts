@@ -36,7 +36,7 @@ const ABOUT: LegalDoc = {
   description: 'Noyta (न्योता, “an invitation”) makes invitation cards, WhatsApp videos and RSVP websites for Indian families, in 12 languages and every tradition.',
   h1: 'About Noyta',
   intro:
-    'Noyta comes from न्योता (also written न्यौता, nyota or neota) — the Hindi word for an invitation. Some people search for us as Nyota; it is the same name. We make it simple for any family to invite people properly: a card that looks printed, a video that plays well on WhatsApp, and a website where guests reply for each function.',
+    'Noyta comes from न्योता (also written न्यौता, nyota or neota) — the Hindi word for an invitation. We are not connected to other businesses that use the name Nyota. We make it simple for any family to invite people properly: a card that looks printed, a video that plays well on WhatsApp, and a website where guests reply for each function.',
   sections: [
     {
       id: 'what',

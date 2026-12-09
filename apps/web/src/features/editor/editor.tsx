@@ -38,6 +38,7 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { DemoGuard } from '@/components/design/demo-guard';
 import { useBrowserDesignFonts } from '@/components/design/design-view';
 import { Dialog } from '@/components/ui/dialog';
 import { tip } from '@/components/ui/tooltip';
@@ -165,9 +166,13 @@ function CanvasHost({ data, language, onEditText, onCommitText }: { data: Design
 }
 
 /** Video preview: reads the document only while the dialog is open. */
-function PreviewPlayer({ data, language }: { data: DesignData; language: string }) {
+function PreviewPlayer({ data, language, marked }: { data: DesignData; language: string; marked: boolean }) {
   const doc = useEditor((s) => s.doc);
-  return doc ? <DesignPlayer design={doc as DesignDoc} data={data} language={language} /> : null;
+  return doc ? (
+    <DemoGuard marked={marked} interactive className="overflow-hidden rounded-xl">
+      <DesignPlayer design={doc as DesignDoc} data={data} language={language} />
+    </DemoGuard>
+  ) : null;
 }
 
 /** The selection's inspector sections (single or multi). Kept out of the shell: they change while dragging. */
@@ -604,7 +609,7 @@ export function Editor({ eventId }: { eventId: string }) {
       <SaveTemplateDialog open={saveTpl} onClose={() => setSaveTpl(false)} event={event} />
       {publishTpl && <PublishTemplateDialog onClose={() => setPublishTpl(false)} event={event} />}
       <Dialog open={preview} onClose={() => setPreview(false)} title={te('videoTitle')}>
-        <div className="mx-auto max-w-[300px] p-4">{preview && data && <PreviewPlayer data={data} language={event.language} />}</div>
+        <div className="mx-auto max-w-[300px] p-4">{preview && data && <PreviewPlayer data={data} language={event.language} marked={!event.features.includes('video_hd')} />}</div>
         <p className="px-6 pb-6 text-center text-sm text-ink-soft">{te('videoBody')}</p>
       </Dialog>
     </div>

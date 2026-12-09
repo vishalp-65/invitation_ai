@@ -2,11 +2,13 @@ import { BRAND } from '@cardai/shared';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import { occasionBySlug, OCCASION_PAGES } from '@/features/occasions/content';
 import { designsFor } from '@/features/occasions/designs';
 
 export const size = { width: 1200, height: 630 };
-export const contentType = 'image/png';
+// JPEG, not PNG: with three photos a PNG came out at 300–570 KB, and WhatsApp skips previews over ~300 KB.
+export const contentType = 'image/jpeg';
 export const alt = `${BRAND.name} invitation designs`;
 
 export function generateStaticParams() {
@@ -32,7 +34,7 @@ export default async function OccasionOgImage({ params }: { params: Promise<{ oc
   const designs = o ? await designsFor(o.type, 3) : [];
   const shots = (await Promise.all(designs.map((d) => dataUri(d.id)))).filter((s): s is string => !!s);
   const headline = o ? `${o.name.en} invitation cards, videos & websites` : 'Invitation cards, videos & websites';
-  return new ImageResponse(
+  const png = new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', background: '#050608', color: '#F7F6F2', padding: '56px 64px', gap: 40 }}>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
@@ -58,4 +60,6 @@ export default async function OccasionOgImage({ params }: { params: Promise<{ oc
     ),
     size,
   );
+  const jpg = await sharp(Buffer.from(await png.arrayBuffer())).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpg), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, immutable, no-transform, max-age=31536000' } });
 }

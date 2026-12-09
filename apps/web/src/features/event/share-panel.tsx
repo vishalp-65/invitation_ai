@@ -100,21 +100,23 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
 
   const img = renders?.find((x) => x.format === 'image');
   const vid = renders?.filter((x) => x.format === 'video' || x.format === 'site_video').sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  // An out-of-date file counts as "being made": it is remade automatically (below), never shared as is.
-  const stateOf = (r?: RenderDto) => (!r ? 'none' : r.stale && r.status !== 'failed' ? 'busy' : r.status === 'completed' ? 'ready' : r.status === 'failed' ? 'none' : 'busy');
+  // Nothing is remade by itself after edits: an out-of-date file shows as such and is remade
+  // (in full quality) only when the user shares or downloads it again.
+  const stateOf = (r?: RenderDto) =>
+    !r || r.status === 'failed' ? 'none' : r.status === 'queued' || r.status === 'processing' ? 'busy' : r.stale ? 'stale' : 'ready';
+  const statusText = (r?: RenderDto) => {
+    const s = stateOf(r);
+    return s === 'ready' ? t('hubReady') : s === 'busy' ? t('hubMaking') : s === 'stale' ? t('outdated') : t('hubOnShare');
+  };
+  /** Makes the full file, then offers to share it once ready (a share sheet needs a tap). */
+  const makeThenShare = async (format: RenderDto['format']) => {
+    const r = await make(format);
+    if (!r) return;
+    if (r.status === 'completed') return void shareOut(r);
+    toast(t('makingFull'));
+    waiting.current.add(r.id);
+  };
 
-  // After edits (editor, details, design), remake the preview of the image and video already made.
-  // `auto`: a cheap low-quality preview; the full file is made only when it is shared.
-  const refreshed = useRef(new Set<string>());
-  useEffect(() => {
-    for (const r of [img, vid]) {
-      if (!r?.stale || r.status === 'queued' || r.status === 'processing' || refreshed.current.has(r.id)) continue;
-      refreshed.current.add(r.id);
-      void api<RenderDto>('/renders', { method: 'POST', json: { eventId: event.id, format: r.format, auto: true } })
-        .then(() => qc.invalidateQueries({ queryKey: qk.renders(event.id) }))
-        .catch(() => undefined);
-    }
-  }, [img, vid, event.id, qc]);
   // Files asked for by Share that were still being made: offer to send each once it is ready
   // (the browser opens the share sheet only from a tap, so it cannot send it by itself).
   const waiting = useRef(new Set<string>());
@@ -161,7 +163,7 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             icon={ImageIcon}
             title={t('hubImage')}
             help={t('hubImageHelp')}
-            status={stateOf(img) === 'ready' ? t('hubReady') : stateOf(img) === 'busy' ? t('hubMaking') : t('hubNotYet')}
+            status={statusText(img)}
             tone={stateOf(img) === 'ready' ? 'leaf' : 'muted'}
             thumb={img?.status === 'completed' ? img.outputs[0]?.url : undefined}
             badge={img?.preview && img.status === 'completed' ? t('previewBadge') : undefined}
@@ -176,7 +178,7 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 </Button>
               </div>
             ) : (
-              <Button size="sm" className="w-full" variant="line" loading={stateOf(img) === 'busy' || (create.isPending && create.variables === 'image')} onClick={() => make('image')}>
+              <Button size="sm" className="w-full" variant="line" loading={stateOf(img) === 'busy' || (create.isPending && create.variables === 'image')} onClick={() => void makeThenShare('image')}>
                 {t('hubMakeImage')}
               </Button>
             )}
@@ -185,7 +187,7 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             icon={Film}
             title={t('hubVideo')}
             help={t('hubVideoHelp')}
-            status={stateOf(vid) === 'ready' ? t('hubReady') : stateOf(vid) === 'busy' ? t('hubMaking') : t('hubNotYet')}
+            status={statusText(vid)}
             tone={stateOf(vid) === 'ready' ? 'leaf' : 'muted'}
             badge={vid?.preview && vid.status === 'completed' ? t('previewBadge') : undefined}
           >
@@ -199,7 +201,7 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 </Button>
               </div>
             ) : (
-              <Button size="sm" className="w-full" variant="line" loading={stateOf(vid) === 'busy' || (create.isPending && create.variables === 'video')} onClick={() => make('video')}>
+              <Button size="sm" className="w-full" variant="line" loading={stateOf(vid) === 'busy' || (create.isPending && create.variables === 'video')} onClick={() => void makeThenShare('video')}>
                 {t('hubMakeVideo')}
               </Button>
             )}

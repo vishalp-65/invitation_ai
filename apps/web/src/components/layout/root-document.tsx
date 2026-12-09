@@ -33,7 +33,7 @@ export const rootMetadata: Metadata = {
     'Create premium wedding, griha pravesh, birthday and puja invitations in minutes: a designer card, WhatsApp video and RSVP website in Hindi and 11 more Indian languages. Preview free.',
   applicationName: BRAND.name,
   keywords: [
-    'Noyta', 'Nyota', 'invitation card maker', 'card invitation making', 'invite card making', 'invitation card maker free',
+    'Noyta', 'invitation card maker', 'card invitation making', 'invite card making', 'invitation card maker free',
     'invitation card image free', 'invitation video free', 'video invitation maker', 'wedding card maker', 'wedding invitation maker',
     'shaadi card', 'shadi card maker', 'shaadi video invitation', 'birthday invitation card', 'birthday invitation video',
     'griha pravesh invitation card', 'e invite', 'e invitation card', 'digital invitation', 'wedding website', 'RSVP website',

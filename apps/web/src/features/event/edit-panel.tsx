@@ -24,9 +24,14 @@ import { useTemplates } from '@/lib/template-hooks';
 import { useEventMedia } from './use-event-props';
 import { failureSummary, uploadPhotos } from '@/lib/upload';
 import { CardDetailsPanel } from './card-details-panel';
+import { EventDesignPreview } from './design-preview';
 import { Panel, StatusPill, ToggleRow } from './panel-ui';
 
-export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: () => void }) {
+/**
+ * `trying` / `onTry`: a design picked here is first only shown (the page's preview follows it, as a
+ * watermarked demo); it is saved, and the link preview's cover remade, only on "Save design".
+ */
+export function EditPanel({ event, onUpgrade, trying, onTry }: { event: EventDto; onUpgrade: () => void; trying?: string; onTry: (templateId?: string) => void }) {
   const qc = useQueryClient();
   const t = useTranslations('edit');
   const [content, setContent] = useState<EventContent>(event.content);
@@ -42,14 +47,37 @@ export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
     setTitle(event.title);
   }, [event.content, event.title]);
 
+  /**
+   * After a save, the WhatsApp link preview's small cover follows the saved invitation. Image and
+   * video files are not remade here: that happens only when the user shares or downloads them.
+   */
+  const refreshCover = () =>
+    void api('/renders', { method: 'POST', json: { eventId: event.id, format: 'image', auto: true } })
+      .then(() => qc.invalidateQueries({ queryKey: qk.renders(event.id) }))
+      .catch(() => undefined);
+
   const save = useMutation({
     mutationFn: (patch: UpdateEventInput) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: patch }),
-    onSuccess: (updated) => {
+    onSuccess: (updated, patch) => {
       qc.setQueryData(qk.event(event.id), updated);
       toast.success(t('saved'));
+      if (changesCover(patch)) refreshCover();
     },
     onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
   });
+
+  const saveDesign = useMutation({
+    mutationFn: (templateId: string) => api<EventDto>(`/events/${event.id}`, { method: 'PATCH', json: { templateId } }),
+    onSuccess: (updated) => {
+      qc.setQueryData(qk.event(event.id), updated);
+      onTry(undefined);
+      toast.success(t('designSaved'));
+      refreshCover();
+    },
+    onError: (err) => (err instanceof ApiError && err.requiredFeature ? onUpgrade() : toast.error((err as Error).message)),
+  });
+  const shown = trying ?? event.templateId;
+  const tryingTpl = trying ? templates?.find((x) => x.id === trying) : undefined;
 
   const refreshMedia = () => qc.invalidateQueries({ queryKey: ['events', event.id, 'media'] });
 
@@ -190,15 +218,15 @@ export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
       </Panel>
 
       {/* ---------------- Design ---------------- */}
-      <Panel title={t('designTitle')} description={t('designBody')} bodyClassName="!px-0">
+      <Panel title={t('designTitle')} description={t('designBodyTry')} bodyClassName="!px-0">
         <ul className="flex snap-x gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:thin] sm:px-6">
           {templates
             ?.filter((tpl) => templateSupportsEvent(tpl, event.type))
             .map((tpl) => {
-              const on = tpl.id === event.templateId;
+              const on = tpl.id === shown;
               return (
                 <li key={tpl.id} className="w-28 shrink-0 snap-start">
-                  <button type="button" aria-pressed={on} onClick={() => save.mutate({ templateId: tpl.id })} className="group block w-full text-left">
+                  <button type="button" aria-pressed={on} onClick={() => onTry(tpl.id === event.templateId ? undefined : tpl.id)} className="group block w-full text-left">
                     <span
                       className={`relative block aspect-[9/16] overflow-hidden rounded-lg border transition-[border-color,box-shadow] ${on ? 'border-gold ring-2 ring-gold ring-offset-2 ring-offset-surface' : 'border-ink/10 group-hover:border-ink/30'}`}
                     >
@@ -215,6 +243,23 @@ export function EditPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
               );
             })}
         </ul>
+        {trying && (
+          <div className="mx-5 mt-4 flex flex-col gap-3 rounded-[var(--radius-control)] border border-ink/10 bg-ink/[0.02] p-3 sm:mx-6">
+            {/* Phones: the page preview sits above the tabs, so show the design being tried right here. */}
+            <div className="mx-auto w-40 lg:hidden">
+              <EventDesignPreview event={event} mode="card" templateId={trying} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="min-w-0 flex-1 text-sm text-ink-soft">{t('tryingDesign', { name: tryingTpl?.name ?? '' })}</p>
+              <Button size="sm" variant="line" onClick={() => onTry(undefined)} disabled={saveDesign.isPending}>
+                {t('cancel')}
+              </Button>
+              <Button size="sm" onClick={() => saveDesign.mutate(trying)} loading={saveDesign.isPending}>
+                {t('saveDesign')}
+              </Button>
+            </div>
+          </div>
+        )}
       </Panel>
 
       {/* ---------------- Photos & AI ---------------- */}
@@ -341,4 +386,12 @@ function DesignThumb({ id, fallback }: { id: string; fallback: string }) {
   const [broken, setBroken] = useState(id.startsWith('adm-'));
   if (broken) return <span className="block size-full" style={{ background: fallback }} aria-hidden />;
   return <Image src={`/showcase/${id}.jpg`} alt="" width={216} height={384} sizes="112px" onError={() => setBroken(true)} className="size-full object-cover object-top" />;
+}
+
+/** Settings the card's cover never shows: saving only these leaves the link preview as it is. */
+const NOT_ON_COVER: ReadonlySet<string> = new Set(['musicTrackId', 'rsvpEnabled', 'askMealPreference', 'askAccommodation']);
+
+/** Whether a save can change the cover image (anything but the settings above). */
+function changesCover(patch: UpdateEventInput): boolean {
+  return Object.entries(patch).some(([k, v]) => v !== undefined && (k !== 'settings' || Object.keys(v as object).some((s) => !NOT_ON_COVER.has(s))));
 }

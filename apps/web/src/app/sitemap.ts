@@ -31,34 +31,49 @@ function withHindi(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
   });
 }
 
+/**
+ * When each group of pages last changed in a way a reader would notice (copy, designs shown, prices).
+ * Bump the date when you edit that content. A build time on every URL taught Google to ignore
+ * lastmod altogether, so these must be real dates, never `new Date()`.
+ */
+const UPDATED = {
+  home: '2026-11-29',
+  templates: '2026-11-29',
+  pricing: '2026-11-29',
+  faq: '2026-11-22',
+  occasions: '2026-11-29',
+  makers: '2026-12-09',
+  languages: '2026-11-22',
+} as const;
+
 function englishEntries(): MetadataRoute.Sitemap {
-  const now = new Date();
+  const at = (k: keyof typeof UPDATED) => new Date(UPDATED[k]);
   // Blog lastmod is the post's own "updated" date, so Google re-crawls a post only when it changed.
   const latestPost = POSTS.reduce((d, p) => (p.updated > d ? p.updated : d), '1970-01-01');
   return [
-    { url: `${base}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: `${base}/templates`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${base}/`, lastModified: at('home'), changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/templates`, lastModified: at('templates'), changeFrequency: 'weekly', priority: 0.9 },
     // /create is the app itself (client-rendered, no indexable copy), so it stays out of the sitemap.
-    { url: `${base}/pricing`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${base}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${base}/pricing`, lastModified: at('pricing'), changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/faq`, lastModified: at('faq'), changeFrequency: 'monthly', priority: 0.6 },
     ...LEGAL_SLUGS.map((slug) => ({ url: `${base}/${slug}`, lastModified: new Date(POLICY.updated), changeFrequency: 'yearly' as const, priority: 0.3 })),
     ...Object.values(OCCASION_SLUGS).map((slug) => ({
       url: `${base}/${slug}`,
-      lastModified: now,
+      lastModified: at('occasions'),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
     // Format / intent pages (invitation card maker, free invitation video...): broad, high-volume queries.
     ...MAKER_SLUGS.map((slug) => ({
       url: `${base}/${slug}`,
-      lastModified: now,
+      lastModified: at('makers'),
       changeFrequency: 'weekly' as const,
       priority: 0.9,
     })),
-    { url: `${base}/invitation-maker`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/invitation-maker`, lastModified: at('makers'), changeFrequency: 'monthly', priority: 0.7 },
     ...LANGUAGE_PAGES.map((l) => ({
       url: `${base}${languageHref(l.slug)}`,
-      lastModified: now,
+      lastModified: at('languages'),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),

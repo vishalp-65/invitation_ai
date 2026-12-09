@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
 import { qrOnCover, useDesignData } from '@/features/editor/use-event-data';
 import { useTemplate } from '@/lib/template-hooks';
@@ -16,10 +17,16 @@ const DesignPlayer = dynamic(() => import('@/components/design/design-player').t
   loading: () => <div className="skeleton aspect-[9/16] w-full rounded-xl" />,
 });
 
-/** The event's card exactly as the editor saved it (or the template's layout), plus its video. */
-export function EventDesignPreview({ event, mode }: { event: EventDto; mode: 'card' | 'video' }) {
+/**
+ * The event's card exactly as the editor saved it (or the template's layout), plus its video.
+ * `templateId`: a design being tried on (not saved yet) shown in place of the saved one.
+ * Unpaid invitations show it as a watermarked demo; files are only made on share / download.
+ */
+export function EventDesignPreview({ event, mode, templateId }: { event: EventDto; mode: 'card' | 'video'; templateId?: string }) {
   const t = useTranslations('event');
-  const { data: template } = useTemplate(event.design ? undefined : event.templateId);
+  const trying = Boolean(templateId && templateId !== event.templateId);
+  const { data: template } = useTemplate(event.design && !trying ? undefined : trying ? templateId : event.templateId);
+  const marked = !event.features.includes(mode === 'video' ? 'video_hd' : 'image_hd');
   const { data: media } = useEventMedia(event.id);
   const photos = useMemo(
     () => event.settings.photoAssetIds.map((id) => media?.find((m) => m.id === id)?.url).filter((u): u is string => Boolean(u)),
@@ -27,9 +34,9 @@ export function EventDesignPreview({ event, mode }: { event: EventDto; mode: 'ca
   );
   const raw = useDesignData(event, photos, mode === 'video' ? 'video' : 'image');
   const doc = useMemo(() => {
-    if (event.design) return event.design;
+    if (event.design && !trying) return event.design;
     return template && raw ? buildDesign({ template, data: raw, language: event.language, eventType: event.type, community: event.community }) : null;
-  }, [event, template, raw]);
+  }, [event, template, raw, trying]);
   const data = useMemo(() => qrOnCover(raw, doc), [raw, doc]);
   const [page, setPage] = useState(0);
   if (!doc || !data) return <div className="skeleton aspect-[9/16] w-full rounded-xl" />;
@@ -38,10 +45,19 @@ export function EventDesignPreview({ event, mode }: { event: EventDto; mode: 'ca
   return (
     <div>
       {mode === 'video' ? (
-        <DesignPlayer design={doc} data={data} language={event.language} />
+        <DemoGuard marked={marked} interactive className="overflow-hidden rounded-xl">
+          <DesignPlayer design={doc} data={data} language={event.language} />
+        </DemoGuard>
+      ) : trying ? (
+        // A design being tried is not saved yet: the editor would open the saved one, so no link.
+        <DemoGuard marked={marked} className="overflow-hidden rounded-xl">
+          <DesignView page={doc.pages[current]!} data={data} language={event.language} />
+        </DemoGuard>
       ) : (
         <Link href={`/editor/${event.id}`} className="group relative block overflow-hidden rounded-xl" aria-label={t('editTheCard')}>
-          <DesignView page={doc.pages[current]!} data={data} language={event.language} />
+          <DemoGuard marked={marked}>
+            <DesignView page={doc.pages[current]!} data={data} language={event.language} />
+          </DemoGuard>
           <span className="absolute inset-x-3 bottom-3 flex h-11 items-center justify-center gap-2 rounded-lg bg-surface/95 font-medium text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             <Brush className="size-4" /> {t('editTheCard')}
           </span>

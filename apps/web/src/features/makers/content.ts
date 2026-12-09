@@ -17,6 +17,8 @@ export const MAKER_SLUGS = [
   'free-invitation-maker',
   'shadi-card-maker',
   'e-invitation-card-maker',
+  'caricature-wedding-invitation',
+  'ai-invitation-maker',
 ] as const;
 
 export type MakerSlug = (typeof MAKER_SLUGS)[number];
@@ -35,6 +37,8 @@ export interface MakerPage {
   keywords: string[];
   /** Event type whose designs illustrate the page. */
   designType: string;
+  /** Only show designs with this tag or style (e.g. "caricature"); all of the occasion's otherwise. */
+  designTag?: string;
   cta: { href: string; label: string };
   /** What you get, as [heading, text]. */
   features: Array<[string, string]>;
@@ -353,6 +357,124 @@ export const MAKER_PAGES: MakerPage[] = [
     ],
     occasions: ALL_OCCASIONS,
     guides: ['e-invitation-for-wedding', 'when-to-send-wedding-invitations', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
+  },
+  {
+    slug: 'caricature-wedding-invitation',
+    title: 'Caricature Wedding Invitation: Card & Video Online',
+    description:
+      'Make a caricature wedding invitation online: cute dulha-dulhan cartoon card, WhatsApp video and RSVP website, or turn your own photo into a caricature with AI.',
+    label: 'Caricature wedding invitation',
+    h1: 'Caricature wedding invitation: cartoon card and video with your names',
+    intro:
+      'A dulha and dulhan in cartoon style, under a mandap, a marigold arch or a Rajasthani chhatri, with your names, dates and functions. Pick a caricature design, or upload a photo of the two of you and AI draws you as a caricature couple in traditional clothes. The same design becomes a card, a WhatsApp video and an RSVP website.',
+    keywords: ['caricature wedding invitation', 'caricature wedding invitation video', 'caricature wedding card', 'cartoon wedding invitation', 'caricature invitation online free', 'dulha dulhan cartoon card', 'caricature haldi invitation', 'caricature engagement invitation'],
+    designType: 'wedding',
+    designTag: 'caricature',
+    cta: { href: '/templates?type=wedding&q=caricature', label: 'See caricature designs' },
+    features: [
+      ['Caricature designs', 'Dulha-dulhan couples in North Indian and Sikh attire, with mandap, marigold, palace and jhoola scenes.'],
+      ['Your photo as a caricature', 'Upload a couple photo and AI draws the two of you in festive Indian clothes, cut out to place on the card.'],
+      ['Caricature video', 'The same design animated into a 9:16 video with music, small enough to forward on WhatsApp.'],
+      ['Card, PDF and website', 'An HD image, a 5×7 inch print PDF and an RSVP website, all in the same cartoon design.'],
+    ],
+    steps: [
+      ['Pick a caricature design', 'Open the caricature designs and preview any of them with your own names, free.'],
+      ['Add your details', 'Names, families, date and every function: haldi, mehendi, sangeet, shaadi, reception.'],
+      ['Add your own caricature (optional)', 'Upload a photo of the couple and tap “Caricature”: AI draws you in cartoon style.'],
+      ['Download and share', 'Download the card or the video and send it on WhatsApp, or share the website link.'],
+    ],
+    sections: [
+      {
+        id: 'why',
+        h2: 'Why couples choose a caricature invitation',
+        paras: [
+          'A caricature card feels personal and light-hearted, and it stands out in a family WhatsApp group full of red-and-gold cards. It suits haldi, mehendi and sangeet invitations especially well, where the mood is playful.',
+          'Many families send two invitations: a traditional card for the elders and a caricature video for friends and cousins. On Noyta both come from one set of details, so you type everything once.',
+        ],
+      },
+      {
+        id: 'photo',
+        h2: 'Turn your photo into a caricature with AI',
+        paras: [
+          'Upload a clear photo with both faces visible, in good light. AI draws a caricature that keeps your faces recognisable, dresses you in festive Indian clothes and cuts it out on a transparent background, so it sits on any design.',
+          'You can try it more than once and keep the version you like. If you would rather not use a photo, the ready-made caricature designs already have a dulha and dulhan drawn in.',
+        ],
+        list: ['Use a front-facing photo, not a group shot', 'Both faces should be clear and not too small', 'Plain backgrounds give the cleanest cut-out'],
+      },
+      {
+        id: 'video',
+        h2: 'Caricature wedding invitation video',
+        paras: [
+          'Every caricature design also plays as a video: the couple, the names and each function appear one after another with music. It is 9:16 for phones and sized to forward on WhatsApp without losing quality.',
+        ],
+      },
+    ],
+    faq: [
+      ['Can I make a caricature wedding invitation online for free?', `Yes. Previewing every caricature design with your names is free. ${FREE_LINE}`],
+      ['Can AI make a caricature from my own photo?', 'Yes. Upload a couple photo in your invitation and tap “Caricature”. AI draws you in cartoon style in traditional clothes, ready to place on the card.'],
+      ['Is there a caricature invitation video?', 'Yes. The same caricature design becomes an animated WhatsApp video with music, made from the details you already typed.'],
+      ['Can I use a caricature for haldi, mehendi or engagement?', 'Yes. The caricature designs work for the wedding, engagement, haldi, mehendi, sangeet and reception, each with its own wording.'],
+    ],
+    occasions: ['wedding', 'engagement', 'haldi', 'mehendi', 'sangeet', 'reception'],
+    guides: ['shaadi-card-design-ideas', 'wedding-invitation-video-for-whatsapp', 'haldi-mehndi-sangeet-invitation-message', 'wedding-invitation-wording'],
+  },
+
+  {
+    slug: 'ai-invitation-maker',
+    title: 'AI Invitation Maker: Card & Video Free',
+    description:
+      'AI invitation maker for Indian events: AI writes the wording in 12 languages, paints backgrounds and caricatures, and makes your card, WhatsApp video and RSVP site.',
+    label: 'AI invitation maker',
+    h1: 'AI invitation maker: wording, art and video, made for Indian events',
+    intro:
+      'Tell Noyta the occasion, names, date and venue. AI writes the invitation in your language and script, can paint a background or turn your photo into art, and the same details become a card, a WhatsApp video and an RSVP website. You check and edit every line before anything is sent.',
+    keywords: ['ai invitation maker', 'ai invitation card maker', 'ai invitation video maker free', 'ai wedding invitation', 'ai invitation card generator', 'ai wedding invitation video', 'ai invitation card generator free'],
+    designType: 'wedding',
+    cta: { href: '/create', label: 'Make an invitation with AI' },
+    features: [
+      ['AI wording', 'Invitation matter written for the occasion in 12 Indian languages, in the right script, with the right blessing line.'],
+      ['AI art', 'Painted backgrounds for your theme, your photo repainted as art, or the couple drawn as a caricature.'],
+      ['Scan an old card', 'Photograph a printed card and AI reads the names, dates and venues into the form.'],
+      ['AI video intro', 'An optional short cinematic AI clip at the start of your video invitation.'],
+    ],
+    steps: [
+      ['Describe the event', 'Pick the occasion and type the names, date and venue, or scan an existing card.'],
+      ['Let AI write it', 'Choose a language; AI writes the matter and you edit any line.'],
+      ['Pick a design or make AI art', 'Use a ready design, or add an AI background, painting or caricature.'],
+      ['Download and share', 'Download the card and video, or send the RSVP website link on WhatsApp.'],
+    ],
+    sections: [
+      {
+        id: 'what',
+        h2: 'What the AI does, and what it does not',
+        paras: [
+          'AI is used where it saves you time: writing and translating the wording, reading details off an old card, and making art for the background or from your photo. Layouts, fonts and Indian scripts come from tested designs, so names never come out misspelt or garbled the way they can in a fully AI-drawn image.',
+          'Nothing is sent to your guests automatically. You see the card, the video and the website before you share them.',
+        ],
+      },
+      {
+        id: 'languages',
+        h2: 'AI wording in Hindi and 11 more languages',
+        paras: [
+          'Write the details once in English or Hinglish. AI writes the invitation in Hindi, Marathi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Odia, Urdu or English, and switching language rewrites the whole card.',
+        ],
+      },
+      {
+        id: 'video',
+        h2: 'AI invitation video',
+        paras: [
+          'Every design plays as a 9:16 video with music, made from your details. For something more cinematic, add a short AI-generated intro clip at the start; if it fails, the credit is returned.',
+        ],
+      },
+    ],
+    faq: [
+      ['Is the AI invitation maker free?', `Yes, to start. AI wording is free, and each invitation includes free AI backgrounds. ${FREE_LINE}`],
+      ['Can AI write a wedding invitation in Hindi?', 'Yes. Choose Hindi and AI writes the matter in Devanagari with Shri Ganeshay Namah or your family’s blessing line; you can edit every word.'],
+      ['Can AI make an invitation video?', 'Yes. Your details become an animated invitation video with music, and you can add a short AI cinematic intro as an extra.'],
+      ['Will AI spell our names correctly?', 'Names are typed by you and set in real fonts, not drawn by AI, so they always appear exactly as you wrote them.'],
+    ],
+    occasions: ALL_OCCASIONS,
+    guides: ['how-to-make-an-invitation-online', 'wedding-invitation-wording', 'wedding-invitation-video-for-whatsapp', 'card-vs-video-vs-website-invitation'],
   },
 ];
 

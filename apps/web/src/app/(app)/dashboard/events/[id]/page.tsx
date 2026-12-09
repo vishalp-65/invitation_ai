@@ -1,7 +1,7 @@
 'use client';
 
 import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Brush, CalendarDays, Check, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -14,9 +14,10 @@ import { PageSkeleton } from '@/components/ui/skeletons';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { EventDesignPreview } from '@/features/event/design-preview';
 import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
-import { qk, useEvent, useRenders } from '@/lib/hooks';
+import { useEvent, useRenders } from '@/lib/hooks';
 import { api } from '@/lib/api';
 import { track } from '@/lib/track';
+import { withCredit } from '@/lib/share-credit';
 
 /** Only the open tab is shown, so each panel is its own chunk, fetched when its tab is first opened. */
 const panelLoading = () => <PageSkeleton variant="form" />;
@@ -63,6 +64,8 @@ function EventWorkspace() {
   const [mode, setMode] = useState<'card' | 'video'>('card');
   const justCreated = search.get('created') === '1';
   const [showPreview, setShowPreview] = useState(false);
+  /** A design being tried on in the Details tab: previewed here, saved only on "Save design". */
+  const [trying, setTrying] = useState<string>();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const t = useTranslations('event');
 
@@ -89,7 +92,7 @@ function EventWorkspace() {
         {t('back')}
       </Link>
 
-      {justCreated && <ReadyBanner eventId={id} onDismiss={() => router.replace(`/dashboard/events/${id}`)} />}
+      {justCreated && <ReadyBanner onDismiss={() => router.replace(`/dashboard/events/${id}`)} />}
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
         <div className="min-w-0">
@@ -117,7 +120,7 @@ function EventWorkspace() {
 
           <div key={current} className="mt-6 animate-fade-up" role="tabpanel">
             {current === 'share' && <SharePanel event={event} onUpgrade={goUpgrade} />}
-            {current === 'edit' && <EditPanel event={event} onUpgrade={goUpgrade} />}
+            {current === 'edit' && <EditPanel event={event} onUpgrade={goUpgrade} trying={trying} onTry={setTrying} />}
             {current === 'guests' && <GuestsPanel event={event} onUpgrade={goUpgrade} />}
             {current === 'rsvp' && <RsvpPanel event={event} onUpgrade={goUpgrade} />}
             {current === 'gifts' && <GiftsPanel event={event} />}
@@ -159,7 +162,7 @@ function EventWorkspace() {
                 ))}
               </div>
             </div>
-            {(showPreview || isDesktop) && <EventDesignPreview event={event} mode={mode} />}
+            {(showPreview || isDesktop) && <EventDesignPreview event={event} mode={mode} templateId={current === 'edit' ? trying : undefined} />}
           </div>
         </aside>
       </div>
@@ -202,7 +205,7 @@ function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>
   }, [img, event.slug]);
   const share = async () => {
     const url = site.data?.vanityUrl ?? site.data?.shortUrl ?? `${window.location.origin}/i/${event.slug}`;
-    const text = tShare('invited', { title: event.title, url });
+    const text = withCredit(tShare('invited', { title: event.title, url }), event.features);
     if (file && img) {
       try {
         // Counts the free image now that it is really shared (same file: no new render).
@@ -375,30 +378,17 @@ function MoreTabs({ tabs, current, onPick }: { tabs: ReadonlyArray<(typeof TABS)
   );
 }
 
-/** After Create: what is ready and what is still being made, live (renders poll while busy). */
-function ReadyBanner({ eventId, onDismiss }: { eventId: string; onDismiss: () => void }) {
+/**
+ * After saving: the link is live; the image and video are made (in full quality) only when the
+ * user shares or downloads them, so nothing is rendered just because an invitation was saved.
+ */
+function ReadyBanner({ onDismiss }: { onDismiss: () => void }) {
   const t = useTranslations('event');
   const ts = useTranslations('share');
-  const qc = useQueryClient();
-  const { data: renders, isSuccess } = useRenders(eventId);
-  const state = (formats: string[]) => {
-    const r = renders?.find((x) => formats.includes(x.format));
-    return !r ? 'none' : r.stale && r.status !== 'failed' ? 'busy' : r.status === 'completed' ? 'ready' : r.status === 'failed' ? 'none' : 'busy';
-  };
-  // The video starts once the new invitation is actually opened here (not at Create), so
-  // invitations nobody comes back to cost no video time. `auto`: no free video used until shared.
-  const started = useRef(false);
-  useEffect(() => {
-    if (!isSuccess || started.current || renders?.some((r) => r.format === 'video' || r.format === 'site_video')) return;
-    started.current = true;
-    void api('/renders', { method: 'POST', json: { eventId, format: 'video', auto: true } })
-      .then(() => qc.invalidateQueries({ queryKey: qk.renders(eventId) }))
-      .catch(() => undefined);
-  }, [isSuccess, renders, eventId, qc]);
   const items = [
-    { icon: Globe, label: ts('hubSite'), state: 'ready' as const, text: ts('hubLive') },
-    { icon: ImageIcon, label: ts('hubImage'), state: state(['image']) },
-    { icon: Film, label: ts('hubVideo'), state: state(['video', 'site_video']) },
+    { icon: Globe, label: ts('hubSite'), ready: true, text: ts('hubLive') },
+    { icon: ImageIcon, label: ts('hubImage'), ready: false, text: ts('hubOnShare') },
+    { icon: Film, label: ts('hubVideo'), ready: false, text: ts('hubOnShare') },
   ];
   return (
     <div className="mt-5 animate-fade-up rounded-[var(--radius-card)] border border-ink/10 border-l-2 border-l-gold bg-ink/[0.02] p-4 sm:p-5" role="status">
@@ -407,8 +397,8 @@ function ReadyBanner({ eventId, onDismiss }: { eventId: string; onDismiss: () =>
           <PartyPopper className="size-4" strokeWidth={1.6} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-ink">{t('createdTitle')}</p>
-          <p className="mt-0.5 text-sm text-ink-soft">{t('createdBody')}</p>
+          <p className="text-ink">{t('savedTitle')}</p>
+          <p className="mt-0.5 text-sm text-ink-soft">{t('savedBody')}</p>
         </div>
         <button type="button" className="font-mono text-xs text-ink-soft underline underline-offset-4 hover:text-ink" onClick={onDismiss}>
           {t('dismiss')}
@@ -419,18 +409,13 @@ function ReadyBanner({ eventId, onDismiss }: { eventId: string; onDismiss: () =>
           <li key={it.label} className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-ink/10 px-3 py-2 text-sm">
             <it.icon className="size-4 shrink-0 text-ink-soft" strokeWidth={1.6} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{it.label}</span>
-            {it.state === 'ready' ? (
+            {it.ready ? (
               <span className="inline-flex items-center gap-1 text-xs text-leaf">
                 <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
-                {it.text ?? ts('hubReady')}
-              </span>
-            ) : it.state === 'busy' ? (
-              <span className="inline-flex items-center gap-1 text-xs text-ink-soft">
-                <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                {ts('hubMaking')}
+                {it.text}
               </span>
             ) : (
-              <span className="text-xs text-ink-soft">{ts('hubNotYet')}</span>
+              <span className="text-xs text-ink-soft">{it.text}</span>
             )}
           </li>
         ))}

@@ -91,7 +91,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
 
   page('griha-pravesh', {
     name: { en: 'Griha Pravesh', hi: 'गृह प्रवेश' },
-    title: 'Griha Pravesh Invitation Card & Video Maker',
+    title: 'Griha Pravesh & Housewarming Invitation Card Maker',
     description:
       'Make a griha pravesh (housewarming) invitation card, WhatsApp video and RSVP website in Hindi, Marathi, Gujarati and more. Puja and bhoj timings on one invite.',
     h1: { en: 'Griha pravesh and housewarming invitations', hi: 'गृह प्रवेश के निमंत्रण' },
@@ -439,7 +439,7 @@ export const OCCASION_PAGES: OccasionPage[] = [
 
   page('upanayana', {
     name: { en: 'Thread ceremony', hi: 'उपनयन' },
-    title: 'Upanayanam (Thread Ceremony) Invitation Maker',
+    title: 'Janeu & Upanayanam (Thread Ceremony) Invitation Maker',
     description:
       'Make an upanayanam, janeu or munj thread ceremony invitation card, WhatsApp video and RSVP website in Telugu, Kannada, Tamil, Marathi, Hindi and more.',
     h1: { en: 'Thread ceremony and upanayanam invitations', hi: 'उपनयन और जनेऊ संस्कार के निमंत्रण' },

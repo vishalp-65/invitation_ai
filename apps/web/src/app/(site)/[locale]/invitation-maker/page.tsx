@@ -1,19 +1,26 @@
-import { getLanguage } from '@cardai/shared';
+import { BRAND, getLanguage } from '@cardai/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { breadcrumbSchema, Breadcrumbs } from '@/components/seo/breadcrumbs';
 import { JsonLd } from '@/components/seo/json-ld';
+import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { ButtonLink } from '@/components/ui/button';
 import { LANGUAGE_PAGES, languageHref } from '@/features/languages/content';
 import { MAKER_PAGES, makerHref } from '@/features/makers/content';
 import { EN_ONLY, enterLocale, type LocaleParams } from '@/i18n/site-server';
 
+const TITLE = 'Invitation Maker in 12 Indian Languages';
+const DESCRIPTION =
+  'Online invitation maker for cards, videos and RSVP websites — wedding, shaadi, birthday and puja — in Hindi, Marathi, Gujarati, Tamil, Telugu, Bengali and more.';
+
 export const metadata: Metadata = {
-  title: 'Invitation Maker in 12 Indian Languages',
-  description: 'Online invitation maker for cards, videos and RSVP websites — wedding, shaadi, birthday and puja — in Hindi, Marathi, Gujarati, Tamil, Telugu, Bengali and more.',
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/invitation-maker' },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_IN', url: '/invitation-maker', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  twitter: { card: 'summary_large_image', title: `${TITLE} · ${BRAND.name}`, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 const crumbs = [
