@@ -113,6 +113,21 @@ export class WhatsAppClient {
     });
   }
 
+  /**
+   * Admin notification (offer, update, report, service notice) through an approved template whose
+   * body is one variable. `text` must already be flattened (no line breaks: Meta rejects them).
+   */
+  sendNotificationTemplate(to: string, template: string, text: string) {
+    return this.send(to, {
+      type: 'template',
+      template: {
+        name: template,
+        language: { code: this.env.WHATSAPP_NOTIFY_LANGUAGE },
+        components: [{ type: 'body', parameters: [{ type: 'text', text: text.slice(0, 1000) }] }],
+      },
+    });
+  }
+
   get followUpsReady(): boolean {
     return this.configured && Boolean(this.env.WHATSAPP_FOLLOWUP_TEMPLATE);
   }

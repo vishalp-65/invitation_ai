@@ -1,4 +1,12 @@
-import { BRAND, formatINR, type EmailTemplateInfo } from '@cardai/shared';
+import {
+  BRAND,
+  formatINR,
+  NOTIFICATION_TYPE_INFO,
+  notificationConsent,
+  type EmailTemplateInfo,
+  type InvitationReportItem,
+  type NotificationType,
+} from '@cardai/shared';
 import { kit, type Kit, type MailLocale, type RenderedEmail } from './blocks.js';
 
 export type { MailLocale } from './blocks.js';
@@ -65,6 +73,128 @@ const OFFER_REASON = {
   en: `You are receiving this because you have a ${BRAND.name} account and opted in to offers.`,
   hi: `यह ईमेल इसलिए आया क्योंकि आपका ${BRAND.name} खाता है और आपने ऑफ़र पाने की सहमति दी है।`,
 };
+
+const UPDATES_REASON = {
+  en: `You are receiving this because you have a ${BRAND.name} account. Product updates and invitation reports are on in your settings.`,
+  hi: `यह ईमेल इसलिए आया क्योंकि आपका ${BRAND.name} खाता है और सेटिंग्स में अपडेट व रिपोर्ट ईमेल चालू हैं।`,
+};
+const SERVICE_REASON = {
+  en: `This is a service notice about your ${BRAND.name} account, sent to everyone it affects.`,
+  hi: `यह आपके ${BRAND.name} खाते से जुड़ी सेवा सूचना है, जो सभी प्रभावित लोगों को भेजी गई है।`,
+};
+
+/** Everything an admin notification (campaign or automation) can carry. */
+export interface NotificationProps {
+  name: string | null;
+  type?: NotificationType;
+  subject: string;
+  preheader: string | null;
+  heading: string;
+  body: string;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  couponCode: string | null;
+  heroImageUrl?: string | null;
+  /** invitation_report: this person's invitations, already computed. */
+  report?: InvitationReportItem[] | null;
+  /** e.g. 7 → "last 7 days". */
+  reportDays?: number | null;
+}
+
+const n = (v: number, locale: MailLocale) => new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(v);
+
+/** One block group per invitation: big numbers, guest-link progress, replies and a link to the guest list. */
+function reportBlocks(items: InvitationReportItem[], days: number, r: R) {
+  const { t, subheading, para, stats, progress, details, button, divider, url, ctx } = r;
+  const fmtDay = new Intl.DateTimeFormat(ctx.locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  const out = [];
+  items.forEach((it, i) => {
+    if (i > 0) out.push(divider());
+    out.push(subheading(it.title));
+    if (it.eventDate) {
+      const when = fmtDay.format(new Date(it.eventDate));
+      const d = it.daysToEvent;
+      const rel =
+        d == null ? '' : d > 1 ? t(` · ${d} days to go`, ` · ${d} दिन बाकी`) : d === 1 ? t(' · tomorrow', ' · कल') : d === 0 ? t(' · today', ' · आज') : t(' · event over', ' · कार्यक्रम हो चुका');
+      out.push(para(`${when}${rel}`, { muted: true, small: true }));
+    }
+    out.push(
+      stats([
+        { label: t(`Views · ${days} days`, `व्यू · ${days} दिन`), value: n(it.periodViews, ctx.locale), hint: t(`${n(it.totalViews, ctx.locale)} in total`, `कुल ${n(it.totalViews, ctx.locale)}`) },
+        { label: t('People reached', 'कितने लोगों ने देखा'), value: n(it.visitors, ctx.locale), hint: t('unique visitors', 'अलग-अलग लोग') },
+        { label: t('Coming', 'आ रहे हैं'), value: n(it.attending, ctx.locale), hint: t(`${n(it.headcount, ctx.locale)} people incl. family`, `परिवार सहित ${n(it.headcount, ctx.locale)} लोग`), tone: 'good' },
+        { label: t('New wishes', 'नई शुभकामनाएँ'), value: n(it.newWishes, ctx.locale), hint: t(`last ${days} days`, `पिछले ${days} दिन`), tone: it.newWishes ? 'accent' : undefined },
+      ]),
+    );
+    if (it.guests > 0) {
+      out.push(
+        progress(
+          it.guestsOpened,
+          it.guests,
+          t(`${n(it.guestsOpened, ctx.locale)} of ${n(it.guests, ctx.locale)} guests opened their personal link`, `${n(it.guests, ctx.locale)} में से ${n(it.guestsOpened, ctx.locale)} मेहमानों ने अपना लिंक खोला`),
+        ),
+      );
+    }
+    const replies = it.attending + it.declined + it.maybe;
+    out.push(
+      details([
+        { label: t('Not coming', 'नहीं आ रहे'), value: n(it.declined, ctx.locale) },
+        { label: t('Maybe', 'शायद'), value: n(it.maybe, ctx.locale) },
+        ...(it.guests > 0 ? [{ label: t('Yet to reply', 'जवाब बाकी'), value: n(Math.max(it.guests - replies, 0), ctx.locale), strong: true }] : []),
+      ]),
+    );
+    if (items.length > 1) out.push(para(`[${t('Open guest list', 'मेहमान सूची खोलें')}](/dashboard/events/${it.eventId})`, { small: true, inline: (u) => (u.startsWith('/') ? url(u) : u) }));
+  });
+  if (items.length === 1) out.push(button(t('Open guest list', 'मेहमान सूची खोलें'), url(`/dashboard/events/${items[0]!.eventId}`)));
+  return out;
+}
+
+function renderNotification(p: NotificationProps, r: R): RenderedEmail {
+  const { t, layout, kicker, heading, greeting, richText, codeBox, button, image, url, ctx } = r;
+  const type = p.type ?? 'offer';
+  const info = NOTIFICATION_TYPE_INFO[type];
+  const consent = notificationConsent(type);
+  const resolve = (u: string) => (u.startsWith('/') ? url(u) : u);
+  const reason = consent === 'marketing' ? OFFER_REASON : consent === 'updates' ? UPDATES_REASON : SERVICE_REASON;
+  return layout({
+    appUrl: ctx.appUrl,
+    unsubscribeUrl: consent === 'service' ? undefined : ctx.unsubscribeUrl,
+    unsubscribeList: consent === 'updates' ? 'updates' : 'offers',
+    reason: t(reason.en, reason.hi),
+    subject: p.subject,
+    preheader: p.preheader ?? p.heading,
+    // Admin-written copy is one language; only the frame (greeting, labels, footer) follows the user.
+    blocks: [
+      ...(p.heroImageUrl ? [image(p.heroImageUrl, p.heading, p.ctaUrl ? resolve(p.ctaUrl) : undefined)] : []),
+      kicker(`${BRAND.name} · ${t(info.kicker.en, info.kicker.hi)}`, info.tone),
+      heading(p.heading),
+      greeting(p.name),
+      ...richText(p.body, resolve, info.tone),
+      ...(p.report?.length ? reportBlocks(p.report, p.reportDays ?? 7, r) : []),
+      ...(p.couponCode ? [codeBox(p.couponCode, t('Use code at checkout', 'भुगतान के समय यह कोड डालें'))] : []),
+      ...(p.ctaLabel && p.ctaUrl ? [button(p.ctaLabel, resolve(p.ctaUrl))] : []),
+    ],
+  });
+}
+
+const SAMPLE_REPORT: InvitationReportItem[] = [
+  {
+    eventId: '00000000-0000-4000-8000-000000000000',
+    title: 'Priya weds Arjun',
+    eventDate: new Date(Date.now() + 12 * 86_400_000).toISOString(),
+    daysToEvent: 12,
+    periodViews: 184,
+    totalViews: 612,
+    visitors: 241,
+    guests: 120,
+    guestsOpened: 86,
+    attending: 64,
+    headcount: 171,
+    declined: 9,
+    maybe: 11,
+    newWishes: 23,
+  },
+];
 
 export const TEMPLATES = {
   'otp.signin': define<{ code: string; ttlMinutes: number }>({
@@ -441,46 +571,43 @@ export const TEMPLATES = {
       }),
   }),
 
-  campaign: define<{
-    name: string | null;
-    subject: string;
-    preheader: string | null;
-    heading: string;
-    body: string;
-    ctaLabel: string | null;
-    ctaUrl: string | null;
-    couponCode: string | null;
-  }>({
-    label: 'Offer / campaign',
+  campaign: define<NotificationProps>({
+    label: 'Admin notification (any type)',
     group: 'Offers',
     category: 'marketing',
     sample: {
       name: 'Priya Sharma',
+      type: 'offer',
       subject: 'Wedding season: 25% off video invites',
       preheader: 'This week only, every cinematic video invite is 25% off.',
       heading: 'Wedding season is here',
-      body: 'Every cinematic video invite is 25% off until Sunday.\n\n- 10+ painted wedding designs\n- Music library and 9:16 export for WhatsApp\n- Matching invitation website included',
+      body: 'Every cinematic video invite is **25% off** until Sunday.\n\n- 10+ painted wedding designs\n- Music library and 9:16 export for WhatsApp\n- Matching invitation website included\n\n> **Tip**\n> Send the video on WhatsApp and the website link in the same message. Guests RSVP in one tap.',
       ctaLabel: 'Browse video designs',
       ctaUrl: '/templates?format=video',
       couponCode: 'SHAADI25',
+      heroImageUrl: null,
     },
-    // Admin-written copy is one language; only the frame (greeting, labels, footer) follows the user.
-    render: (p, { t, layout, kicker, heading, greeting, richText, codeBox, button, divider, url, ctx }) =>
-      layout({
-        appUrl: ctx.appUrl,
-        unsubscribeUrl: ctx.unsubscribeUrl,
-        reason: t(OFFER_REASON.en, OFFER_REASON.hi),
-        subject: p.subject,
-        preheader: p.preheader ?? p.heading,
-        blocks: [
-          kicker(`${BRAND.name} · ${t('Offer', 'ऑफ़र')}`),
-          heading(p.heading),
-          greeting(p.name),
-          ...richText(p.body),
-          ...(p.couponCode ? [codeBox(p.couponCode, t('Use code at checkout', 'भुगतान के समय यह कोड डालें'))] : []),
-          ...(p.ctaLabel && p.ctaUrl ? [button(p.ctaLabel, p.ctaUrl.startsWith('/') ? url(p.ctaUrl) : p.ctaUrl)] : [divider()]),
-        ],
-      }),
+    render: (p, r) => renderNotification(p, r),
+  }),
+
+  'report.invitations': define<NotificationProps>({
+    label: 'Invitation analytics report',
+    group: 'Automations',
+    category: 'transactional',
+    sample: {
+      name: 'Priya Sharma',
+      type: 'invitation_report',
+      subject: 'Your invitation this week: 184 views, 64 coming',
+      preheader: 'Views, guests reached, RSVPs and new wishes for Priya weds Arjun.',
+      heading: 'Here is how your invitation is doing',
+      body: 'Your guests have been busy. Here are the numbers from the last 7 days.\n\n> **Nudge the rest**\n> Guests who have not replied yet get a gentle reminder in one tap from your guest list.',
+      ctaLabel: null,
+      ctaUrl: null,
+      couponCode: null,
+      report: SAMPLE_REPORT,
+      reportDays: 7,
+    },
+    render: (p, r) => renderNotification(p, r),
   }),
 
   'lifecycle.abandoned_checkout': define<{ name: string | null; product: string; eventTitle: string; eventId: string; pricePaise: number; couponCode: string | null }>({

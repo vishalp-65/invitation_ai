@@ -148,6 +148,15 @@ const envSchema = z.object({
   WHATSAPP_OTP_TEMPLATE: optionalStr,
   /** Language code the OTP template was approved in, exactly as in WhatsApp Manager (en, en_US, hi…). */
   WHATSAPP_OTP_LANGUAGE: z.string().trim().min(2).default('en'),
+  /**
+   * Admin notifications on WhatsApp. Each is an approved template whose body is ONE variable
+   * ({{1}} = the whole message). UTILITY category for product updates, reports and service
+   * notices; MARKETING category for offers. Unset = that kind is not sent on WhatsApp.
+   */
+  WHATSAPP_UPDATE_TEMPLATE: optionalStr,
+  WHATSAPP_MARKETING_TEMPLATE: optionalStr,
+  /** Language code both notification templates were approved in. */
+  WHATSAPP_NOTIFY_LANGUAGE: z.string().trim().min(2).default('en'),
 });
 
 export type Env = z.infer<typeof envSchema>;

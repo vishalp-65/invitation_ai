@@ -2,7 +2,7 @@
 
 import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Brush, CalendarDays, Check, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users } from 'lucide-react';
+import { Brush, CalendarDays, Check, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -15,7 +15,8 @@ import { useMediaQuery } from '@/lib/use-media-query';
 import { EventDesignPreview } from '@/features/event/design-preview';
 import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
 import { useEvent, useRenders } from '@/lib/hooks';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { toast } from 'sonner';
 import { track } from '@/lib/track';
 import { withCredit } from '@/lib/share-credit';
 
@@ -268,6 +269,11 @@ function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>
               <Eye className="size-4" aria-hidden />
               {t('views', { count: event.viewCount.toLocaleString('en-IN') })}
             </li>
+            {event.access === 'owner' && live && (
+              <li>
+                <EmailReportButton eventId={event.id} />
+              </li>
+            )}
           </ul>
         </div>
         {days !== null && days >= 0 && (
@@ -429,5 +435,34 @@ export default function EventPage() {
     <Suspense fallback={<PageSkeleton variant="workspace" />}>
       <EventWorkspace />
     </Suspense>
+  );
+}
+
+/** Owner asks for this invitation's numbers (views, RSVPs, wishes) by email. */
+function EmailReportButton({ eventId }: { eventId: string }) {
+  const t = useTranslations('event');
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ to: string }>(`/mail/report/${eventId}`, { method: 'POST' });
+      toast.success(t('emailReportSent', { email: r.to }));
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void send()}
+      disabled={busy}
+      title={t('emailReportHint')}
+      className="inline-flex items-center gap-1.5 underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-50"
+    >
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Mail className="size-4" aria-hidden />}
+      {t('emailReport')}
+    </button>
   );
 }

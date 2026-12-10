@@ -2,6 +2,7 @@ import { QUEUES } from '@cardai/shared';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { UnrecoverableError, type Job } from 'bullmq';
+import { AutomationsService } from './automations.service.js';
 import { CampaignsService } from './campaigns.service.js';
 import { LifecycleService } from './lifecycle.service.js';
 import { MailService, type EmailJob } from './mail.service.js';
@@ -19,6 +20,7 @@ export class MailProcessor extends WorkerHost {
     private readonly mail: MailService,
     private readonly campaigns: CampaignsService,
     private readonly lifecycle: LifecycleService,
+    private readonly automations: AutomationsService,
   ) {
     super();
   }
@@ -31,6 +33,8 @@ export class MailProcessor extends WorkerHost {
         return this.campaigns.retryBatch(job);
       case 'lifecycle':
         return this.lifecycle.run();
+      case 'automations':
+        return this.automations.run(job.data.automationId);
       case 'single':
         try {
           const result = await this.mail.deliver(job.data);

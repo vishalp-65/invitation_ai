@@ -157,7 +157,7 @@ export class AdminManageService {
 
   // ---------------- Users ----------------
 
-  async updateProfile(admin: AuthUser, id: string, input: { name?: string | null; locale?: 'en' | 'hi'; marketingEmails?: boolean }) {
+  async updateProfile(admin: AuthUser, id: string, input: { name?: string | null; locale?: 'en' | 'hi'; marketingEmails?: boolean; productEmails?: boolean; whatsappOffers?: boolean; whatsappUpdates?: boolean }) {
     if (!Object.keys(input).length) return { ok: true };
     const rows = await this.db.update(users).set(input).where(eq(users.id, id)).returning({ id: users.id });
     if (!rows.length) throw new NotFoundException('User not found');

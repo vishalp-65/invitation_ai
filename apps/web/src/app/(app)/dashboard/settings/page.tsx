@@ -113,7 +113,21 @@ export default function SettingsPage() {
           <Row label="Offers and new designs" hint="Occasional sale and new-template emails. Unsubscribe any time.">
             <MarketingToggle me={me} />
           </Row>
+          <Row label="Updates and invitation reports" hint="New features, and how your invitations are doing: views, RSVPs and wishes.">
+            <MarketingToggle me={me} field="productEmails" />
+          </Row>
         </Section>
+
+        {me?.phone && (
+          <Section title="WhatsApp" hint={`Messages from Noyta to ${me.phone}. Reply STOP to any of them to turn them all off.`}>
+            <Row label="Updates and invitation reports" hint="New features, important notices, and how your invitations are doing.">
+              <MarketingToggle me={me} field="whatsappUpdates" />
+            </Row>
+            <Row label="Offers" hint="Occasional sales and new designs. Off unless you turn it on.">
+              <MarketingToggle me={me} field="whatsappOffers" />
+            </Row>
+          </Section>
+        )}
 
         <Section title="Devices" hint="Where your account is signed in. Each device stays signed in for 60 days after its last visit.">
           <DevicesSection row={(label, hint, control) => <Row label={label} hint={hint}>{control}</Row>} />
@@ -147,19 +161,27 @@ export default function SettingsPage() {
   );
 }
 
-function MarketingToggle({ me }: { me?: MeResponse | null }) {
+type ConsentField = 'marketingEmails' | 'productEmails' | 'whatsappOffers' | 'whatsappUpdates';
+const CONSENT_LABEL: Record<ConsentField, string> = {
+  marketingEmails: 'Offer emails',
+  productEmails: 'Update and report emails',
+  whatsappOffers: 'WhatsApp offers',
+  whatsappUpdates: 'WhatsApp updates and reports',
+};
+
+function MarketingToggle({ me, field = 'marketingEmails' }: { me?: MeResponse | null; field?: ConsentField }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const on = me?.marketingEmails ?? false;
+  const on = me?.[field] ?? (field === 'productEmails' || field === 'whatsappUpdates');
   const flip = async () => {
     setBusy(true);
     try {
-      qc.setQueryData(qk.me, await api<MeResponse>('/auth/me', { method: 'PATCH', json: { marketingEmails: !on } }));
+      qc.setQueryData(qk.me, await api<MeResponse>('/auth/me', { method: 'PATCH', json: { [field]: !on } }));
     } finally {
       setBusy(false);
     }
   };
-  return <Toggle checked={on} onChange={() => void flip()} label="Offer emails" disabled={!me || busy} />;
+  return <Toggle checked={on} onChange={() => void flip()} label={CONSENT_LABEL[field]} disabled={!me || busy} />;
 }
 
 /** One settings group: title and hint on the left, controls on the right (stacked on phones). */

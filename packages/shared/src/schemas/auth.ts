@@ -50,6 +50,9 @@ export const updateProfileSchema = z.object({
   name: nameSchema.optional(),
   locale: z.enum(UI_LOCALES).optional(),
   marketingEmails: z.boolean().optional(),
+  productEmails: z.boolean().optional(),
+  whatsappOffers: z.boolean().optional(),
+  whatsappUpdates: z.boolean().optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
@@ -62,6 +65,11 @@ export interface MeResponse {
   role: UserRole;
   locale: string;
   marketingEmails: boolean;
+  /** Product updates and invitation reports (on by default). */
+  productEmails: boolean;
+  /** WhatsApp offers need an opt-in; WhatsApp updates are on until turned off (or STOP). */
+  whatsappOffers: boolean;
+  whatsappUpdates: boolean;
   /** Admins only: what they can do in the console. */
   adminScopes?: string[];
   /** Set while an admin is viewing the product as this user (read-only). */

@@ -4,6 +4,7 @@ import { PRODUCT_CODES, PRODUCTS, type ProductCode, type UserRole } from '@carda
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Ban, Download, Eye, FileDown, Gift, LogOut, Mail, Pencil, Search, ShieldCheck, StickyNote, Trash2, Users, X } from 'lucide-react';
+import Link from 'next/link';
 import { InvitationDrawer } from '@/features/admin/invitation-drawer';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -36,7 +37,7 @@ interface UserRow {
   hasNote: boolean;
 }
 interface UserDetail {
-  user: Omit<UserRow, 'events' | 'orders' | 'spentPaise' | 'activeSeconds30' | 'hasNote'> & { note: string | null; marketingEmails: boolean; locale: string };
+  user: Omit<UserRow, 'events' | 'orders' | 'spentPaise' | 'activeSeconds30' | 'hasNote'> & { note: string | null; marketingEmails: boolean; productEmails?: boolean; whatsappOffers?: boolean; whatsappUpdates?: boolean; locale: string };
   events: Array<{ id: string; title: string; type: string; templateId: string; status: string; slug: string; viewCount: number; suspendedAt: string | null; createdAt: string }>;
   orders: Array<{ id: string; productCode: string; amountPaise: number; status: string; couponCode: string | null; createdAt: string; paidAt: string | null }>;
   activity: Array<{ name: string; path: string | null; templateId: string | null; device: string | null; props: Record<string, unknown> | null; createdAt: string }>;
@@ -372,6 +373,11 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 </p>
                 <p className="flex items-center gap-1.5 truncate text-sm text-ink-soft">
                   <Mail className="size-3.5" /> {u.email ?? '—'} {u.google && <Badge>Google</Badge>}
+                  {u.email && !u.email.endsWith('@erased.invalid') && (
+                    <Link href={`/admin/emails?to=${encodeURIComponent(u.email)}`} className="ml-1 text-xs underline underline-offset-2 hover:text-ink">
+                      Email them
+                    </Link>
+                  )}
                 </p>
                 {u.phone && <p className="text-sm text-ink-soft">{u.phone}</p>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -527,7 +533,7 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       {editing && u && (
         <ProfileDialog
           id={id}
-          initial={{ name: u.name, locale: u.locale === 'hi' ? 'hi' : 'en', marketingEmails: u.marketingEmails }}
+          initial={{ name: u.name, locale: u.locale === 'hi' ? 'hi' : 'en', marketingEmails: u.marketingEmails, productEmails: u.productEmails ?? true, whatsappOffers: u.whatsappOffers ?? false, whatsappUpdates: u.whatsappUpdates ?? true, phone: u.phone }}
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);
@@ -742,16 +748,19 @@ function PrivacyBox({ userId, label, erased, onErased }: { userId: string; label
 }
 
 /** Name, email language and offer emails. Email address and sign-in methods stay with the person. */
-function ProfileDialog({ id, initial, onClose, onSaved }: { id: string; initial: { name: string | null; locale: 'en' | 'hi'; marketingEmails: boolean }; onClose: () => void; onSaved: () => void }) {
+function ProfileDialog({ id, initial, onClose, onSaved }: { id: string; initial: { name: string | null; locale: 'en' | 'hi'; marketingEmails: boolean; productEmails: boolean; whatsappOffers: boolean; whatsappUpdates: boolean; phone: string | null }; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(initial.name ?? '');
   const [locale, setLocale] = useState<'en' | 'hi'>(initial.locale);
   const [marketing, setMarketing] = useState(initial.marketingEmails);
+  const [updates, setUpdates] = useState(initial.productEmails);
+  const [waOffers, setWaOffers] = useState(initial.whatsappOffers);
+  const [waUpdates, setWaUpdates] = useState(initial.whatsappUpdates);
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api(`/admin/users/${id}/profile`, { method: 'PATCH', json: { name: name.trim() || null, locale, marketingEmails: marketing } });
+      await api(`/admin/users/${id}/profile`, { method: 'PATCH', json: { name: name.trim() || null, locale, marketingEmails: marketing, productEmails: updates, whatsappOffers: waOffers, whatsappUpdates: waUpdates } });
       toast.success('Profile saved');
       onSaved();
     } catch (err) {
@@ -779,6 +788,31 @@ function ProfileDialog({ id, initial, onClose, onSaved }: { id: string; initial:
           </span>
           <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
         </label>
+        <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+          <span>
+            Update and report emails
+            <span className="block text-xs text-ink-soft">Product news and invitation analytics. On by default.</span>
+          </span>
+          <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={updates} onChange={(e) => setUpdates(e.target.checked)} />
+        </label>
+        {initial.phone && (
+          <>
+            <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+              <span>
+                WhatsApp offers
+                <span className="block text-xs text-ink-soft">Only turn on if the person asked for it (consent)</span>
+              </span>
+              <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={waOffers} onChange={(e) => setWaOffers(e.target.checked)} />
+            </label>
+            <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+              <span>
+                WhatsApp updates and reports
+                <span className="block text-xs text-ink-soft">Off after they reply STOP. Includes service notices.</span>
+              </span>
+              <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={waUpdates} onChange={(e) => setWaUpdates(e.target.checked)} />
+            </label>
+          </>
+        )}
         <p className="text-xs text-ink-soft">The email address and Google sign-in can only be changed by the person, so nobody can take over an account from here.</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="line" size="sm" onClick={onClose}>

@@ -390,6 +390,9 @@ export const adminProfileSchema = z.object({
   name: z.string().trim().min(1).max(80).nullable().optional(),
   locale: z.enum(['en', 'hi']).optional(),
   marketingEmails: z.boolean().optional(),
+  productEmails: z.boolean().optional(),
+  whatsappOffers: z.boolean().optional(),
+  whatsappUpdates: z.boolean().optional(),
 });
 
 export const adminUsersBulkSchema = z.object({

@@ -271,6 +271,9 @@ function toMe(u: UserRow): MeResponse {
     role: u.role as UserRole,
     locale: u.locale,
     marketingEmails: u.marketingEmails,
+    productEmails: u.productEmails,
+    whatsappOffers: u.whatsappOffers,
+    whatsappUpdates: u.whatsappUpdates,
     ...(u.role === 'admin' ? { adminScopes: (u.adminScopes as string[] | null)?.length ? (u.adminScopes as string[]) : ['owner'] } : {}),
   };
 }

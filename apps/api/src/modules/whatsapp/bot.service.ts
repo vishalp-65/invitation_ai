@@ -12,6 +12,9 @@ import { EventsService } from '../events/events.service.js';
 import { RendersService } from '../renders/renders.service.js';
 import { WhatsAppClient } from './whatsapp.client.js';
 
+/** Replies that turn off Noyta's WhatsApp notifications. */
+const STOP_WORDS = new Set(['stop', 'unsubscribe', 'stop all', 'opt out', 'बंद', 'बंद करें', 'रोकें']);
+
 /** Conversation state per phone, kept in Redis for 24h (WhatsApp session window). */
 interface BotState {
   step: 'type' | 'details' | 'language' | 'confirm' | 'done';
@@ -93,6 +96,10 @@ export class BotService {
       const state = await this.load(phone);
       const lower = text.toLowerCase();
 
+      // Opt-out from Noyta's own WhatsApp notifications (offers, updates, reports, notices).
+      if (STOP_WORDS.has(lower)) return this.optOut(phone);
+      if (lower === 'start') await this.optIn(phone);
+
       // Hosts who already have invitations can check RSVPs and send reminders right here.
       const cmd = hostCommand(text, msg.replyId);
       if (cmd === 'new') return this.askType(phone);
@@ -119,6 +126,33 @@ export class BotService {
     } catch (err) {
       this.logger.error({ err }, 'bot failure');
       await this.wa.sendText(phone, 'Sorry, something went wrong. Type "menu" to start again. 🙏').catch(() => undefined);
+    }
+  }
+
+  private async optOut(phone: string) {
+    const [u] = await this.db
+      .update(users)
+      .set({ whatsappUpdates: false, whatsappOffers: false })
+      .where(eq(users.phone, phone))
+      .returning({ locale: users.locale });
+    const hi = u?.locale === 'hi';
+    await this.wa.sendText(
+      phone,
+      hi
+        ? 'ठीक है, अब आपको WhatsApp पर Noyta के अपडेट और ऑफ़र नहीं आएँगे। फिर से चालू करने के लिए START लिखें।'
+        : "Done. You won't get Noyta updates or offers on WhatsApp any more. Reply START to turn them back on.",
+    );
+  }
+
+  /** START turns WhatsApp updates back on (offers stay off until chosen in Settings). */
+  private async optIn(phone: string) {
+    const [u] = await this.db
+      .update(users)
+      .set({ whatsappUpdates: true })
+      .where(and(eq(users.phone, phone), eq(users.whatsappUpdates, false)))
+      .returning({ locale: users.locale });
+    if (u) {
+      await this.wa.sendText(phone, u.locale === 'hi' ? 'WhatsApp पर Noyta के अपडेट फिर से चालू हो गए।' : 'Noyta updates on WhatsApp are on again.');
     }
   }
 

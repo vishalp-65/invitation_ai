@@ -119,7 +119,10 @@
     "createdBody": "Your website is live now. The card image and video are being made and will appear below in a minute.",
     "dismiss": "Dismiss",
     "savedTitle": "Your invitation is saved.",
-    "savedBody": "The website link is live. The card image and video are made in full quality when you share or download them."
+    "savedBody": "The website link is live. The card image and video are made in full quality when you share or download them.",
+    "emailReport": "Email me a report",
+    "emailReportSent": "Report sent to {email}",
+    "emailReportHint": "Views, RSVPs and wishes from the last 7 days, in your inbox."
   },
   "send": {
     "title": "Send to a whole list, one tap each",

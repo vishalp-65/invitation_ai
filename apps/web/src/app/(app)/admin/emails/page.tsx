@@ -1,10 +1,10 @@
 'use client';
 
 import {
-  EMAIL_AUDIENCE_LABELS,
-  EMAIL_AUDIENCES,
+  describeAudience,
+  NOTIFICATION_TYPE_INFO,
   PRODUCTS,
-  type EmailAudience,
+  type AudiencePreviewDto,
   type EmailCampaignDto,
   type EmailSuppressionDto,
   type EmailTemplateInfo,
@@ -12,24 +12,48 @@ import {
 } from '@cardai/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { ArrowLeft, CalendarClock, FlaskConical, Mail, Monitor, Pencil, Plus, Send, ShieldBan, Smartphone, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Copy, FilePlus2, FlaskConical, Mail, Pencil, Plus, Send, ShieldBan, Trash2, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageSkeleton } from '@/components/ui/skeletons';
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { DateTimePicker } from '@/components/ui/time-picker';
+import { Automations } from '@/features/admin/emails/automations';
+import { Overview } from '@/features/admin/emails/overview';
+import { CAMPAIGN_PRESETS, type AutomationPreset, type CampaignPreset } from '@/features/admin/emails/presets';
+import {
+  AudiencePicker,
+  ChannelPicker,
+  audienceDraftFrom,
+  audienceJson,
+  call,
+  DEFAULT_AUDIENCE,
+  EMPTY_MESSAGE,
+  Group,
+  LivePreview,
+  MailFrame,
+  messageFrom,
+  messageJson,
+  messageValid,
+  MessageFields,
+  TypeDot,
+  TestRecipientsInput,
+  TypePicker,
+  useTestRecipients,
+  type AudienceDraft,
+  type Locale,
+  type MessageDraft,
+  type Rendered,
+} from '@/features/admin/emails/shared';
 import { Badge, dateTime, Empty, fromLocalInput, num, PageHeader, pct, Segmented, shortDate, Skeleton, Table, toLocalInput } from '@/features/admin/ui';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm';
 
-type Tab = 'campaigns' | 'templates' | 'suppressions';
-type Locale = 'en' | 'hi';
-interface Rendered {
-  subject: string;
-  html: string;
-}
+type Tab = 'overview' | 'campaigns' | 'automations' | 'templates' | 'suppressions';
+const TABS: Tab[] = ['overview', 'campaigns', 'automations', 'templates', 'suppressions'];
+
 interface CouponLite {
   code: string;
   description: string | null;
@@ -46,15 +70,12 @@ interface SaleLite {
   endsAt: string;
 }
 
-async function call<T>(p: Promise<T>, ok?: string) {
-  try {
-    const r = await p;
-    if (ok) toast.success(ok);
-    return r;
-  } catch (e) {
-    toast.error(e instanceof ApiError ? e.message : 'Something went wrong');
-    throw e;
-  }
+/** What a new campaign starts from: a preset, an offer shortcut, or a person from the Users page. */
+interface Prefill {
+  coupon?: string | null;
+  sale?: string | null;
+  to?: string | null;
+  preset?: CampaignPreset;
 }
 
 const STATUS_TONE: Record<EmailCampaignDto['status'], 'good' | 'warn' | 'neutral' | 'bad' | 'info'> = {
@@ -77,85 +98,71 @@ export default function AdminEmailsPage() {
 
 function EmailsInner() {
   const params = useSearchParams();
-  const prefill = params.get('coupon') || params.get('sale') ? { coupon: params.get('coupon'), sale: params.get('sale') } : null;
-  const [tab, setTab] = useState<Tab>('campaigns');
+  const router = useRouter();
+  const urlPrefill: Prefill | null =
+    params.get('coupon') || params.get('sale') || params.get('to') ? { coupon: params.get('coupon'), sale: params.get('sale'), to: params.get('to') } : null;
+  const urlTab = params.get('tab') as Tab | null;
+  const [tab, setTab] = useState<Tab>(urlPrefill ? 'campaigns' : urlTab && TABS.includes(urlTab) ? urlTab : 'overview');
+  const [prefill, setPrefill] = useState<Prefill | null>(urlPrefill);
+  const [autoPreset, setAutoPreset] = useState<AutomationPreset | null>(null);
   const { data: info } = useQuery({ queryKey: ['admin', 'email-templates'], queryFn: () => api<{ provider: string; items: EmailTemplateInfo[] }>('/admin/emails/templates') });
+
+  const go = (t: Tab) => {
+    setTab(t);
+    setAutoPreset(null);
+    if (urlPrefill) router.replace('/admin/emails');
+  };
+
   return (
     <>
       <PageHeader
         title="Emails"
-        description="Send offer campaigns to opted-in users, and preview every automatic email Noyta sends (codes, receipts, security, marketplace and offer automations)."
+        description="Send any kind of email to any group of users (offers, product updates, bug and downtime notices, invitation analytics), automate them, and preview every automatic email Noyta sends."
         actions={
           info && (
             <Badge tone={info.provider === 'resend' ? 'good' : 'warn'}>{info.provider === 'resend' ? 'Sending via Resend' : 'Console mode: emails are only logged'}</Badge>
           )
         }
       />
-      <div className="mb-5">
+      <div className="mb-5 overflow-x-auto">
         <Segmented
           value={tab}
-          onChange={setTab}
+          onChange={go}
           label="Email section"
           options={[
-            { value: 'campaigns', label: 'Offer campaigns' },
-            { value: 'templates', label: 'Automatic emails', count: info?.items.length },
+            { value: 'overview', label: 'Overview' },
+            { value: 'campaigns', label: 'Send' },
+            { value: 'automations', label: 'Automations' },
+            { value: 'templates', label: 'System emails', count: info?.items.length },
             { value: 'suppressions', label: 'Blocked addresses' },
           ]}
         />
       </div>
-      {tab === 'campaigns' && <Campaigns prefill={prefill} />}
+      {tab === 'overview' && (
+        <Overview
+          onCampaign={(p) => {
+            setPrefill({ preset: p });
+            setTab('campaigns');
+          }}
+          onAutomation={(p) => {
+            setAutoPreset(p);
+            setTab('automations');
+          }}
+        />
+      )}
+      {tab === 'campaigns' && (
+        <Campaigns
+          prefill={prefill}
+          onPrefillUsed={() => {
+            setPrefill(null);
+            if (urlPrefill) router.replace('/admin/emails?tab=campaigns');
+          }}
+        />
+      )}
+      {tab === 'automations' && <Automations key={autoPreset?.id ?? 'list'} initial={autoPreset} />}
       {tab === 'templates' && <Templates items={info?.items} />}
       {tab === 'suppressions' && <Suppressions />}
     </>
-  );
-}
-
-// ---------------- Preview frame ----------------
-
-/** Sandboxed (no scripts, no same-origin) so admin-written copy can never run in the admin app. */
-function MailFrame({ html, subject, tall, locale, onLocale }: { html?: string; subject?: string; tall?: boolean; locale: Locale; onLocale: (l: Locale) => void }) {
-  const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
-  const seg = (on: boolean) => clsx('grid h-8 min-w-8 place-items-center px-2 text-[0.75rem] transition-colors', on ? 'bg-ink/10 text-ink' : 'text-ink-soft hover:text-ink');
-  return (
-    <div className="flex min-w-0 flex-col border border-ink/10 bg-ink/[0.015]">
-      <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-2.5">
-        <p className="min-w-0 flex-1 truncate text-[0.8125rem]">
-          <span className="mr-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">Subject</span>
-          {subject ?? '—'}
-        </p>
-        <div className="flex shrink-0 gap-1" role="group" aria-label="Preview language">
-          {(['en', 'hi'] as const).map((l) => (
-            <button key={l} type="button" onClick={() => onLocale(l)} aria-pressed={locale === l} className={seg(locale === l)}>
-              {l === 'en' ? 'EN' : 'हि'}
-            </button>
-          ))}
-        </div>
-        <div className="flex shrink-0 gap-1" role="group" aria-label="Preview width">
-          {(
-            [
-              ['desktop', Monitor],
-              ['mobile', Smartphone],
-            ] as const
-          ).map(([w, Icon]) => (
-            <button key={w} type="button" onClick={() => setWidth(w)} aria-pressed={width === w} aria-label={`${w} preview`} className={seg(width === w)}>
-              <Icon className="size-4" strokeWidth={1.75} />
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex justify-center overflow-hidden bg-[#eceae4] dark:bg-[#0b0b0d]">
-        {html ? (
-          <iframe
-            title="Email preview"
-            sandbox=""
-            srcDoc={html}
-            className={clsx('block border-0 bg-transparent transition-[width] duration-200', width === 'mobile' ? 'w-[375px] max-w-full' : 'w-full', tall ? 'h-[760px]' : 'h-[680px]')}
-          />
-        ) : (
-          <Skeleton className={clsx('m-6 w-full', tall ? 'h-[700px]' : 'h-[620px]')} />
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -288,9 +295,8 @@ function Suppressions() {
 
 // ---------------- Campaigns ----------------
 
-function Campaigns({ prefill }: { prefill: { coupon: string | null; sale: string | null } | null }) {
+function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPrefillUsed: () => void }) {
   const qc = useQueryClient();
-  const router = useRouter();
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'campaigns'],
     queryFn: () => api<EmailCampaignDto[]>('/admin/emails/campaigns'),
@@ -298,158 +304,188 @@ function Campaigns({ prefill }: { prefill: { coupon: string | null; sale: string
     refetchInterval: (q) => (q.state.data?.some((c) => c.status === 'sending') ? 3000 : false),
   });
   const [editing, setEditing] = useState<EmailCampaignDto | 'new' | null>(prefill ? 'new' : null);
+  const [start, setStart] = useState<Prefill | null>(prefill);
+  const [picking, setPicking] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'campaigns'] });
   const close = () => {
     setEditing(null);
-    if (prefill) router.replace('/admin/emails');
+    setStart(null);
+    onPrefillUsed();
+  };
+  const begin = (p: Prefill | null) => {
+    setStart(p);
+    setPicking(false);
+    setEditing('new');
   };
 
-  if (editing) return <Composer campaign={editing === 'new' ? null : editing} prefill={editing === 'new' ? prefill : null} onClose={close} onChanged={refresh} />;
+  if (editing) return <Composer campaign={editing === 'new' ? null : editing} prefill={editing === 'new' ? start : null} onClose={close} onChanged={refresh} />;
+
+  const duplicate = async (c: EmailCampaignDto) => {
+    const r = await call(api<EmailCampaignDto>(`/admin/emails/campaigns/${c.id}/duplicate`, { method: 'POST' }), 'Copied to a new draft');
+    void refresh();
+    setEditing(r);
+  };
 
   return (
-    <section className="border border-ink/10 bg-ink/[0.015]">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
-        <div>
-          <h2 className="text-[0.9375rem] font-medium">Offer campaigns</h2>
-          <p className="mt-0.5 text-[0.8125rem] text-ink-soft">Only opted-in users get these, at most one offer email every few days. Every email has a one-click unsubscribe link.</p>
-        </div>
-        <Button size="sm" variant="solid" onClick={() => setEditing('new')}>
-          <Plus className="size-4" /> New campaign
-        </Button>
-      </header>
-      {isLoading ? (
-        <Skeleton className="m-5 h-32" />
-      ) : !data?.length ? (
-        <div className="px-5 pb-5">
-          <Empty icon={<Mail className="size-6" />} title="No campaigns yet">
-            Announce a sale, share a coupon code, or tell people about new designs. Tip: the mail icon next to a coupon or sale writes the first draft for you.
-          </Empty>
-        </div>
-      ) : (
-        <Table head={['Campaign', 'Audience', 'Status', 'Sent', 'Opened', 'Clicked', 'Date', '']}>
-          {data.map((c) => {
-            const base = c.deliveredCount || c.sentCount;
-            const live = c.status === 'sent' || c.status === 'sending';
-            return (
-              <tr key={c.id}>
-                <td className="max-w-72">
-                  <p className="truncate font-medium">{c.subject}</p>
-                  {c.couponCode && <p className="font-mono text-xs tracking-wide text-ink-soft">{c.couponCode}</p>}
-                </td>
-                <td className="whitespace-nowrap text-ink-soft">{EMAIL_AUDIENCE_LABELS[c.audience]}</td>
-                <td>
-                  <Badge tone={STATUS_TONE[c.status]}>{statusLabel(c)}</Badge>
-                </td>
-                <td className="whitespace-nowrap tabular-nums">
-                  {live || c.status === 'failed' ? `${num(c.sentCount)} / ${num(c.recipientCount)}` : '—'}
-                  {c.failedCount > 0 && <span className="ml-1.5 text-sindoor">({num(c.failedCount)} retrying)</span>}
-                  {c.bouncedCount > 0 && <span className="block text-xs text-ink-soft">{num(c.bouncedCount)} bounced</span>}
-                </td>
-                <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.openedCount, base)} · ${num(c.openedCount)}` : '—'}</td>
-                <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.clickedCount, base)} · ${num(c.clickedCount)}` : '—'}</td>
-                <td className="whitespace-nowrap text-ink-soft">{shortDate(c.sentAt ?? c.scheduledAt ?? c.createdAt)}</td>
-                <td className="text-right">
-                  <Button size="xs" variant="line" onClick={() => setEditing(c)}>
-                    {c.status === 'draft' ? (
-                      <>
-                        <Pencil className="size-3.5" /> Edit
-                      </>
-                    ) : (
-                      'View'
-                    )}
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
-        </Table>
+    <div className="flex flex-col gap-5">
+      {picking && (
+        <section className="border border-ink/10 bg-ink/[0.015] p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">Start from</p>
+            <button type="button" onClick={() => setPicking(false)} aria-label="Close" className="text-ink-soft hover:text-ink">
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            <button type="button" onClick={() => begin(null)} className="flex items-center gap-3 border border-dashed border-ink/20 p-4 text-left transition-colors hover:border-ink/40">
+              <FilePlus2 className="size-4 text-ink-soft" />
+              <span>
+                <span className="block text-[0.875rem] font-medium">Blank email</span>
+                <span className="text-xs text-ink-soft">Write it from scratch.</span>
+              </span>
+            </button>
+            {CAMPAIGN_PRESETS.map((p) => (
+              <button key={p.id} type="button" onClick={() => begin({ preset: p })} className="flex flex-col gap-1 border border-ink/10 p-4 text-left transition-colors hover:border-ink/30">
+                <span className="flex items-center gap-2 text-[0.875rem] font-medium">
+                  <TypeDot type={p.message.type} /> {p.label}
+                </span>
+                <span className="text-xs text-ink-soft">{p.hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
-    </section>
+      <section className="border border-ink/10 bg-ink/[0.015]">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
+          <div>
+            <h2 className="text-[0.9375rem] font-medium">Emails sent by hand</h2>
+            <p className="mt-0.5 max-w-2xl text-[0.8125rem] text-ink-soft">One-off emails to a group: offers, updates, service notices or invitation reports. Send now or schedule.</p>
+          </div>
+          <Button size="sm" variant="solid" onClick={() => setPicking((v) => !v)}>
+            <Plus className="size-4" /> New email
+          </Button>
+        </header>
+        {isLoading ? (
+          <Skeleton className="m-5 h-32" />
+        ) : !data?.length ? (
+          <div className="px-5 py-5">
+            <Empty icon={<Mail className="size-6" />} title="Nothing sent yet">
+              Announce a sale, tell people about a new feature, or let affected users know a bug is fixed. Tip: the mail icon next to a coupon or sale writes the first draft for you.
+            </Empty>
+          </div>
+        ) : (
+          <Table head={['Email', 'Type', 'Audience', 'Status', 'Sent', 'Opened', 'Clicked', 'Date', '']}>
+            {data.map((c) => {
+              const base = c.deliveredCount || c.sentCount;
+              const live = c.status === 'sent' || c.status === 'sending';
+              return (
+                <tr key={c.id}>
+                  <td className="max-w-72">
+                    <p className="truncate font-medium">{c.subject}</p>
+                    {c.couponCode && <p className="font-mono text-xs tracking-wide text-ink-soft">{c.couponCode}</p>}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 text-ink-soft">
+                      <TypeDot type={c.type} /> {NOTIFICATION_TYPE_INFO[c.type]?.label ?? c.type}
+                    </span>
+                  </td>
+                  <td className="max-w-52 truncate text-ink-soft">{describeAudience(c.audienceSpec)}</td>
+                  <td>
+                    <Badge tone={STATUS_TONE[c.status]}>{statusLabel(c)}</Badge>
+                  </td>
+                  <td className="whitespace-nowrap tabular-nums">
+                    {live || c.status === 'failed' ? `${num(c.sentCount)} / ${num(c.recipientCount)}` : '—'}
+                    {c.whatsappSentCount + c.whatsappFailedCount > 0 && (
+                      <span className="block text-xs text-ink-soft">
+                        WhatsApp {num(c.whatsappSentCount)}
+                        {c.whatsappFailedCount ? ` · ${num(c.whatsappFailedCount)} failed` : ''}
+                      </span>
+                    )}
+                    {c.failedCount > 0 && <span className="ml-1.5 text-sindoor">({num(c.failedCount)} retrying)</span>}
+                    {c.bouncedCount > 0 && <span className="block text-xs text-ink-soft">{num(c.bouncedCount)} bounced</span>}
+                  </td>
+                  <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.openedCount, base)} · ${num(c.openedCount)}` : '—'}</td>
+                  <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.clickedCount, base)} · ${num(c.clickedCount)}` : '—'}</td>
+                  <td className="whitespace-nowrap text-ink-soft">{shortDate(c.sentAt ?? c.scheduledAt ?? c.createdAt)}</td>
+                  <td className="whitespace-nowrap text-right">
+                    <div className="flex justify-end gap-1.5">
+                      {c.status !== 'draft' && (
+                        <Button size="xs" variant="line" onClick={() => void duplicate(c)} title="Copy to a new draft" aria-label="Duplicate">
+                          <Copy className="size-3.5" />
+                        </Button>
+                      )}
+                      <Button size="xs" variant="line" onClick={() => setEditing(c)}>
+                        {c.status === 'draft' ? (
+                          <>
+                            <Pencil className="size-3.5" /> Edit
+                          </>
+                        ) : (
+                          'View'
+                        )}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+        )}
+      </section>
+    </div>
   );
 }
-
-interface Draft {
-  subject: string;
-  preheader: string;
-  heading: string;
-  body: string;
-  ctaLabel: string;
-  ctaUrl: string;
-  couponCode: string;
-  audience: EmailAudience;
-}
-
-const EMPTY: Draft = { subject: '', preheader: '', heading: '', body: '', ctaLabel: 'Browse designs', ctaUrl: '/templates', couponCode: '', audience: 'all' };
 
 const until = (iso: string | null) => (iso ? ` until ${new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}` : '');
 const productList = (codes: ProductCode[]) => (codes.length ? codes.map((c) => PRODUCTS[c]?.name ?? c).join(', ') : 'every product');
 
 /** First draft for the "Email this offer" shortcut. The admin edits it before sending. */
-function draftFromCoupon(c: CouponLite): Draft {
+function draftFromCoupon(c: CouponLite): MessageDraft {
   const off = c.kind === 'percent' ? `${c.value}% off` : `₹${c.value / 100} off`;
   return {
-    ...EMPTY,
+    ...EMPTY_MESSAGE,
+    type: 'offer',
     subject: `${off} your next invitation with ${c.code}`,
     preheader: c.description || `Use code ${c.code} at checkout${until(c.endsAt)}.`,
     heading: `${off}, just for you`,
-    body: `Planning a wedding, griha pravesh or birthday? Use code ${c.code} at checkout for ${off}${until(c.endsAt)}.\n\n- Card, video and website invitations\n- Ready in about two minutes\n- Share on WhatsApp in a tap`,
+    body: `Planning a wedding, griha pravesh or birthday? Use code ${c.code} at checkout for **${off}**${until(c.endsAt)}.\n\n- Card, video and website invitations\n- Ready in about two minutes\n- Share on WhatsApp in a tap`,
     couponCode: c.code,
   };
 }
 
-function draftFromSale(s: SaleLite): Draft {
+function draftFromSale(s: SaleLite): MessageDraft {
   return {
-    ...EMPTY,
+    ...EMPTY_MESSAGE,
+    type: 'offer',
     subject: `${s.name}: ${s.percentOff}% off`,
     preheader: `${s.percentOff}% off ${productList(s.productCodes)}${until(s.endsAt)}. No code needed.`,
     heading: `${s.name} is on`,
-    body: `Get ${s.percentOff}% off ${productList(s.productCodes)}${until(s.endsAt)}. The discount is applied automatically at checkout, no code needed.`,
+    body: `Get **${s.percentOff}% off** ${productList(s.productCodes)}${until(s.endsAt)}. The discount is applied automatically at checkout, no code needed.`,
   };
 }
 
-function useDebounced<T>(value: T, ms: number) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
-
-function Composer({
-  campaign,
-  prefill,
-  onClose,
-  onChanged,
-}: {
-  campaign: EmailCampaignDto | null;
-  prefill: { coupon: string | null; sale: string | null } | null;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
+function Composer({ campaign, prefill, onClose, onChanged }: { campaign: EmailCampaignDto | null; prefill: Prefill | null; onClose: () => void; onChanged: () => void }) {
   const [saved, setSaved] = useState<EmailCampaignDto | null>(campaign);
-  const [d, setD] = useState<Draft>(() =>
+  const [d, setD] = useState<MessageDraft>(() => (campaign ? messageFrom(campaign) : prefill?.preset ? prefill.preset.message : EMPTY_MESSAGE));
+  const [aud, setAud] = useState<AudienceDraft>(() =>
     campaign
-      ? {
-          subject: campaign.subject,
-          preheader: campaign.preheader ?? '',
-          heading: campaign.heading,
-          body: campaign.body,
-          ctaLabel: campaign.ctaLabel ?? '',
-          ctaUrl: campaign.ctaUrl ?? '',
-          couponCode: campaign.couponCode ?? '',
-          audience: campaign.audience,
-        }
-      : EMPTY,
+      ? audienceDraftFrom(campaign.audienceSpec)
+      : prefill?.to
+        ? { ...DEFAULT_AUDIENCE, segment: 'emails', emailsText: prefill.to }
+        : prefill?.preset
+          ? audienceDraftFrom(prefill.preset.audience)
+          : DEFAULT_AUDIENCE,
   );
   const [dirty, setDirty] = useState(!campaign);
   const [busy, setBusy] = useState<'save' | 'test' | 'send' | 'delete' | 'cancel' | null>(null);
-  const [locale, setLocale] = useState<Locale>('en');
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [at, setAt] = useState(() => toLocalInput(new Date(Date.now() + 24 * 3600_000)));
+  const [aPreview, setAPreview] = useState<AudiencePreviewDto>();
+  const onPreview = useCallback((p?: AudiencePreviewDto) => setAPreview(p), []);
+  const [lang, setLang] = useState<Locale>('en');
+  const testTo = useTestRecipients();
   const readOnly = !!saved && saved.status !== 'draft';
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
-    setD((p) => ({ ...p, [k]: v }));
+  const patch = (p: Partial<MessageDraft>) => {
+    setD((prev) => ({ ...prev, ...p }));
     setDirty(true);
   };
 
@@ -459,7 +495,7 @@ function Composer({
   // "Email this offer": write the first draft once the coupon / sale has loaded.
   const [prefilled, setPrefilled] = useState(false);
   useEffect(() => {
-    if (prefilled || !prefill) return;
+    if (prefilled || !prefill || (!prefill.coupon && !prefill.sale)) return;
     const c = prefill.coupon ? coupons?.find((x) => x.code === prefill.coupon) : undefined;
     const s = prefill.sale ? sales?.find((x) => x.id === prefill.sale) : undefined;
     if (c) setD(draftFromCoupon(c));
@@ -468,27 +504,8 @@ function Composer({
     setPrefilled(true);
   }, [prefill, prefilled, coupons, sales]);
 
-  const debounced = useDebounced(d, 350);
-  const { data: preview } = useQuery({
-    queryKey: ['admin', 'campaign-preview', debounced, locale],
-    queryFn: () => api<Rendered>('/admin/emails/campaigns/preview', { method: 'POST', json: { ...debounced, locale } }),
-    placeholderData: (prev) => prev,
-  });
-  const { data: audience } = useQuery({
-    queryKey: ['admin', 'audience', d.audience],
-    queryFn: () => api<{ count: number }>(`/admin/emails/audience?audience=${d.audience}`),
-  });
-
-  const body = () => ({
-    subject: d.subject,
-    preheader: d.preheader || null,
-    heading: d.heading,
-    body: d.body,
-    ctaLabel: d.ctaLabel || null,
-    ctaUrl: d.ctaLabel ? d.ctaUrl || null : null,
-    couponCode: d.couponCode || null,
-    audience: d.audience,
-  });
+  const body = () => ({ ...messageJson(d), audienceSpec: audienceJson(aud) });
+  const count = aPreview?.count ?? 0;
 
   async function run<T>(kind: NonNullable<typeof busy>, fn: () => Promise<T>): Promise<T | null> {
     setBusy(kind);
@@ -503,10 +520,7 @@ function Composer({
 
   const save = () =>
     run('save', async () => {
-      const r = await call(
-        api<EmailCampaignDto>(saved ? `/admin/emails/campaigns/${saved.id}` : '/admin/emails/campaigns', { method: saved ? 'PUT' : 'POST', json: body() }),
-        'Draft saved',
-      );
+      const r = await call(api<EmailCampaignDto>(saved ? `/admin/emails/campaigns/${saved.id}` : '/admin/emails/campaigns', { method: saved ? 'PUT' : 'POST', json: body() }), 'Draft saved');
       setSaved(r);
       setDirty(false);
       onChanged();
@@ -519,7 +533,7 @@ function Composer({
     const c = await ensureSaved();
     if (!c) return;
     await run('test', async () => {
-      const r = await call(api<{ to: string }>(`/admin/emails/campaigns/${c.id}/test`, { method: 'POST' }));
+      const r = await call(api<{ to: string }>(`/admin/emails/campaigns/${c.id}/test`, { method: 'POST', json: { to: testTo.list } }));
       toast.success(`Test sent to ${r.to}`);
     });
   }
@@ -528,13 +542,13 @@ function Composer({
     const c = await ensureSaved();
     if (!c) return;
     const scheduledAt = when === 'later' ? fromLocalInput(at) : null;
-    const n = audience?.count ?? 0;
+    const consent = NOTIFICATION_TYPE_INFO[d.type].consent;
     const question = scheduledAt
-      ? `Schedule “${c.subject}” for ${dateTime(scheduledAt)}? It goes to whoever is in the audience at that time (about ${num(n)} now).`
-      : `Send “${c.subject}” to ${num(n)} ${n === 1 ? 'person' : 'people'} now? This cannot be undone.`;
+      ? `Schedule “${c.subject}” for ${dateTime(scheduledAt)}? It goes to whoever is in the audience at that time (about ${num(count)} now).`
+      : `Send “${c.subject}” to ${num(count)} ${count === 1 ? 'person' : 'people'} now?${consent === 'service' ? ' This is a service notice: it reaches people who turned off other emails.' : ''} This cannot be undone.`;
     if (!(await confirmDialog(question))) return;
     const r = await run('send', () =>
-      call(api<EmailCampaignDto>(`/admin/emails/campaigns/${c.id}/send`, { method: 'POST', json: scheduledAt ? { scheduledAt } : {} }), scheduledAt ? 'Campaign scheduled' : 'Campaign is sending'),
+      call(api<EmailCampaignDto>(`/admin/emails/campaigns/${c.id}/send`, { method: 'POST', json: scheduledAt ? { scheduledAt } : {} }), scheduledAt ? 'Scheduled' : 'Sending now'),
     );
     if (!r) return;
     onChanged();
@@ -559,14 +573,14 @@ function Composer({
     }
   }
 
-  const canSave = d.subject.trim().length >= 3 && d.heading.trim().length >= 2 && d.body.trim().length >= 10;
-  const canSend = canSave && (when === 'later' ? !!at : !!audience?.count);
+  const canSave = messageValid(d) && (aud.segment !== 'emails' || aud.emailsText.includes('@'));
+  const canSend = canSave && (when === 'later' ? !!at : count > 0);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft hover:text-ink">
-          <ArrowLeft className="size-3.5" /> All campaigns
+          <ArrowLeft className="size-3.5" /> All emails
         </button>
         <div className="flex items-center gap-2">
           {saved?.status === 'scheduled' && (
@@ -578,56 +592,31 @@ function Composer({
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,26rem)_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,27rem)_1fr]">
         <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4 border border-ink/10 bg-ink/[0.015] p-5">
-          <Group n="01" title="Inbox">
-            <Field label="Subject" hint="What people see in their inbox. Keep it under 60 characters.">
-              {(id) => <Input id={id} value={d.subject} maxLength={120} onChange={(e) => set('subject', e.target.value)} placeholder="Wedding season: 25% off video invites" />}
-            </Field>
-            <Field label="Preview line (optional)" hint="Grey text shown after the subject in Gmail.">
-              {(id) => <Input id={id} value={d.preheader} maxLength={160} onChange={(e) => set('preheader', e.target.value)} />}
-            </Field>
+          <Group n="01" title="Type">
+            <TypePicker value={d.type} onChange={(type) => patch({ type })} />
           </Group>
 
-          <Group n="02" title="Message">
-            <Field label="Heading">{(id) => <Input id={id} value={d.heading} maxLength={120} onChange={(e) => set('heading', e.target.value)} placeholder="Wedding season is here" />}</Field>
-            <Field label="Body" hint="Blank line = new paragraph. Start lines with “- ” for a list. A greeting with their first name is added for you, in their language.">
-              {(id) => <Textarea id={id} value={d.body} maxLength={5000} rows={8} onChange={(e) => set('body', e.target.value)} />}
-            </Field>
-            <Field label="Coupon code (optional)" hint="Shown in a large box. Must exist under Offers & pricing.">
-              {(id) => (
-                <>
-                  <Input id={id} list="coupon-codes" value={d.couponCode} onChange={(e) => set('couponCode', e.target.value.toUpperCase())} className="font-mono tracking-wide" />
-                  <datalist id="coupon-codes">
-                    {coupons?.filter((c) => c.active).map((c) => <option key={c.code} value={c.code} />)}
-                  </datalist>
-                </>
-              )}
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-              <Field label="Button text">{(id) => <Input id={id} value={d.ctaLabel} maxLength={40} onChange={(e) => set('ctaLabel', e.target.value)} placeholder="Browse designs" />}</Field>
-              <Field label="Button link" hint="A page like /templates or a https:// link.">
-                {(id) => <Input id={id} value={d.ctaUrl} maxLength={500} onChange={(e) => set('ctaUrl', e.target.value)} />}
-              </Field>
-            </div>
+          <Group n="02" title="Audience">
+            <ChannelPicker value={d.channel} type={d.type} disabled={readOnly} onChange={(channel) => patch({ channel })} />
+            <AudiencePicker
+              channel={d.channel}
+              value={aud}
+              onChange={(a) => {
+                setAud(a);
+                setDirty(true);
+              }}
+              type={d.type}
+              disabled={readOnly}
+              onPreview={onPreview}
+            />
           </Group>
 
-          <Group n="03" title="Audience">
-            <Field label="Send to" hint={audience ? `${num(audience.count)} ${audience.count === 1 ? 'person' : 'people'} can get it right now (opted in, not emailed in the last few days)` : 'Counting…'}>
-              {(id) => (
-                <Select id={id} value={d.audience} onChange={(e) => set('audience', e.target.value as EmailAudience)}>
-                  {EMAIL_AUDIENCES.map((a) => (
-                    <option key={a} value={a}>
-                      {EMAIL_AUDIENCE_LABELS[a]}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </Group>
+          <MessageFields value={d} onChange={patch} disabled={readOnly} coupons={coupons} start={3} lang={lang} onLang={setLang} />
 
           {!readOnly && (
-            <Group n="04" title="When">
+            <Group n="05" title="When">
               <Segmented
                 value={when}
                 onChange={setWhen}
@@ -660,7 +649,7 @@ function Composer({
                   </>
                 ) : (
                   <>
-                    <Send className="size-3.5" /> Send to {num(audience?.count ?? 0)}
+                    <Send className="size-3.5" /> Send to {num(count)}
                   </>
                 )}
               </Button>
@@ -669,23 +658,13 @@ function Composer({
                   <Trash2 className="size-3.5" /> Delete
                 </Button>
               )}
+              <TestRecipientsInput value={testTo.text} onChange={testTo.setText} />
             </div>
           )}
         </fieldset>
 
-        <MailFrame html={preview?.html} subject={preview?.subject} locale={locale} onLocale={setLocale} />
+        <LivePreview draft={d} sample={aPreview?.sample} locale={lang} onLocale={setLang} />
       </div>
-    </div>
-  );
-}
-
-function Group({ n, title, children }: { n: string; title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3.5 border-b border-ink/10 pb-5 last:border-0 last:pb-0">
-      <p className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">
-        {n} — {title}
-      </p>
-      {children}
     </div>
   );
 }

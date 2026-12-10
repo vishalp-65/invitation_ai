@@ -57,6 +57,34 @@ function safeUrl(url: string): string {
   return /^(https?:|mailto:)/i.test(url) ? esc(url) : '#';
 }
 
+/** Accent colours for notification types (kicker dot, callout bar, stat highlights). */
+export const TONES = {
+  accent: T.accent,
+  info: '#3c64c8',
+  good: '#2c8a57',
+  warn: '#b07415',
+  bad: '#c23b33',
+} as const;
+export type Tone = keyof typeof TONES;
+
+/**
+ * Inline formatting for admin-written copy, applied AFTER escaping so nothing the admin types can
+ * inject HTML: **bold** and [text](url). Relative links are resolved against the site.
+ */
+function inlineHtml(text: string, resolve: (url: string) => string): string {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => {
+      const href = resolve(url.replace(/&amp;/g, '&'));
+      return `<a href="${safeUrl(href)}" class="m-accent" style="color:${T.accent};text-decoration:underline">${label}</a>`;
+    })
+    .replace(/\n/g, '<br>');
+}
+
+function inlineText(text: string, resolve: (url: string) => string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => `${label} (${resolve(url)})`);
+}
+
 const row = (inner: string, pad = '0 0 18px') => `<tr><td style="padding:${pad}">${inner}</td></tr>`;
 
 const FOOTER = {
@@ -65,12 +93,18 @@ const FOOTER = {
     unsubscribe: 'Unsubscribe',
     fromOffers: 'from offer emails.',
     unsubText: 'Unsubscribe from offer emails',
+    unsubscribeUpdates: 'Unsubscribe',
+    fromUpdates: 'from product updates and reports.',
+    unsubUpdatesText: 'Unsubscribe from product updates',
   },
   hi: {
     reason: `यह ईमेल आपके ${BRAND.name} खाते से जुड़ी सेवा सूचना है।`,
     unsubscribe: 'ऑफ़र ईमेल बंद करें',
     fromOffers: '',
     unsubText: 'ऑफ़र ईमेल बंद करें',
+    unsubscribeUpdates: 'अपडेट और रिपोर्ट ईमेल बंद करें',
+    fromUpdates: '',
+    unsubUpdatesText: 'अपडेट ईमेल बंद करें',
   },
 } as const;
 
@@ -84,6 +118,8 @@ export interface LayoutOptions {
   unsubscribeUrl?: string;
   /** Why the recipient got this, shown in the footer. */
   reason?: string;
+  /** Which list the unsubscribe link leaves (changes the footer wording). Default offers. */
+  unsubscribeList?: 'offers' | 'updates';
 }
 
 export function kit(locale: MailLocale = 'en') {
@@ -92,8 +128,11 @@ export function kit(locale: MailLocale = 'en') {
   const label = (size: number, track: string) =>
     hi ? `font-family:${SANS};font-size:${size + 1}px` : `font-family:${MONO};font-size:${size}px;letter-spacing:${track};text-transform:uppercase`;
 
-  const kicker = (text: string): Block => ({
-    html: row(`<div class="m-faint" style="${label(11, '.14em')};color:${T.faint}">${esc(text)}</div>`, '0 0 10px'),
+  const kicker = (text: string, tone?: Tone): Block => ({
+    html: row(
+      `<div class="m-faint" style="${label(11, '.14em')};color:${T.faint}">${tone ? `<span style="display:inline-block;width:7px;height:7px;border-radius:7px;background:${TONES[tone]};margin-right:8px;vertical-align:1px"></span>` : ''}${esc(text)}</div>`,
+      '0 0 10px',
+    ),
     text: `${hi ? text : text.toUpperCase()}\n`,
   });
 
@@ -105,11 +144,11 @@ export function kit(locale: MailLocale = 'en') {
     text: `${text}\n${'='.repeat(Math.min(text.length, 60))}\n`,
   });
 
-  const para = (text: string, opts: { muted?: boolean; small?: boolean } = {}): Block => ({
+  const para = (text: string, opts: { muted?: boolean; small?: boolean; inline?: (url: string) => string } = {}): Block => ({
     html: row(
-      `<p class="${opts.muted ? 'm-muted' : 'm-ink'}" style="margin:0;font-family:${SANS};font-size:${opts.small ? 13 : 15}px;line-height:${hi ? 1.75 : 1.6};color:${opts.muted ? T.muted : T.ink}">${esc(text).replace(/\n/g, '<br>')}</p>`,
+      `<p class="${opts.muted ? 'm-muted' : 'm-ink'}" style="margin:0;font-family:${SANS};font-size:${opts.small ? 13 : 15}px;line-height:${hi ? 1.75 : 1.6};color:${opts.muted ? T.muted : T.ink}">${opts.inline ? inlineHtml(text, opts.inline) : esc(text).replace(/\n/g, '<br>')}</p>`,
     ),
-    text: `${text}\n`,
+    text: `${opts.inline ? inlineText(text, opts.inline) : text}\n`,
   });
 
   const greeting = (name?: string | null): Block => {
@@ -117,17 +156,85 @@ export function kit(locale: MailLocale = 'en') {
     return para(hi ? (first ? `नमस्ते ${first},` : 'नमस्ते,') : first ? `Hi ${first},` : 'Hi there,');
   };
 
-  const list = (items: string[]): Block => ({
+  const list = (items: string[], opts: { ordered?: boolean; inline?: (url: string) => string } = {}): Block => ({
     html: row(
       `<table role="presentation" cellpadding="0" cellspacing="0" width="100%">${items
         .map(
-          (i) =>
-            `<tr><td valign="top" class="m-accent" style="width:18px;font-family:${MONO};font-size:13px;line-height:1.6;color:${T.accent}">&#8212;</td><td class="m-ink" style="font-family:${SANS};font-size:15px;line-height:1.6;color:${T.ink};padding-bottom:6px">${esc(i)}</td></tr>`,
+          (i, n) =>
+            `<tr><td valign="top" class="m-accent" style="width:${opts.ordered ? 24 : 18}px;font-family:${MONO};font-size:13px;line-height:1.6;color:${T.accent}">${opts.ordered ? `${n + 1}.` : '&#8212;'}</td><td class="m-ink" style="font-family:${SANS};font-size:15px;line-height:1.6;color:${T.ink};padding-bottom:6px">${opts.inline ? inlineHtml(i, opts.inline) : esc(i)}</td></tr>`,
         )
         .join('')}</table>`,
     ),
-    text: items.map((i) => `- ${i}`).join('\n') + '\n',
+    text: items.map((i, n) => `${opts.ordered ? `${n + 1}.` : '-'} ${opts.inline ? inlineText(i, opts.inline) : i}`).join('\n') + '\n',
   });
+
+  const subheading = (text: string): Block => ({
+    html: row(
+      `<h2 class="m-ink" style="margin:0;font-family:${SANS};font-size:18px;line-height:1.35;font-weight:600;letter-spacing:${hi ? '0' : '-.01em'};color:${T.ink}">${esc(text)}</h2>`,
+      '8px 0 12px',
+    ),
+    text: `\n${text}\n${'-'.repeat(Math.min(text.length, 60))}\n`,
+  });
+
+  /** Full-width picture (https only). Width/height attributes keep Outlook from blowing it up. */
+  const image = (src: string, alt = '', href?: string): Block => {
+    const img = `<img src="${safeUrl(src)}" alt="${esc(alt)}" width="488" style="display:block;width:100%;max-width:488px;height:auto;border:0;border-radius:4px">`;
+    return {
+      html: row(href ? `<a href="${safeUrl(href)}">${img}</a>` : img, '0 0 22px'),
+      text: alt ? `[${alt}]\n` : '',
+    };
+  };
+
+  /** Soft panel with a coloured bar: notices, "what happened / what we did", tips. */
+  const callout = (text: string, opts: { title?: string; tone?: Tone; inline?: (url: string) => string } = {}): Block => {
+    const c = TONES[opts.tone ?? 'accent'];
+    return {
+      html: row(
+        `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="m-soft" style="background:${T.soft};border-left:3px solid ${c};border-radius:0 4px 4px 0;padding:14px 16px">
+${opts.title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-weight:600;color:${T.ink};padding-bottom:4px">${esc(opts.title)}</div>` : ''}
+<div class="m-ink" style="font-family:${SANS};font-size:14px;line-height:1.65;color:${T.ink}">${opts.inline ? inlineHtml(text, opts.inline) : esc(text).replace(/\n/g, '<br>')}</div>
+</td></tr></table>`,
+        '2px 0 20px',
+      ),
+      text: `${opts.title ? `${opts.title}\n` : ''}> ${(opts.inline ? inlineText(text, opts.inline) : text).replace(/\n/g, '\n> ')}\n`,
+    };
+  };
+
+  /** Big numbers, two per row so they stay readable on phones. */
+  const stats = (items: Array<{ label: string; value: string; hint?: string; tone?: Tone }>): Block => {
+    const cell = (i?: (typeof items)[number]) =>
+      i
+        ? `<td width="48%" valign="top" class="m-soft" style="background:${T.soft};border:1px solid ${T.line};border-radius:4px;padding:14px 16px">
+<div class="m-faint" style="${label(10, '.12em')};color:${T.faint}">${esc(i.label)}</div>
+<div class="m-ink" style="font-family:${SANS};font-size:26px;line-height:1.2;font-weight:600;color:${i.tone ? TONES[i.tone] : T.ink};padding-top:6px">${esc(i.value)}</div>
+${i.hint ? `<div class="m-muted" style="font-family:${SANS};font-size:12px;line-height:1.4;color:${T.muted};padding-top:2px">${esc(i.hint)}</div>` : ''}
+</td>`
+        : '<td width="48%"></td>';
+    const rows: string[] = [];
+    for (let n = 0; n < items.length; n += 2) {
+      rows.push(`<tr>${cell(items[n])}<td width="4%" style="font-size:0;line-height:0">&nbsp;</td>${cell(items[n + 1])}</tr>${n + 2 < items.length ? '<tr><td colspan="3" height="10" style="font-size:0;line-height:0">&nbsp;</td></tr>' : ''}`);
+    }
+    return {
+      html: row(`<table role="presentation" cellpadding="0" cellspacing="0" width="100%">${rows.join('')}</table>`, '4px 0 20px'),
+      text: items.map((i) => `${i.label}: ${i.value}${i.hint ? ` (${i.hint})` : ''}`).join('\n') + '\n',
+    };
+  };
+
+  /** Thin progress bar, e.g. "18 of 40 guests opened". */
+  const progress = (part: number, whole: number, caption: string, tone: Tone = 'good'): Block => {
+    const pct = whole > 0 ? Math.max(0, Math.min(100, Math.round((part / whole) * 100))) : 0;
+    return {
+      html: row(
+        `<div class="m-muted" style="font-family:${SANS};font-size:13px;color:${T.muted};padding-bottom:6px">${esc(caption)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
+${pct > 0 ? `<td width="${pct}%" style="height:6px;line-height:6px;font-size:0;background:${TONES[tone]};border-radius:${pct < 100 ? '3px 0 0 3px' : '3px'}">&nbsp;</td>` : ''}
+${pct < 100 ? `<td class="m-track" style="height:6px;line-height:6px;font-size:0;background:${T.line};border-radius:${pct > 0 ? '0 3px 3px 0' : '3px'}">&nbsp;</td>` : ''}
+</tr></table>`,
+        '0 0 18px',
+      ),
+      text: `${caption} (${pct}%)\n`,
+    };
+  };
 
   const button = (text: string, url: string): Block => ({
     html: row(
@@ -181,25 +288,51 @@ ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-wei
     text: '---\n',
   });
 
-  /** Admin-written copy: blank lines split paragraphs, `- ` lines become a list. All escaped. */
-  const richText = (body: string): Block[] =>
-    body
+  /**
+   * Admin-written copy (light markdown, all escaped). Blank lines split blocks; a block is:
+   * `## ` subheading · `- ` list · `1. ` numbered list · `> ` callout (`> **Title**` first line
+   * becomes its title) · `---` divider · `![alt](https://img)` image · `[[Label|/path]]` button ·
+   * anything else a paragraph with **bold** and [links](/path).
+   */
+  const richText = (body: string, resolve: (url: string) => string = (u) => u, tone: Tone = 'accent'): Block[] => {
+    const out: Block[] = [];
+    const chunks = body
       .replace(/\r\n/g, '\n')
       .split(/\n\s*\n/)
       .map((chunk) => chunk.trim())
-      .filter(Boolean)
-      .map((chunk) => {
-        const lines = chunk.split('\n');
-        return lines.every((l) => /^\s*[-*•]\s+/.test(l)) ? list(lines.map((l) => l.replace(/^\s*[-*•]\s+/, ''))) : para(chunk);
-      });
+      .filter(Boolean);
+    for (const chunk of chunks) {
+      const lines = chunk.split('\n');
+      // A heading line can lead a chunk: "## Title\nbody" renders as both.
+      if (/^#{1,3}\s+/.test(lines[0]!)) {
+        out.push(subheading(lines[0]!.replace(/^#{1,3}\s+/, '')));
+        lines.shift();
+        if (!lines.length) continue;
+      }
+      const rest = lines.join('\n');
+      let m: RegExpMatchArray | null;
+      if (/^(-{3,}|\*{3,})$/.test(rest)) out.push(divider());
+      else if ((m = rest.match(/^!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)$/))) out.push(image(m[2]!, m[1]));
+      else if ((m = rest.match(/^\[\[([^|\]]+)\|([^\]]+)\]\]$/))) out.push(button(m[1]!.trim(), resolve(m[2]!.trim())));
+      else if (lines.every((l) => /^\s*>\s?/.test(l))) {
+        const inner = lines.map((l) => l.replace(/^\s*>\s?/, ''));
+        const t = inner[0]!.match(/^\*\*(.+)\*\*$/);
+        out.push(callout((t ? inner.slice(1) : inner).join('\n'), { title: t?.[1], tone, inline: resolve }));
+      } else if (lines.every((l) => /^\s*[-*•]\s+/.test(l))) out.push(list(lines.map((l) => l.replace(/^\s*[-*•]\s+/, '')), { inline: resolve }));
+      else if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) out.push(list(lines.map((l) => l.replace(/^\s*\d+[.)]\s+/, '')), { ordered: true, inline: resolve }));
+      else out.push(para(rest, { inline: resolve }));
+    }
+    return out;
+  };
 
   const layout = (o: LayoutOptions): RenderedEmail => {
     const f = FOOTER[locale];
     const body = o.blocks.map((b) => b.html).join('\n');
     const year = new Date().getFullYear();
     const reason = o.reason ?? f.reason;
+    const updates = o.unsubscribeList === 'updates';
     const unsub = o.unsubscribeUrl
-      ? ` <a href="${safeUrl(o.unsubscribeUrl)}" class="m-faint" style="color:${T.faint};text-decoration:underline">${f.unsubscribe}</a> ${f.fromOffers}`
+      ? ` <a href="${safeUrl(o.unsubscribeUrl)}" class="m-faint" style="color:${T.faint};text-decoration:underline">${updates ? f.unsubscribeUpdates : f.unsubscribe}</a> ${updates ? f.fromUpdates : f.fromOffers}`
       : '';
     // Pads the preheader so clients don't pull body text into the inbox preview.
     const spacer = '&#847;&zwnj;&nbsp;'.repeat(60);
@@ -226,6 +359,7 @@ ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-wei
     .m-faint { color:#7c7a75 !important; }
     .m-soft { background:#1d1d20 !important; border-color:#2c2c30 !important; }
     .m-line { border-color:#2a2a2e !important; }
+    .m-track { background:#2c2c30 !important; }
     .m-accent { color:#eca8d6 !important; }
     .m-btn { background:#efede7 !important; }
     .m-btn-ink { color:#0c0c0e !important; }
@@ -265,7 +399,7 @@ ${body}
       o.blocks.map((b) => b.text).join('\n'),
       '--',
       reason,
-      o.unsubscribeUrl ? `${f.unsubText}: ${o.unsubscribeUrl}` : '',
+      o.unsubscribeUrl ? `${updates ? f.unsubUpdatesText : f.unsubText}: ${o.unsubscribeUrl}` : '',
       `${BRAND.name} · ${BRAND.supportEmail}`,
     ]
       .join('\n')
@@ -274,7 +408,7 @@ ${body}
     return { subject: o.subject, html, text };
   };
 
-  return { kicker, heading, para, greeting, list, button, codeBox, details, notice, divider, richText, layout };
+  return { kicker, heading, subheading, para, greeting, list, button, codeBox, details, notice, callout, image, stats, progress, divider, richText, layout };
 }
 
 export type Kit = ReturnType<typeof kit>;

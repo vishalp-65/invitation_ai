@@ -1,4 +1,7 @@
 import type {
+  AudienceSpec,
+  AutomationTriggerConfig,
+  MessageTranslation,
   DesignDoc,
   EventContent,
   EventSettings,
@@ -90,6 +93,12 @@ export const users = pgTable(
   locale: text().notNull().default('en'),
   /** Offer / product-news emails. Transactional mail (codes, receipts, security) ignores this. */
   marketingEmails: boolean().notNull().default(false),
+  /** Product updates and invitation analytics reports. On by default; one-click unsubscribe. */
+  productEmails: boolean().notNull().default(true),
+  /** WhatsApp offers: opt-in only. */
+  whatsappOffers: boolean().notNull().default(false),
+  /** WhatsApp product updates / reports: on until turned off or the person replies STOP. */
+  whatsappUpdates: boolean().notNull().default(true),
   /** Last offer email of any kind (campaign or automation), for the frequency cap. */
   lastMarketingAt: timestamp({ withTimezone: true }),
   /** Last "we miss you" email, so a dormant account gets at most one every 6 months. */
@@ -113,6 +122,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex('users_email_verified_uq').on(sql`lower(${t.email})`).where(sql`${t.emailVerifiedAt} is not null`),
     index('users_created_idx').on(t.createdAt),
+    index('users_last_seen_idx').on(t.lastSeenAt),
     index('users_referred_event_idx').on(t.referredEventId).where(sql`${t.referredEventId} is not null`),
     check('users_has_contact', sql`${t.phone} is not null or ${t.email} is not null or ${t.googleSub} is not null`),
   ],
@@ -194,7 +204,7 @@ export const eventFunctions = pgTable(
     notes: text(),
     sortOrder: integer().notNull().default(0),
   },
-  (t) => [index().on(t.eventId, t.sortOrder)],
+  (t) => [index().on(t.eventId, t.sortOrder), index('event_functions_starts_idx').on(t.startsAt)],
 );
 
 /** Feature unlocks per event (from paid orders). Credits are for consumables like AI clips. */
@@ -1043,8 +1053,20 @@ export const emailCampaigns = pgTable(
     ctaLabel: text(),
     ctaUrl: text(),
     couponCode: text(),
-    /** all | paid | never_paid | inactive_30d | designers */
+    heroImageUrl: text(),
+    /** Optional Hindi version for Hindi readers. */
+    hi: jsonb().$type<MessageTranslation>(),
+    /** NOTIFICATION_CHANNELS */
+    channel: text().notNull().default('email'),
+    whatsappText: text(),
+    whatsappSentCount: integer().notNull().default(0),
+    whatsappFailedCount: integer().notNull().default(0),
+    /** NOTIFICATION_TYPES: decides consent (offer opt-in, updates, service) and the kicker. */
+    type: text().notNull().default('offer'),
+    /** Segment key (legacy: all | paid | never_paid | inactive_30d | designers). */
     audience: text().notNull(),
+    /** Full audience (segment, day window, language, specific emails); null on old rows. */
+    audienceSpec: jsonb().$type<AudienceSpec>(),
     /** draft | scheduled | sending | sent | failed */
     status: text().notNull().default('draft'),
     scheduledAt: timestamp({ withTimezone: true }),
@@ -1062,6 +1084,63 @@ export const emailCampaigns = pgTable(
     sentAt: timestamp({ withTimezone: true }),
   },
   (t) => [index().on(t.createdAt)],
+);
+
+/** Admin-defined automatic emails: a trigger (schedule, sign-up, inactivity, event dates…) + audience + message. */
+export const emailAutomations = pgTable(
+  'email_automations',
+  {
+    id: id(),
+    name: text().notNull(),
+    type: text().notNull(),
+    /** AUTOMATION_TRIGGERS */
+    trigger: text().notNull(),
+    config: jsonb().$type<AutomationTriggerConfig>().notNull().default({}),
+    audience: jsonb().$type<AudienceSpec>().notNull(),
+    subject: text().notNull(),
+    preheader: text(),
+    heading: text().notNull(),
+    body: text().notNull(),
+    ctaLabel: text(),
+    ctaUrl: text(),
+    couponCode: text(),
+    heroImageUrl: text(),
+    hi: jsonb().$type<MessageTranslation>(),
+    channel: text().notNull().default('email'),
+    whatsappText: text(),
+    whatsappSentCount: integer().notNull().default(0),
+    active: boolean().notNull().default(false),
+    sentCount: integer().notNull().default(0),
+    /** Unique recipients from Resend webhooks, like campaigns. */
+    deliveredCount: integer().notNull().default(0),
+    openedCount: integer().notNull().default(0),
+    clickedCount: integer().notNull().default(0),
+    lastRunAt: timestamp({ withTimezone: true }),
+    lastSentAt: timestamp({ withTimezone: true }),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('email_automations_active_idx').on(t.active)],
+);
+
+/**
+ * One row per automation × person × period (a week, "once", an invitation…). Inserted before the
+ * mail goes out, so a crash or a second worker never sends the same automation twice.
+ */
+export const emailAutomationSends = pgTable(
+  'email_automation_sends',
+  {
+    automationId: uuid()
+      .notNull()
+      .references(() => emailAutomations.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    period: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.automationId, t.userId, t.period] }), index('email_automation_sends_created_idx').on(t.automationId, t.createdAt)],
 );
 
 /**

@@ -15,7 +15,12 @@ export type EmailJob =
   /** A failed campaign batch, retried later on its own. */
   | { type: 'campaign-batch'; campaignId: string; userIds: string[] }
   /** Hourly scan for abandoned checkouts and dormant accounts. */
-  | { type: 'lifecycle' };
+  | { type: 'lifecycle' }
+  /** Every 15 minutes: admin-defined automations that are due. `automationId` = run just that one now. */
+  | { type: 'automations'; automationId?: string };
+
+/** The two lists a person can leave: offers (opt-in) and product updates / reports (on by default). */
+export type MailList = 'offers' | 'updates';
 
 export interface SendOptions {
   /** Recipient's user id. Required for marketing mail (opt-in check + unsubscribe link). */
@@ -182,22 +187,32 @@ export class MailService {
     return safeEqual(this.unsubToken(userId), token);
   }
 
-  /** `page` is the human confirmation page; `oneClick` takes the RFC 8058 POST from Gmail / Yahoo. */
-  unsubscribeLinks(userId: string) {
-    const q = `u=${encodeURIComponent(userId)}&t=${this.unsubToken(userId)}`;
+  /**
+   * `page` is the human confirmation page; `oneClick` takes the RFC 8058 POST from Gmail / Yahoo.
+   * `list` picks what the link turns off: offer emails, or product updates and reports.
+   */
+  unsubscribeLinks(userId: string, list: MailList = 'offers') {
+    const q = `u=${encodeURIComponent(userId)}&t=${this.unsubToken(userId)}${list === 'updates' ? '&l=updates' : ''}`;
     const base = this.env.APP_URL.replace(/\/+$/, '');
     return { page: `${base}/email/unsubscribe?${q}`, oneClick: `${base}/api/mail/unsubscribe?${q}` };
   }
 
-  unsubscribeHeaders(userId: string): Record<string, string> {
+  unsubscribeHeaders(userId: string, list: MailList = 'offers'): Record<string, string> {
     return {
-      'List-Unsubscribe': `<${this.unsubscribeLinks(userId).oneClick}>`,
+      'List-Unsubscribe': `<${this.unsubscribeLinks(userId, list).oneClick}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     };
   }
 
   async setMarketing(userId: string, on: boolean) {
     await this.db.update(users).set({ marketingEmails: on }).where(eq(users.id, userId));
+  }
+
+  async setPreference(userId: string, list: MailList, on: boolean) {
+    await this.db
+      .update(users)
+      .set(list === 'updates' ? { productEmails: on } : { marketingEmails: on })
+      .where(eq(users.id, userId));
   }
 }
 
