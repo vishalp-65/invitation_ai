@@ -94,7 +94,7 @@ export function TrackPreview({ url, label = 'Listen' }: { url: string | null | u
       onClick={() => url && !failed && toggle(url)}
       disabled={unavailable}
       aria-pressed={status === 'playing'}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border border-ink/10 px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-ink/10 px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
     >
       <Icon className={`size-4 ${status === 'loading' ? 'animate-spin' : ''}`} aria-hidden />
       {text}

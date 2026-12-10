@@ -85,7 +85,7 @@ export function LayoutPanel({ doc, setDoc, ctx, language, photoUrls }: { doc: Si
                 <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[8px] border border-ink/10 bg-ink/[0.04]">
                   {src && (
                     // eslint-disable-next-line @next/next/no-img-element -- host photos
-                    <img src={src} alt="" className="size-full object-cover" style={{ objectPosition: `${fx}% ${fy}%`, transform: zoom > 1 ? `scale(${zoom})` : undefined, transformOrigin: `${fx}% ${fy}%` }} />
+                    <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" style={{ objectPosition: `${fx}% ${fy}%`, transform: zoom > 1 ? `scale(${zoom})` : undefined, transformOrigin: `${fx}% ${fy}%` }} />
                   )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">

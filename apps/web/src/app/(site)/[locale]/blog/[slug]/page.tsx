@@ -70,7 +70,7 @@ export default async function BlogPostPage({ params }: Props) {
       <SiteHeader />
       <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-16">
         <Breadcrumbs items={crumbs} />
-        <article className="grid gap-12 lg:grid-cols-12">
+        <article className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <header className="lg:col-span-9">
             <p className="font-mono text-xs text-ink-soft">
               <Link href="/blog" className="hover:text-ink">

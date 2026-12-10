@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { qk, useEvent } from '@/lib/hooks';
 import { Select } from '@/components/ui/select';
+import { PageSkeleton } from '@/components/ui/skeletons';
 
 /**
  * A plain, printable guest list for the gate or the family register: grouped, with expected
@@ -21,7 +22,7 @@ export default function PrintListPage() {
   const [fnId, setFnId] = useState<string>('all');
 
   if (error) return <p className="p-8">{t('signIn')}</p>;
-  if (!event || !guests) return <p className="p-8 text-ink-soft">{t('loading')}</p>;
+  if (!event || !guests) return <PageSkeleton variant="list" />;
 
   const fns = event.functions;
   const invited = (g: GuestDto) => fnId === 'all' || !g.functionIds?.length || g.functionIds.includes(fnId);

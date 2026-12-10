@@ -1,18 +1,16 @@
-'use client';
-
 import { clsx } from 'clsx';
 import { ArrowRight, Check, CheckCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
-import { Frame, Kicker, rise, useInView } from './primitives';
+import { Frame, Kicker } from './frame';
+import { reveal, revealStep } from './reveal';
 
 /**
  * "How it works": three steps, each with a small picture of the real screen, so people know what
  * to expect before they start. Static on purpose (no auto-advancing carousel to chase).
  */
 export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
-  const [ref, on] = useInView<HTMLElement>();
 
   const steps = hi
     ? [
@@ -27,18 +25,18 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
       ];
 
   return (
-    <section id="how-it-works" ref={ref} aria-labelledby="how-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-12 grid items-end gap-6 lg:mb-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Kicker className="mb-6">{hi ? 'कैसे काम करता है' : 'How it works'}</Kicker>
-            <h2 id="how-title" className={clsx('display-md', rise(on))}>
+            <h2 id="how-title" className={clsx('display-md', reveal())}>
               {hi ? 'तीन आसान कदम,' : 'Three steps,'}
               <br />
               <span className="text-ink-soft">{hi ? 'दो मिनट में निमंत्रण।' : 'about two minutes.'}</span>
             </h2>
           </div>
-          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', rise(on, 'sm'))}>
+          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', reveal('sm'))}>
             {hi
               ? 'कोई डिज़ाइन सॉफ़्टवेयर नहीं, कोई ऐप डाउनलोड नहीं। फ़ोन के ब्राउज़र में ही बनाइए, और बनाते-बनाते लाइव प्रीव्यू देखिए।'
               : 'No design software and nothing to install. Make it in your phone’s browser and watch a live preview as you type.'}
@@ -49,8 +47,8 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
           {steps.map((s, k) => (
             <li
               key={s.n}
-              className={clsx('flex flex-col overflow-clip border border-ink/10 bg-ink/[0.02]', rise(on, 'lg'))}
-              style={{ transitionDelay: `${k * 100}ms` }}
+              className={clsx('flex flex-col overflow-clip border border-ink/10 bg-ink/[0.02]', reveal('lg'))}
+              style={revealStep(k)}
             >
               <div aria-hidden className="relative h-56 overflow-clip border-b border-ink/10 bg-sand sm:h-60">
                 {s.v}
@@ -115,7 +113,7 @@ function FormVisual({ hi }: { hi?: boolean }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-center gap-3 p-5">
       {fields.map((f) => (
-        <div key={f.l} className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+        <div key={f.l} className="rounded-[var(--radius-field)] border border-ink/10 bg-ivory px-3.5 py-2.5">
           <span className="block text-[0.6875rem] text-ink-soft">{f.l}</span>
           <span className="mt-0.5 flex items-center justify-between gap-3 text-sm">
             <span>{f.typed}</span>
@@ -127,11 +125,11 @@ function FormVisual({ hi }: { hi?: boolean }) {
         </div>
       ))}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+        <div className="rounded-[var(--radius-field)] border border-ink/10 bg-ivory px-3.5 py-2.5">
           <span className="block text-[0.6875rem] text-ink-soft">{hi ? 'तारीख़' : 'Date'}</span>
           <span className="mt-0.5 block text-sm">12 Feb 2027</span>
         </div>
-        <div className="rounded-[8px] border border-ink/10 bg-ivory px-3.5 py-2.5">
+        <div className="rounded-[var(--radius-field)] border border-ink/10 bg-ivory px-3.5 py-2.5">
           <span className="block text-[0.6875rem] text-ink-soft">{hi ? 'जगह' : 'Venue'}</span>
           <span className="mt-0.5 block truncate text-sm">Jaipur</span>
         </div>
@@ -144,12 +142,12 @@ function ShareVisual({ hi }: { hi?: boolean }) {
   return (
     <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-[#e9e3d8] p-5 dark:bg-[#0f1714]">
       <div className="flex items-center gap-2 text-xs text-ink-soft">
-        <WhatsAppIcon className="size-4 text-[#1fa855]" />
+        <WhatsAppIcon className="size-4 text-whatsapp" />
         {hi ? 'शर्मा परिवार' : 'Sharma Family'}
       </div>
       <div className="ml-auto w-[72%] rounded-[8px] bg-[#d9fdd3] p-1.5 text-black dark:bg-[#144d37] dark:text-white">
         <div className="flex gap-2">
-          <Image src="/showcase/raat-mahal-maroon.jpg" alt="" width={432} height={768} sizes="48px" className="aspect-[9/16] w-12 rounded-[4px] object-cover" />
+          <Image src="/showcase/raat-mahal-maroon.jpg" alt="" width={432} height={768} sizes="48px" className="aspect-[9/16] w-12 rounded-[var(--radius-control)] object-cover" />
           <p className="text-[0.75rem] leading-snug">
             {hi ? 'राहुल और प्रिया की शादी में आप सादर आमंत्रित हैं।' : 'You are invited to Rahul & Priya’s wedding.'}
             <span className="mt-1 block truncate text-[#027eb5] dark:text-[#53bdeb]">noyta.in/rahul-priya</span>

@@ -1,29 +1,20 @@
-'use client';
-
 import { SHOWCASE } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
-import { CardShot, Frame, useInView } from './primitives';
+import { Frame } from './frame';
+import { CardShot } from './primitives';
+import { reveal } from './reveal';
+import { Spotlight } from './spotlight';
 
 /** Closing call to action: a bordered panel with a pointer spotlight and a stack of real designs. */
-export function StudioCta({ hi, cta, whatsappHref }: { hi: boolean; cta: string; whatsappHref: string | null }) {
-  const [ref, on] = useInView<HTMLElement>(0.2);
+export function StudioCta({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; cta: string; whatsappHref: string | null; fromPrice: string }) {
 
   return (
-    <section ref={ref} className="relative overflow-clip py-24 lg:py-32">
+    <section className="relative overflow-clip py-24 lg:py-32">
       <Frame>
-        <div
-          className={clsx('spot relative overflow-clip border border-ink transition-[opacity,transform] duration-1000', on ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0')}
-          style={{ ['--spot-r' as string]: '600px', ['--spot-a' as string]: '7%' }}
-          onPointerMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-            e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-          }}
-        >
-          <div aria-hidden className="spot-glow pointer-events-none absolute inset-0" />
+        <Spotlight className={clsx('spot relative overflow-clip border border-ink', reveal())} style={{ ['--spot-r' as string]: '600px', ['--spot-a' as string]: '7%' }}>
           <div className="relative z-10 flex flex-col items-center justify-between gap-12 px-6 py-12 sm:px-8 sm:py-16 lg:flex-row lg:px-16 lg:py-24">
             <div className="flex-1">
               <h2 className="display-md mb-8">
@@ -44,12 +35,12 @@ export function StudioCta({ hi, cta, whatsappHref }: { hi: boolean; cta: string;
                 </Link>
                 {whatsappHref && (
                   <a href={whatsappHref} target="_blank" rel="noopener" className="press inline-flex h-14 items-center justify-center gap-2 rounded-full border border-ink/20 px-8 text-base transition-colors hover:bg-ink/5">
-                    <WhatsAppIcon className="size-[18px] text-[#1fa855]" />
+                    <WhatsAppIcon className="size-[18px] text-whatsapp" />
                     {hi ? 'WhatsApp खोलें' : 'Open WhatsApp'}
                   </a>
                 )}
               </div>
-              <p className="mt-8 font-mono text-sm text-ink-soft">{hi ? 'बनाना मुफ़्त · HD ₹79 से' : 'Free to make · HD from ₹79'}</p>
+              <p className="mt-8 font-mono text-sm text-ink-soft">{hi ? `बनाना मुफ़्त · HD ${fromPrice} से` : `Free to make · HD from ${fromPrice}`}</p>
             </div>
             <div className="parallax relative hidden h-[520px] w-[440px] shrink-0 lg:block">
               {[
@@ -69,7 +60,7 @@ export function StudioCta({ hi, cta, whatsappHref }: { hi: boolean; cta: string;
           </div>
           <div aria-hidden className="absolute right-0 top-0 size-32 border-b border-l border-ink/10" />
           <div aria-hidden className="absolute bottom-0 left-0 size-32 border-r border-t border-ink/10" />
-        </div>
+        </Spotlight>
       </Frame>
     </section>
   );

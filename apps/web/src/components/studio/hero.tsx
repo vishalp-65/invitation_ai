@@ -145,7 +145,7 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
               h1 its letter spans would read as "for your w e d d i n g". */}
           <h1 className={`mb-5 flex items-center gap-3 text-sm font-medium text-white/80 sm:mb-7 sm:text-base ${fade()}`}>
             <span aria-hidden className="h-px w-8 shrink-0 bg-white/40" />
-            {hi ? 'फ्री निमंत्रण कार्ड, वीडियो और RSVP वेबसाइट मेकर' : 'Free invitation card, video & RSVP website maker'}
+            {hi ? 'निमंत्रण कार्ड, वीडियो और RSVP वेबसाइट मेकर, फ्री में शुरू करें' : 'Invitation card, video & RSVP website maker, free to start'}
           </h1>
           <div className={`display-hero text-white ${fade('[animation-delay:100ms]')}`}>
             {hi ? (
@@ -191,7 +191,7 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
                 rel="noopener"
                 className="press inline-flex h-13 items-center justify-center gap-2 rounded-full border border-white/25 px-8 text-base text-white transition-colors hover:bg-white/10 sm:h-14"
               >
-                <WhatsAppIcon className="size-[18px] text-[#1fa855]" />
+                <WhatsAppIcon className="size-[18px] text-whatsapp" />
                 {hi ? 'WhatsApp पर बनाएँ' : 'Make it on WhatsApp'}
               </a>
             ) : (
@@ -246,7 +246,7 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
         {/* The product itself: real designs, plus an example of the live RSVP count. */}
         <div aria-hidden className={`relative hidden h-[460px] lg:block xl:h-[520px] ${fade('[animation-delay:250ms]')}`}>
           <div className="absolute inset-0 flex items-center justify-center">
-            {HERO_FAN.map((c, k) => (
+            {HERO_FAN.map((c) => (
               <Image
                 key={c.id}
                 src={`/showcase/${c.id}.jpg`}
@@ -254,7 +254,6 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
                 width={432}
                 height={768}
                 sizes="220px"
-                priority={k === 2}
                 className={`absolute aspect-[9/16] w-[46%] max-w-[230px] border border-white/15 object-cover ${c.pos}`}
               />
             ))}

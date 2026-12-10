@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { AppShell } from '@/components/layout/app-shell';
 import { qk } from '@/lib/hooks';
 import DashboardPage from '../../dashboard/page';
 
@@ -32,5 +33,9 @@ export function DashboardHarness() {
     client.setQueryData(qk.me, { id: 'dev', name: 'Asha Verma', email: 'dev@example.test' });
     return null;
   });
-  return <DashboardPage />;
+  return (
+    <AppShell>
+      <DashboardPage />
+    </AppShell>
+  );
 }

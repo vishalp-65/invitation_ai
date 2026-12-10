@@ -79,7 +79,7 @@ export function DatePicker({ id, value, onChange, min, max, placeholder, clearab
         <span className={clsx('min-w-0 flex-1 truncate tabular-nums', !selected && 'text-ink-soft/70')}>{label}</span>
       </button>
       {clearable && value && !disabled && (
-        <button type="button" onClick={() => onChange('')} aria-label={t('clear')} className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[6px] text-ink-soft hover:bg-ink/[0.06] hover:text-ink">
+        <button type="button" onClick={() => onChange('')} aria-label={t('clear')} className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.06] hover:text-ink">
           <X className="size-3.5" />
         </button>
       )}

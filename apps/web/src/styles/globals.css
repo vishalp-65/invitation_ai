@@ -15,6 +15,8 @@
   --color-plum-deep: oklch(0.08 0.008 260);
   --color-gold: #b34f92;
   --color-gold-soft: #f3cbe6;
+  /* WhatsApp brand green, for WhatsApp share/chat icons only. */
+  --color-whatsapp: #1fa855;
   --color-rose: #eca8d6;
   --color-violet: #a78bfa;
   --color-cyan: #67e8f9;
@@ -1618,14 +1620,69 @@ html[data-perf='lite'] #main .animate-pulse {
 html[data-perf='lite'] [style*='dot-pulse'] {
   animation: none !important;
 }
-/* Server markup is the full tier; collapse the heavy scroll stages from first paint so lite devices
- * never lay out several extra screens before hydration swaps in the static versions. */
-html[data-perf='lite'] [data-pinned-deck] {
-  display: none !important;
+
+/* Top navigation progress bar (components/layout/route-progress.tsx). Creeps toward 85% while the
+ * next page loads, snaps to full when it renders, then fades. */
+.route-progress {
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 200ms ease-out, opacity 200ms linear 0ms;
 }
-html[data-perf='lite'] [data-sticky-stack] {
-  display: flex !important;
+.route-progress[data-phase='loading'] {
+  transform: scaleX(0.85);
+  opacity: 1;
+  transition: transform 8s cubic-bezier(0.08, 0.6, 0.2, 1), opacity 120ms linear;
 }
-html[data-perf='lite'] [data-tunnel-stage] {
-  height: 100svh !important;
+.route-progress[data-phase='done'] {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: transform 180ms ease-out, opacity 220ms linear 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-progress,
+  .route-progress[data-phase] {
+    transition: opacity 120ms linear;
+  }
+}
+
+/* Scroll reveal for landing sections (components/studio/reveal.ts). Pure CSS: a view timeline
+ * fades and lifts each element while it enters the viewport. Where scroll-driven animations are
+ * unsupported, motion is reduced, or the device is lite, elements simply sit in place. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--reveal-y, 2rem);
+  }
+}
+@keyframes reveal-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-perf='lite']) .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      /* Fixed scroll distances, so tall cards and 1px rules reveal at the same pace: done 240px after
+       * the element starts entering; each stagger step starts 40px later. */
+      animation-range: entry calc(var(--reveal-i, 0) * 40px) entry calc(240px + var(--reveal-i, 0) * 40px);
+    }
+    html:not([data-perf='lite']) .reveal-grow {
+      animation-name: reveal-grow;
+      transform-origin: left;
+    }
+  }
+}
+.reveal-none {
+  --reveal-y: 0px;
+}
+.reveal-sm {
+  --reveal-y: 1rem;
+}
+.reveal-md {
+  --reveal-y: 2rem;
+}
+.reveal-lg {
+  --reveal-y: 3rem;
 }

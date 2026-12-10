@@ -1,37 +1,36 @@
-'use client';
-
+import { LANGUAGES } from '@cardai/shared';
 import { clsx } from 'clsx';
-import { useState } from 'react';
-import { ArtImage, Frame, Kicker, rise, useInView, useOnScreen, useTicker } from './primitives';
+import Link from 'next/link';
+import { Frame, Kicker } from './frame';
+import { ArtImage } from './primitives';
+import { reveal, revealStep } from './reveal';
 
-const SCRIPTS = [
-  { word: 'शुभ विवाह', lang: 'Hindi', script: 'Devanagari' },
-  { word: 'शुभ मंगल सावधान', lang: 'Marathi', script: 'Devanagari' },
-  { word: 'திருமண அழைப்பு', lang: 'Tamil', script: 'Tamil' },
-  { word: 'শুভ বিবাহ', lang: 'Bengali', script: 'Bengali' },
-];
+/** Languages that have a wording guide on the blog (regional "card matter" searches). */
+const GUIDES: Partial<Record<string, { slug: string; en: string; hi: string }>> = {
+  hi: { slug: 'shadi-card-matter-in-hindi', en: 'Shadi card matter', hi: 'शादी कार्ड मैटर' },
+  mr: { slug: 'marathi-lagna-patrika-matter', en: 'Lagna patrika matter', hi: 'लग्न पत्रिका मैटर' },
+  gu: { slug: 'gujarati-kankotri-matter', en: 'Kankotri matter', hi: 'कंकोत्री मैटर' },
+  en: { slug: 'wedding-card-matter-in-english', en: 'Wedding card matter', hi: 'शादी कार्ड मैटर' },
+  ur: { slug: 'nikah-walima-invitation-wording', en: 'Nikah wording', hi: 'निकाह के शब्द' },
+};
 
-/** "Every language. Every tradition." — big language stat, design counts and a cycling script list. */
+/** "Every language. Every tradition." — big language stat, design counts and all twelve languages. */
 export function StudioLanguages({ hi }: { hi: boolean }) {
-  const [ref, on] = useInView<HTMLElement>();
-  const [active, setActive] = useState(0);
-  const live = useOnScreen(ref);
-  useTicker(() => setActive((n) => (n + 1) % SCRIPTS.length), 3000, live);
 
   return (
-    <section id="languages" ref={ref} className="relative overflow-clip py-24 sm:py-32 lg:py-40">
+    <section id="languages" className="relative overflow-clip py-24 sm:py-32 lg:py-40">
       <Frame>
         <div className="mb-20">
-          <Kicker className={clsx('mb-8 transition-opacity duration-700', on ? 'opacity-100' : 'opacity-0')}>{hi ? 'भाषाएँ और परंपराएँ' : 'Languages & traditions'}</Kicker>
+          <Kicker className={clsx('mb-8', reveal('none'))}>{hi ? 'भाषाएँ और परंपराएँ' : 'Languages & traditions'}</Kicker>
           <div className="grid items-stretch gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
-            <ArtImage name="languages-sphere" collapse className={clsx('parallax aspect-square w-40 shrink-0 sm:w-48 lg:w-72 xl:w-80', rise(on))} imgClassName="object-contain" />
+            <ArtImage name="languages-sphere" collapse className={clsx('parallax aspect-square w-40 shrink-0 sm:w-48 lg:w-72 xl:w-80', reveal())} imgClassName="object-contain" />
             <div className="flex flex-col justify-center">
-              <h2 className={clsx('display-xl', rise(on))}>
+              <h2 className={clsx('display-xl', reveal())}>
                 {hi ? 'हर भाषा।' : 'Every language.'}
                 <br />
                 <span className="text-ink-soft">{hi ? 'हर परंपरा।' : 'Every tradition.'}</span>
               </h2>
-              <p className={clsx('mt-8 max-w-lg text-xl leading-relaxed text-ink-soft transition-opacity delay-100 duration-1000', on ? 'opacity-100' : 'opacity-0')}>
+              <p className={clsx('mt-8 max-w-lg text-xl leading-relaxed text-ink-soft', reveal('none'))}>
                 {hi
                   ? 'हिन्दू, मुस्लिम, सिख, ईसाई, बंगाली, दक्षिण भारतीय। पवित्र चिह्न आपके अवसर की परंपरा से आते हैं, डिज़ाइन से नहीं।'
                   : 'Hindu, Muslim, Sikh, Christian, Bengali, South Indian. Sacred marks follow your occasion’s tradition, never the template.'}
@@ -41,7 +40,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className={clsx('relative overflow-clip border border-ink/10 bg-ink/[0.02] p-6 sm:p-8 lg:col-span-2 lg:p-12', rise(on))}>
+          <div className={clsx('relative overflow-clip border border-ink/10 bg-ink/[0.02] p-6 sm:p-8 lg:col-span-2 lg:p-12', reveal())}>
             {/* Dots joined by lines that draw in and fade */}
             <div aria-hidden className="absolute inset-0 opacity-70">
               <svg className="absolute inset-0 h-full w-full">
@@ -80,7 +79,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
               ['43', hi ? 'डिज़ाइन परिवार' : 'design families'],
               ['5×7″', hi ? 'प्रिंट-तैयार PDF' : 'print-ready PDF'],
             ].map(([v, l], k) => (
-              <div key={l} className={clsx('border border-ink/10 bg-ink/[0.02] p-6 sm:p-8', rise(on))} style={{ transitionDelay: `${(k + 1) * 100}ms` }}>
+              <div key={l} className={clsx('border border-ink/10 bg-ink/[0.02] p-6 sm:p-8', reveal())} style={revealStep(k + 1)}>
                 <span className="font-display text-4xl sm:text-5xl lg:text-6xl">{v}</span>
                 <span className="mt-2 block text-sm text-ink-soft">{l}</span>
               </div>
@@ -88,25 +87,32 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
           </div>
         </div>
 
-        <div className={clsx('mt-12 grid grid-cols-2 gap-4 transition-opacity delay-300 duration-1000 lg:grid-cols-4', on ? 'opacity-100' : 'opacity-0')}>
-          {SCRIPTS.map((s, k) => (
-            <button
-              type="button"
-              key={s.lang}
-              onClick={() => setActive(k)}
-              className={clsx('border p-4 text-left transition-[border-color,background-color] duration-300 sm:p-6', active === k ? 'border-ink/30 bg-ink/[0.04]' : 'border-ink/10 hover:border-ink/20')}
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <span className={clsx('size-2 rounded-full transition-colors', active === k ? 'bg-gold' : 'bg-ink/20')} />
-                <span className="font-mono text-xs uppercase tracking-wider text-ink-soft">{s.script}</span>
-              </div>
-              <span className="mb-1 block text-xl font-medium" lang={s.lang === 'Tamil' ? 'ta' : s.lang === 'Bengali' ? 'bn' : s.lang === 'Marathi' ? 'mr' : 'hi'}>
-                {s.word}
-              </span>
-              <span className="text-sm text-ink-soft">{s.lang}</span>
-            </button>
-          ))}
-        </div>
+        {/* All twelve, in their own script. Where we have a wording guide for the language, it links there. */}
+        <ul className={clsx('mt-12 grid grid-cols-2 gap-px border border-ink/10 bg-ink/10 sm:grid-cols-3 lg:grid-cols-6', reveal('none'))}>
+          {LANGUAGES.map((l) => {
+            const guide = GUIDES[l.code];
+            const body = (
+              <>
+                <span lang={l.code} dir={l.code === 'ur' ? 'rtl' : undefined} className="block text-xl font-medium">
+                  {l.nativeName}
+                </span>
+                <span className="mt-1 block text-sm text-ink-soft">{l.name}</span>
+                {guide && <span className="mt-2 block font-mono text-[0.6875rem] text-gold">{hi ? guide.hi : guide.en}</span>}
+              </>
+            );
+            return (
+              <li key={l.code} className="bg-ivory">
+                {guide ? (
+                  <Link href={`/blog/${guide.slug}`} className="block h-full p-4 transition-colors hover:bg-ink/[0.04] sm:p-5">
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="h-full p-4 sm:p-5">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </Frame>
     </section>
   );

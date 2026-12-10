@@ -1,5 +1,6 @@
+import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
-import { StackingDeck, type DeckCard } from '@/components/ui/scroll-stacking-cards';
+import Link from 'next/link';
 import { Frame, Kicker } from './primitives';
 
 type Design = {
@@ -59,76 +60,100 @@ const DESIGNS: Design[] = [
 ];
 
 const FEATURES = [
-  ['RSVP', 'RSVP'],
-  ['Countdown', 'काउंटडाउन'],
+  ['Every function', 'हर समारोह'],
   ['Venue map', 'नक्शा'],
+  ['Countdown', 'काउंटडाउन'],
+  ['RSVP', 'RSVP'],
+  ['Gallery', 'गैलरी'],
   ['Music', 'संगीत'],
 ] as const;
 
-function Face({ d, i, hi }: { d: Design; i: number; hi: boolean }) {
+/**
+ * "Your own invite website": four real site designs side by side, each framed as a phone on its own
+ * colour. One screen tall (it used to be a ~3,400px scroll-pinned deck), with nothing to scroll through.
+ */
+export function StudioSiteDeck({ hi }: { hi: boolean }) {
   return (
-    <div className="absolute inset-0 flex flex-col sm:grid sm:grid-cols-12" style={{ background: d.bg, color: d.fg }}>
-      <div className="relative z-[1] flex flex-col p-6 sm:col-span-7 sm:justify-center sm:p-10 lg:p-16">
-        <span className="font-mono text-xs opacity-70">
-          {String(i + 1).padStart(2, '0')} / {String(DESIGNS.length).padStart(2, '0')}
-        </span>
-        <h3 className="mt-3 font-display text-4xl leading-none tracking-tight sm:mt-6 sm:text-5xl lg:text-7xl">{hi ? d.nameHi : d.name}</h3>
-        <p className="mt-3 max-w-md text-sm leading-relaxed opacity-80 sm:mt-6 sm:text-base lg:text-lg">{hi ? d.lineHi : d.line}</p>
-        <ul className="mt-6 hidden flex-wrap gap-2 sm:flex lg:mt-10">
-          {FEATURES.map(([en, h]) => (
-            <li key={en} className="rounded-full border px-3 py-1 font-mono text-xs" style={{ borderColor: `${d.fg}55` }}>
-              {hi ? h : en}
+    <section id="websites" aria-labelledby="websites-title" className="py-20 sm:py-24 lg:py-32">
+      <Frame>
+        <div className="mb-10 grid gap-6 lg:mb-14 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <Kicker className="mb-6">{hi ? 'वेबसाइट' : 'Websites'}</Kicker>
+            <h2 id="websites-title" className="display-md">
+              <span className="sr-only">
+                {hi ? 'हर निमंत्रण की अपनी RSVP वेडिंग वेबसाइट' : 'Every invitation gets its own RSVP wedding website'}
+              </span>
+              <span aria-hidden>
+                {hi ? 'हर निमंत्रण की' : 'Every invite gets'}
+                <br />
+                <span className="text-ink-soft">{hi ? 'अपनी वेबसाइट।' : 'its own website.'}</span>
+              </span>
+            </h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="text-lg leading-relaxed text-ink-soft">
+              {hi
+                ? 'एक लिंक में सारे फ़ंक्शन, स्थान का नक्शा, काउंटडाउन और RSVP। मेहमान फ़ोन पर खोलें, और कुछ इंस्टॉल न करना पड़े।'
+                : 'One link with every function, the venue map, a countdown and RSVP. Guests open it on their phone, with nothing to install.'}
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {FEATURES.map(([en, h]) => (
+                <li key={en} className="border border-ink/15 px-3 py-1 font-mono text-xs text-ink-soft">
+                  {hi ? h : en}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <ul className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+          {DESIGNS.map((d) => (
+            <li key={d.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
+              <Link
+                href="/templates?format=website"
+                className="group flex h-full flex-col overflow-clip border border-ink/10"
+                aria-label={`${d.name} ${hi ? 'वेबसाइट डिज़ाइन' : 'website design'}: ${hi ? d.lineHi : d.line}`}
+              >
+                <div className="relative flex aspect-[4/5] items-end justify-center overflow-clip pt-8" style={{ background: d.bg }}>
+                  <div
+                    className="w-[64%] overflow-clip rounded-t-[22px] border-[5px] border-b-0 transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:-translate-y-2"
+                    style={{ borderColor: d.fg }}
+                  >
+                    <Image
+                      src={`/landing/sites/${d.id}.webp`}
+                      alt=""
+                      width={520}
+                      height={1099}
+                      sizes="(min-width: 1024px) 200px, (min-width: 640px) 40vw, 50vw"
+                      className="block h-auto w-full"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <h3 className="font-display text-2xl leading-tight">{hi ? d.nameHi : d.name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{hi ? d.lineHi : d.line}</p>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>
-      </div>
-      {/* The live site's first screen, framed as a phone. On phones it peeks up from the bottom. */}
-      <div className="relative min-h-0 flex-1 sm:col-span-5">
-        <div className="absolute left-1/2 top-0 w-[62%] -translate-x-1/2 sm:top-[9%] sm:w-[min(62%,300px)] lg:top-[8%]">
-          <div className="overflow-hidden rounded-[28px] border-[6px]" style={{ borderColor: d.fg }}>
-            <Image src={`/landing/sites/${d.id}.webp`} alt={`${d.name} invitation website on a phone`} width={520} height={1099} sizes="(min-width: 640px) 300px, 60vw" className="block h-auto w-full" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
-/** "Your own invite website": a scroll-dealt deck of real site designs. */
-export function StudioSiteDeck({ hi }: { hi: boolean }) {
-  const cards: DeckCard[] = DESIGNS.map((d, i) => ({
-    id: d.id,
-    label: `${d.name}: ${d.line}`,
-    title: hi ? 'अपनी वेबसाइट बनाइए' : 'Make yours',
-    sub: hi ? `${d.nameHi} डिज़ाइन` : `${d.name} design`,
-    href: '/create?type=wedding',
-    accent: d.accent,
-    face: <Face d={d} i={i} hi={hi} />,
-  }));
-
-  return (
-    <section id="websites" aria-labelledby="websites-title" className="pt-20 sm:pt-24 lg:pt-32">
-      <Frame className="grid gap-8 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-7">
-          <Kicker className="mb-8">{hi ? 'वेबसाइट' : 'Websites'}</Kicker>
-          <h2 id="websites-title" className="display-md">
-            <span className="sr-only">
-              {hi ? 'हर निमंत्रण की अपनी RSVP वेडिंग वेबसाइट' : 'Every invitation gets its own RSVP wedding website'}
-            </span>
-            <span aria-hidden>
-              {hi ? 'हर निमंत्रण की' : 'Every invite gets'}
-              <br />
-              <span className="text-ink-soft">{hi ? 'अपनी वेबसाइट।' : 'its own website.'}</span>
-            </span>
-          </h2>
+        <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            href="/create?type=wedding"
+            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
+          >
+            {hi ? 'अपनी वेबसाइट बनाइए' : 'Make your website'}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+          </Link>
+          <Link
+            href="/templates?format=website"
+            className="text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+          >
+            {hi ? 'सभी वेबसाइट डिज़ाइन देखें' : 'See all website designs'}
+          </Link>
         </div>
-        <p className="max-w-md text-lg leading-relaxed text-ink-soft lg:col-span-5">
-          {hi
-            ? 'एक लिंक में सारे फ़ंक्शन, स्थान का नक्शा, काउंटडाउन और RSVP। मेहमान फ़ोन पर खोलें, और कुछ इंस्टॉल न करना पड़े।'
-            : 'One link with every function, the venue map, a countdown and RSVP. Guests open it on their phone, with nothing to install.'}
-        </p>
       </Frame>
-      <StackingDeck cards={cards} className="mt-12 pb-20 sm:mt-0 sm:pb-0" />
     </section>
   );
 }

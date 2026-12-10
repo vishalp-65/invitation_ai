@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import { RouteProgress } from '@/components/layout/route-progress';
 import { Providers } from '@/components/providers';
 
 /**
@@ -10,6 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="ambient" aria-hidden />
+      <RouteProgress />
       <NextIntlClientProvider>
         <Providers>{children}</Providers>
       </NextIntlClientProvider>

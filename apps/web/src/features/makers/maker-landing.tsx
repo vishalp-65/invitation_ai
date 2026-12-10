@@ -97,7 +97,6 @@ export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; l
                   id={d.id}
                   alt={ui.designAlt(d.family?.name ?? d.name)}
                   sizes="240px"
-                  priority={k === 1}
                   className={
                     [
                       'absolute left-[6%] top-10 w-[42%] max-w-[220px] -rotate-[8deg] border border-hairline',

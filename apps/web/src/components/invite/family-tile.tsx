@@ -18,7 +18,8 @@ interface Props {
   /** …or select in place (wizard). */
   onPick?: (t: TemplateDefinition) => void;
   selectedId?: string;
-  priority?: boolean;
+  /** Above the fold: load at once instead of lazily. */
+  eager?: boolean;
   /** Show a "Preview" button over the art (wizard). */
   onPreview?: (t: TemplateDefinition) => void;
   /** Wizard: a hover "use this design" button that picks and finishes in one tap. */
@@ -35,7 +36,7 @@ interface Props {
  * One design family: a pre-rendered thumbnail (fast, CDN-cached) + colourway swatches.
  * Marketplace designs have no pre-render, so they fall back to a lazy live thumbnail.
  */
-export function FamilyTile({ name, variants, href, onPick, selectedId, priority, onPreview, onUse, useLabel, onOpen, meta, hi }: Props) {
+export function FamilyTile({ name, variants, href, onPick, selectedId, eager, onPreview, onUse, useLabel, onOpen, meta, hi }: Props) {
   const selectedIdx = variants.findIndex((v) => v.id === selectedId);
   const [active, setActive] = useState(selectedIdx >= 0 ? selectedIdx : 0);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, priority,
           id={t.id}
           name={t.name}
           sizes="(max-width: 640px) 46vw, 200px"
-          priority={priority}
+          eager={eager}
         />
       )}
       {t.premium && (

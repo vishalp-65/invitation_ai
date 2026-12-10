@@ -195,7 +195,7 @@ function TagDialog({
           <p className="font-medium">Designs ({d.targets.length})</p>
           <label className="relative ml-auto">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a design" className="h-9 rounded-[8px] border border-ink/15 bg-transparent pl-9 pr-3 text-sm outline-none focus-visible:border-ink" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a design" className="h-9 rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-9 pr-3 text-sm outline-none focus-visible:border-ink" />
           </label>
           <button type="button" onClick={() => setOnlyPicked(!onlyPicked)} aria-pressed={onlyPicked} className={clsx('h-9 rounded-full border px-3 text-sm', onlyPicked ? 'border-ink bg-ink text-ivory' : 'border-ink/15')}>
             Picked only
@@ -206,7 +206,7 @@ function TagDialog({
             const on = picked.has(f.id);
             return (
               <li key={f.id}>
-                <label className={clsx('flex cursor-pointer items-center gap-2 rounded-[8px] border px-2.5 py-2 text-sm', on ? 'border-ink bg-ink/[0.04]' : 'border-ink/10 hover:border-ink/30')}>
+                <label className={clsx('flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-sm', on ? 'border-ink bg-ink/[0.04]' : 'border-ink/10 hover:border-ink/30')}>
                   <input type="checkbox" checked={on} onChange={() => set({ targets: on ? d.targets.filter((x) => x !== f.id) : [...d.targets, f.id] })} className="accent-[var(--color-primary)]" />
                   <span className="truncate">{f.name}</span>
                 </label>

@@ -230,7 +230,7 @@ export function SiteDesignPreview({
 
             <div className="flex flex-col">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex h-7 items-center gap-1 rounded-[6px] bg-ink/[0.04] px-2.5 text-sm font-medium">
+                <span className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] bg-ink/[0.04] px-2.5 text-sm font-medium">
                   {premium && <Crown className="size-3.5 text-gold" aria-hidden />}
                   {premium ? L('Premium') : L('Free')}
                 </span>

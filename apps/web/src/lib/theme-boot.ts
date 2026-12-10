@@ -13,4 +13,4 @@ export const LIGHT_ONLY = /^\/i\/|^\/preview\//;
  * Runs in <head> before first paint so there's no light flash on dark devices.
  * Kept tiny and dependency-free; mirrors `resolve()` in lib/theme.tsx.
  */
-export const THEME_BOOT_SCRIPT = `(()=>{try{var p=localStorage.getItem('${THEME_KEY}')||'dark';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(${LIGHT_ONLY}.test(location.pathname))d=false;document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('cardai-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`;
+export const THEME_BOOT_SCRIPT = `(()=>{try{var p=localStorage.getItem('${THEME_KEY}')||'system';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(${LIGHT_ONLY}.test(location.pathname))d=false;document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('cardai-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`;

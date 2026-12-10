@@ -57,7 +57,7 @@ export function GallerySkeleton({ count = 8 }: { count?: number }) {
     <ul className="template-grid mt-5" aria-busy aria-label="Loading designs">
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <div className="skeleton aspect-[9/16] w-full !rounded-[12px]" />
+          <div className="skeleton aspect-[9/16] w-full !rounded-[var(--radius-control)]" />
           <div className="skeleton mt-2.5 h-4 w-2/3" />
         </li>
       ))}
@@ -77,6 +77,22 @@ export function WizardSkeleton() {
         ))}
       </div>
       <div className="skeleton mt-10 h-12 w-40" />
+    </div>
+  );
+}
+
+/** Full-screen editors (card editor, site builder): a calm canvas placeholder while the editor chunk and the design load. */
+export function EditorSkeleton() {
+  return (
+    <div className="flex h-dvh flex-col bg-ivory" aria-busy aria-label="Loading editor">
+      <div className="h-14 border-b border-ink/10" />
+      <div className="flex flex-1 gap-4 p-4">
+        <div className="skeleton hidden w-64 lg:block" />
+        <div className="grid flex-1 place-items-center">
+          <div className="skeleton aspect-[3/4] w-[min(80vw,420px)]" />
+        </div>
+        <div className="skeleton hidden w-72 xl:block" />
+      </div>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function StaticDesignGrid({ items, hidden }: { items: CompactTemplate[] |
             <Link href={designHref(t)} className="group block">
               <div className="template-card bg-ink/[0.04]">
                 {cover ? (
-                  <Image src={`/showcase/${t.id}.jpg`} alt={`${f.name} invitation design`} width={432} height={768} sizes="(max-width: 640px) 46vw, 200px" priority={i < 4} className="aspect-[9/16] w-full object-cover" />
+                  <Image src={`/showcase/${t.id}.jpg`} alt={`${f.name} invitation design`} width={432} height={768} sizes="(max-width: 640px) 46vw, 200px" loading={i < 4 ? 'eager' : undefined} className="aspect-[9/16] w-full object-cover" />
                 ) : (
                   <div className="grid aspect-[9/16] w-full place-items-center bg-mist p-2 text-center text-xs text-ink-soft">{f.name}</div>
                 )}

@@ -384,7 +384,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
       {guests && guests.length > 0 && canManage && (
         <section className="flex flex-col gap-4 border border-ink/10 bg-ink/[0.015] p-5 sm:p-6">
           <div className="flex items-start gap-4">
-            <span className="grid size-10 shrink-0 place-items-center border border-ink/15 text-[#1fa855]">
+            <span className="grid size-10 shrink-0 place-items-center border border-ink/15 text-whatsapp">
               <WhatsAppIcon className="size-5" />
             </span>
             <div className="flex-1">
@@ -475,7 +475,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                   </div>
                   <div className={clsx('mt-3 flex gap-1.5', !canManage && 'hidden')}>
                     <Button size="sm" variant="line" className="flex-1" onClick={() => send(g)}>
-                      <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                      <WhatsAppIcon className="size-4 text-whatsapp" />
                       {g.invitedAt && !g.viewCount ? t('remind') : t('send')}
                     </Button>
                     <Button
@@ -542,7 +542,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                       <td className="px-6 py-3">
                         <div className={clsx('flex justify-end gap-1', !canManage && 'hidden')}>
                           <Button size="sm" variant="line" onClick={() => send(g)}>
-                            <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                            <WhatsAppIcon className="size-4 text-whatsapp" />
                             {g.invitedAt && !g.viewCount ? t('remind') : t('send')}
                           </Button>
                           <Button

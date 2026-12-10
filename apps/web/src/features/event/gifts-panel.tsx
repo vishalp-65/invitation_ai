@@ -220,7 +220,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
                       ) : (
                         canManage && (
                           <Button size="sm" variant="line" onClick={() => void thank(g)}>
-                            <WhatsAppIcon className="size-4 text-[#1fa855]" /> {t('thank')}
+                            <WhatsAppIcon className="size-4 text-whatsapp" /> {t('thank')}
                           </Button>
                         )
                       )}

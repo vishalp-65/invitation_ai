@@ -1,4 +1,4 @@
-/** WhatsApp glyph (lucide has none). Only for WhatsApp actions, in WhatsApp green (#1fa855). */
+/** WhatsApp glyph (lucide has none). Only for WhatsApp actions, in WhatsApp green (text-whatsapp). */
 export function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>

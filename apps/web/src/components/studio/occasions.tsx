@@ -7,7 +7,8 @@ import { clsx } from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { occasionHref } from '@/features/occasions/routes';
 import { localePath } from '@/i18n/site';
-import { CardShot, Frame, useInView, useOnScreen } from './primitives';
+import { CardShot, Frame, useOnScreen } from './primitives';
+import { reveal } from './reveal';
 
 const ROTATE_MS = 8000;
 
@@ -16,7 +17,7 @@ const ROTATE_MS = 8000;
  * design on the right. Sample wording, not testimonials.
  */
 export function StudioOccasions({ hi }: { hi: boolean }) {
-  const [ref, on] = useInView<HTMLElement>();
+  const ref = useRef<HTMLElement>(null);
   const [i, setI] = useState(0);
   const items = hi
     ? [
@@ -54,7 +55,7 @@ export function StudioOccasions({ hi }: { hi: boolean }) {
               <span className="h-px w-12 bg-ivory/20" />
               {hi ? 'हर अवसर' : 'Occasions'}
             </span>
-            <h2 className={clsx('text-4xl transition-[opacity,transform] duration-1000 lg:text-5xl', on ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0')}>
+            <h2 className={clsx('text-4xl lg:text-5xl', reveal('sm'))}>
               <span className="sr-only">
                 {hi ? 'हर भारतीय अवसर के लिए निमंत्रण, सही शब्दों में' : 'Invitations for every Indian occasion, in the right words'}
               </span>

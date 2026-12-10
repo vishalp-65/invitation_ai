@@ -171,7 +171,7 @@ export default function DashboardPage() {
       </header>
 
       {hasAny && (
-        <dl className="mt-8 grid grid-cols-2 border-l border-t border-ink/10 lg:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-4 border-l border-t border-ink/10 sm:mt-8">
           {(
             [
               ['Invitations', counts.all, `${counts.live} live · ${counts.draft} draft`],
@@ -182,13 +182,20 @@ export default function DashboardPage() {
           ).map(([label, value, sub]) => (
             <div
               key={label}
-              className="flex flex-col-reverse gap-2 border-b border-r border-ink/10 px-4 py-4 sm:px-5"
+              className="flex min-w-0 flex-col-reverse gap-1.5 border-b border-r border-ink/10 px-2.5 py-3 sm:gap-2 sm:px-5 sm:py-4"
             >
-              <dt className="font-mono text-[0.6875rem] text-ink-soft">
-                <span className="text-ink">{label}</span>
+              <dt className="font-mono text-[0.6875rem] text-ink-soft max-sm:truncate">
+                {label === 'Invitations' ? (
+                  <span className="text-ink">
+                    <span className="sm:hidden">Invites</span>
+                    <span className="max-sm:hidden">Invitations</span>
+                  </span>
+                ) : (
+                  <span className="text-ink">{label}</span>
+                )}
                 <span className="max-sm:hidden"> · {sub}</span>
               </dt>
-              <dd className="font-display text-[1.75rem] tabular-nums leading-none sm:text-3xl">
+              <dd className="truncate font-display text-xl tabular-nums leading-none sm:text-3xl">
                 {value.toLocaleString('en-IN')}
               </dd>
             </div>
@@ -297,7 +304,7 @@ export default function DashboardPage() {
       {shown.length > 0 && (
         <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
           {shown.map((e, i) => (
-            <InviteCard key={e.id} e={e} priority={i < 4} />
+            <InviteCard key={e.id} e={e} eager={i < 4} />
           ))}
           {filter === 'all' && !q && (
             <li>
@@ -421,7 +428,7 @@ function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) {
                 rel="noopener"
                 className="press inline-flex h-11 items-center justify-center gap-2 rounded-full border border-ink/15 px-4 text-sm hover:border-ink/40 hover:bg-ink/[0.04] sm:px-5"
               >
-                <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                <WhatsAppIcon className="size-4 text-whatsapp" />
                 <span className="sm:hidden">Share</span>
                 <span className="max-sm:hidden">Share on WhatsApp</span>
               </a>
@@ -488,7 +495,7 @@ function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) {
                 rel="noopener"
                 className="press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/20 px-4 text-[0.8125rem] hover:border-ink/50 hover:bg-ink/[0.04]"
               >
-                <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                <WhatsAppIcon className="size-4 text-whatsapp" />
                 {next.cta}
               </a>
             ) : (
@@ -527,13 +534,13 @@ function Thumb({
   e,
   sizes,
   className,
-  priority,
+  eager,
   fit = 'cover',
 }: {
   e: EventSummary;
   sizes: string;
   className?: string;
-  priority?: boolean;
+  eager?: boolean;
   fit?: 'cover' | 'contain';
 }) {
   const [broken, setBroken] = useState(false);
@@ -545,7 +552,7 @@ function Thumb({
       width={432}
       height={768}
       sizes={sizes}
-      priority={priority}
+      loading={eager ? 'eager' : undefined}
       onError={() => setBroken(true)}
       className={clsx(fit === 'contain' ? 'object-contain' : 'object-cover object-top', className)}
     />
@@ -559,7 +566,7 @@ function Thumb({
   );
 }
 
-function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
+function InviteCard({ e, eager }: { e: EventSummary; eager: boolean }) {
   const type = getEventType(e.type);
   const live = e.status === 'published';
   const [copied, setCopied] = useState(false);
@@ -589,7 +596,7 @@ function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
         <Thumb
           e={e}
           sizes="(max-width: 640px) 50vw, 260px"
-          priority={priority}
+          eager={eager}
           className="size-full transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
         />
         <span
@@ -632,7 +639,7 @@ function InviteCard({ e, priority }: { e: EventSummary; priority: boolean }) {
                 rel="noopener"
                 className="press flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-ivory text-[0.8125rem] text-ink hover:bg-ivory/90"
               >
-                <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                <WhatsAppIcon className="size-4 text-whatsapp" />
                 Share
               </a>
               <button
@@ -824,7 +831,7 @@ function Resources({ showStart = true }: { showStart?: boolean }) {
                 rel="noopener"
                 className="press inline-flex h-9 items-center gap-1.5 border border-ink/10 px-3 text-[0.8125rem] hover:border-ink/40"
               >
-                <WhatsAppIcon className="size-4 text-[#1fa855]" />
+                <WhatsAppIcon className="size-4 text-whatsapp" />
                 Chat with us
               </a>
             ) : (

@@ -28,7 +28,7 @@ export function coverOf(doc: NonNullable<TemplateDefinition['doc']>): DesignPage
  * 9:16 template thumbnail. Built-in templates use the pre-rendered showcase JPEG; templates
  * published from the editor (no JPEG) render their cover page live.
  */
-export function TemplateCover({ id, name, coverPage, className, sizes = '160px', priority }: { id: string; name: string; coverPage?: unknown; className?: string; sizes?: string; priority?: boolean }) {
+export function TemplateCover({ id, name, coverPage, className, sizes = '160px', eager }: { id: string; name: string; coverPage?: unknown; className?: string; sizes?: string; eager?: boolean }) {
   const [broken, setBroken] = useState(false);
   if (coverPage) {
     return (
@@ -50,7 +50,7 @@ export function TemplateCover({ id, name, coverPage, className, sizes = '160px',
         width={432}
         height={768}
         sizes={sizes}
-        priority={priority}
+        loading={eager ? 'eager' : undefined}
         onError={() => setBroken(true)}
         className={clsx('relative aspect-[9/16] w-full object-cover', className)}
       />

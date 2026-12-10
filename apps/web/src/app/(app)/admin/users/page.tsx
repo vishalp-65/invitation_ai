@@ -284,7 +284,7 @@ export default function AdminUsersPage() {
 function Avatar({ u }: { u: Pick<UserRow, 'name' | 'email' | 'avatarUrl'> }) {
   return u.avatarUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={u.avatarUrl} alt="" className="size-9 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
+    <img src={u.avatarUrl} alt="" loading="lazy" decoding="async" className="size-9 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
   ) : (
     <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/15 font-mono text-xs">{(u.name ?? u.email ?? '?').slice(0, 1).toUpperCase()}</span>
   );

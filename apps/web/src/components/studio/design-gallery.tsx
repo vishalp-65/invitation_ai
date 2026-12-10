@@ -5,7 +5,8 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { localePath } from '@/i18n/site';
-import { CardShot, Frame, Kicker, rise, useInView } from './primitives';
+import { CardShot, Frame, Kicker } from './primitives';
+import { reveal } from './reveal';
 
 interface Group {
   id: string;
@@ -90,7 +91,6 @@ function designName(id: string) {
  */
 /** `hidden`: template ids an admin removed from the catalogue (they leave the landing demos too). */
 export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?: readonly string[] }) {
-  const [ref, on] = useInView<HTMLElement>();
   const [active, setActive] = useState(GROUPS[0]!.id);
   const group = GROUPS.find((g) => g.id === active) ?? GROUPS[0]!;
   const cards = useMemo(() => {
@@ -100,18 +100,18 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
   const loc = hi ? 'hi' : 'en';
 
   return (
-    <section id="designs" ref={ref} aria-labelledby="designs-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="designs" aria-labelledby="designs-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-10 grid items-end gap-6 lg:mb-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Kicker className="mb-6">{hi ? 'डिज़ाइन' : 'Designs'}</Kicker>
-            <h2 id="designs-title" className={clsx('display-md', rise(on))}>
+            <h2 id="designs-title" className={clsx('display-md', reveal())}>
               {hi ? 'हर रस्म के लिए' : 'Invitation designs'}
               <br />
               <span className="text-ink-soft">{hi ? 'निमंत्रण डिज़ाइन।' : 'for every function.'}</span>
             </h2>
           </div>
-          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', rise(on, 'sm'))}>
+          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', reveal('sm'))}>
             {hi
               ? 'चित्रित महल, गेंदे के फूल, लालटेन और कमल। हर डिज़ाइन कई रंगों में, और आपकी भाषा की लिपि में सही-सही छपा हुआ।'
               : 'Painted palaces, marigolds, lanterns and lotus. Every design comes in several colourways and sets your script correctly, from Devanagari to Tamil.'}

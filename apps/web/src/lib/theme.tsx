@@ -15,8 +15,8 @@ export function isLightOnly(pathname: string) {
 
 // ---- tiny external store (no context, no re-render cascade)
 const listeners = new Set<() => void>();
-/** First visit defaults to dark, the studio theme's native look. */
-let pref: ThemePref = 'dark';
+/** First visit follows the phone/OS light or dark setting (user choice, 2026-12-10). */
+let pref: ThemePref = 'system';
 let loaded = false;
 
 function readPref(): ThemePref {
@@ -69,7 +69,7 @@ function subscribe(l: () => void) {
 }
 
 export function useThemePref(): ThemePref {
-  return useSyncExternalStore(subscribe, readPref, () => 'dark');
+  return useSyncExternalStore(subscribe, readPref, () => 'system');
 }
 
 /** Keeps <html data-theme> in sync with route changes and the OS setting. Mount once. */

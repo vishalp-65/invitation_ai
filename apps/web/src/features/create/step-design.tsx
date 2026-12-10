@@ -62,7 +62,7 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
           <ul className="template-grid" aria-busy>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i}>
-                <div className="skeleton aspect-[9/16] w-full !rounded-[12px]" />
+                <div className="skeleton aspect-[9/16] w-full !rounded-[var(--radius-card)]" />
                 <div className="skeleton mt-3 h-4 w-2/3" />
               </li>
             ))}
@@ -83,7 +83,7 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
                   pick(x.id);
                   if (!wide) setPreviewId(x.id);
                 }}
-                priority={i < 4}
+                eager={i < 4}
               />
             ))}
           </ul>

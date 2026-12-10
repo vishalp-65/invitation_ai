@@ -334,7 +334,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
     <>
       {/* What to make: the card catalog, or the cinematic designs as a video or a website. */}
       <div className={inApp ? 'mt-5' : 'mt-7'}>
-        <div className="grid max-w-sm grid-cols-3 gap-1 rounded-[12px] border border-ink/15 p-1" role="tablist" aria-label={L('What are you making?')}>
+        <div className="grid max-w-sm grid-cols-3 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="tablist" aria-label={L('What are you making?')}>
           {(
             [
               ['card', ImageIcon, L('Image card')],
@@ -348,7 +348,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
               role="tab"
               aria-selected={format === f}
               onClick={() => setFormat(f)}
-              className={clsx('inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-sm transition-colors', format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink')}
+              className={clsx('inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors', format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink')}
             >
               <Icon className="size-4" aria-hidden />
               {text}
@@ -369,20 +369,20 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={siteMode ? L('Search palace, garden, night, floral…') : L('Search diwali, haldi, shaadi, ganesha, maroon, floral…')}
-            className="h-11 w-full rounded-[12px] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {q ? (
-            <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[8px] text-ink-soft hover:bg-ink/[0.05] hover:text-ink" aria-label={L('Clear search')}>
+            <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.05] hover:text-ink" aria-label={L('Clear search')}>
               <X className="size-4" />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-[6px] border border-ink/15 px-1.5 font-mono text-[0.6875rem] text-ink-soft sm:block" aria-hidden>
+            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-[var(--radius-control)] border border-ink/15 px-1.5 font-mono text-[0.6875rem] text-ink-soft sm:block" aria-hidden>
               /
             </kbd>
           )}
         </label>
-        <button type="button" onClick={() => setSheetOpen(true)} className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-[12px] border border-ink/15 px-4 text-[0.95rem] transition-colors hover:border-ink/40 lg:hidden">
+        <button type="button" onClick={() => setSheetOpen(true)} className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border border-ink/15 px-4 text-[0.95rem] transition-colors hover:border-ink/40 lg:hidden">
           <SlidersHorizontal className="size-4.5" aria-hidden />
           {L('Filters')}
           {nRefine > 0 && <span className="grid size-5 place-items-center rounded-full bg-ink font-mono text-[0.625rem] text-ivory">{nRefine}</span>}
@@ -481,7 +481,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             <ActiveChips q={q} onClearQ={() => setQ('')} sel={siteMode ? (sel.price ? { price: sel.price } : {}) : sel} facets={facets} onChange={setSel} hi={hi} onReset={resetAll} />
             <label className={clsx('ml-auto items-center gap-2 text-sm text-ink-soft', siteMode ? 'hidden' : 'flex')}>
               <span className="hidden font-mono text-xs sm:inline">{L('Sort')}</span>
-              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-auto min-w-40 !rounded-[10px] text-sm" aria-label={L('Sort designs')}>
+              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-auto min-w-40 !rounded-[var(--radius-control)] text-sm" aria-label={L('Sort designs')}>
                 {SORTS.map(([id, en, h]) => (
                   <option key={id} value={id}>
                     {hi ? h : L(en)}
@@ -515,7 +515,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
           ) : (
             <ul className="template-grid mt-5">
               {families.slice(0, shown).map((f, i) => (
-                <FamilyTile key={f.id} name={f.name} variants={f.variants} priority={i < 4} href={hrefFor} onOpen={(t) => setPreviewId(t.id)} meta hi={hi} />
+                <FamilyTile key={f.id} name={f.name} variants={f.variants} eager={i < 4} href={hrefFor} onOpen={(t) => setPreviewId(t.id)} meta hi={hi} />
               ))}
             </ul>
           )}
@@ -624,7 +624,7 @@ function FacetPanel({ facets, counts, sel, onChange, hi }: { facets: Facet[]; co
                   const on = picked.includes(o.id);
                   return (
                     <li key={o.id}>
-                      <label className="flex h-9 cursor-pointer items-center gap-2.5 rounded-[8px] px-1 text-sm hover:bg-ink/[0.04]">
+                      <label className="flex h-9 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-1 text-sm hover:bg-ink/[0.04]">
                         <input type="checkbox" checked={on} onChange={() => flip(o.id)} className="size-4 accent-[var(--color-primary)]" />
                         <span className="flex-1 truncate">{f.custom ? (hi ? o.labelHi : o.label) : tr(o)}</span>
                         <span className="font-mono text-[0.6875rem] text-ink-soft">{counts[f.id]?.[o.id] ?? 0}</span>

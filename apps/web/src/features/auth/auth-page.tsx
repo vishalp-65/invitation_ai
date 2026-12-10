@@ -51,7 +51,6 @@ function Showcase() {
                 width={432}
                 height={768}
                 sizes="240px"
-                priority
                 className="size-full animate-fade-up border border-white/15 object-cover"
                 style={{ animationDelay: c.delay }}
               />

@@ -122,7 +122,6 @@ export default async function OccasionLandingPage({ params }: Props) {
                   id={d.id}
                   alt={`${d.family?.name ?? d.name} ${o.name.en.toLowerCase()} invitation card design`}
                   sizes="240px"
-                  priority={k === 1}
                   className={
                     [
                       'absolute left-[6%] top-10 w-[42%] max-w-[220px] -rotate-[8deg] border border-hairline',

@@ -9,8 +9,8 @@ import { isLite } from '@/lib/perf';
 // ---------------------------------------------------------------- visibility
 // Shared, pooled IntersectionObservers: see lib/observe.
 
-/** True once the element has scrolled into view (reveals once). */
-export function useInView<T extends Element = HTMLElement>(threshold = 0.1) {
+/** True once the element has scrolled into view (once). Only Counter needs this; reveals are CSS (see ./reveal). */
+function useInView<T extends Element = HTMLElement>(threshold = 0.1) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -123,22 +123,7 @@ function animateWhileVisible(el: Element, frame: (steps: number) => void) {
 
 // ---------------------------------------------------------------- layout bits
 
-/** Fade + rise classes used across the studio sections (opacity/transform only: compositor-friendly). */
-export const rise = (on: boolean, dist: 'sm' | 'md' | 'lg' = 'md') =>
-  clsx(
-    'transition-[opacity,transform] duration-1000 ease-[var(--ease-out-quint)]',
-    on ? 'translate-y-0 opacity-100' : dist === 'sm' ? 'translate-y-4 opacity-0' : dist === 'md' ? 'translate-y-8 opacity-0' : 'translate-y-12 opacity-0',
-  );
-
-/** Shared section frame: wide container with the template's gutters. */
-export function Frame({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={clsx('relative mx-auto max-w-[1400px] px-5 sm:px-6 lg:px-12', className)}>{children}</div>;
-}
-
-/** Mono label with a rule before it ("—— Process"). */
-export function Kicker({ children, center, className }: { children: ReactNode; center?: boolean; className?: string }) {
-  return <span className={clsx('kicker', center && 'kicker-center', className)}>{children}</span>;
-}
+export { Frame, Kicker } from './frame';
 
 /**
  * Which `/landing/<name>.jpg` files exist, read on the server (see app/page.tsx). With it, empty
@@ -152,7 +137,8 @@ export function ArtProvider({ names, children }: { names: string[]; children: Re
 /**
  * Atmospheric art slot. Drop a generated image at `/landing/<name>.jpg` (see docs/landing-art-prompts.md);
  * until it exists a soft rose/violet glow stands in, so the layout never shows a broken image.
- * `collapse` hides the slot entirely on phones while it has no art (saves an empty block of scrolling).
+ * `collapse` hides the slot entirely while it has no art (an empty glow reads as a placeholder, and
+ * on phones it is a wasted block of scrolling).
  */
 export function ArtImage({ name, className, imgClassName, alt = '', collapse }: { name: string; className?: string; imgClassName?: string; alt?: string; collapse?: boolean }) {
   const known = useContext(ArtContext);
@@ -166,7 +152,7 @@ export function ArtImage({ name, className, imgClassName, alt = '', collapse }: 
   }, []);
   return (
     <div
-      className={clsx('relative overflow-clip', failed && collapse && 'max-lg:hidden', className)}
+      className={clsx('relative overflow-clip', failed && collapse && '!hidden', className)}
       data-empty={failed && collapse ? '' : undefined}
       aria-hidden={alt ? undefined : true}
     >
@@ -196,7 +182,7 @@ export function ArtImage({ name, className, imgClassName, alt = '', collapse }: 
  * A real Noyta design render from /public/showcase, served through next/image so phones get a
  * small WebP/AVIF instead of the full JPEG.
  */
-export function CardShot({ id, className, alt, sizes = '(max-width: 768px) 45vw, 240px', priority }: { id: string; className?: string; alt?: string; sizes?: string; priority?: boolean }) {
+export function CardShot({ id, className, alt, sizes = '(max-width: 768px) 45vw, 240px', eager }: { id: string; className?: string; alt?: string; sizes?: string; eager?: boolean }) {
   return (
     <Image
       src={`/showcase/${id}.jpg`}
@@ -204,7 +190,7 @@ export function CardShot({ id, className, alt, sizes = '(max-width: 768px) 45vw,
       width={432}
       height={768}
       sizes={sizes}
-      priority={priority}
+      loading={eager ? 'eager' : undefined}
       className={clsx('aspect-[9/16] object-cover', className)}
     />
   );

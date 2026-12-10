@@ -1,8 +1,7 @@
-'use client';
-
 import { clsx } from 'clsx';
 import { EyeOff, KeyRound, Languages, Lock, Mic, Trash2 } from 'lucide-react';
-import { Frame, Kicker, rise, useInView } from './primitives';
+import { Frame, Kicker } from './frame';
+import { reveal, revealStep } from './reveal';
 
 type Row = { label: string; printed: string; designer: string; noyta: string };
 
@@ -12,7 +11,7 @@ const ROWS_EN: Row[] = [
   { label: 'Changing a date or venue', printed: 'Reprint', designer: 'Pay for a revision', noyta: 'Edit any time, same link' },
   { label: 'Knowing who is coming', printed: 'Phone calls', designer: 'Phone calls', noyta: 'Live replies per function' },
   { label: 'Your language and script', printed: 'Depends on the press', designer: 'Depends on the designer', noyta: '12 Indian languages' },
-  { label: 'Cost', printed: 'Per card, plus delivery', designer: 'Per design', noyta: 'Free to make, pay only for HD' },
+  { label: 'Cost', printed: 'Per card, plus delivery', designer: 'Per design', noyta: 'Free to start; pay once for HD and RSVP' },
 ];
 
 const ROWS_HI: Row[] = [
@@ -21,7 +20,7 @@ const ROWS_HI: Row[] = [
   { label: 'तारीख़ या जगह बदलनी हो', printed: 'दोबारा छपाई', designer: 'बदलाव का अलग पैसा', noyta: 'कभी भी बदलें, वही लिंक' },
   { label: 'कौन आ रहा है', printed: 'फ़ोन करके पूछिए', designer: 'फ़ोन करके पूछिए', noyta: 'हर समारोह के लाइव जवाब' },
   { label: 'आपकी भाषा और लिपि', printed: 'प्रेस पर निर्भर', designer: 'डिज़ाइनर पर निर्भर', noyta: '12 भारतीय भाषाएँ' },
-  { label: 'ख़र्च', printed: 'हर कार्ड + डिलीवरी', designer: 'हर डिज़ाइन का', noyta: 'बनाना मुफ़्त, सिर्फ़ HD का भुगतान' },
+  { label: 'ख़र्च', printed: 'हर कार्ड + डिलीवरी', designer: 'हर डिज़ाइन का', noyta: 'शुरुआत मुफ़्त; HD और RSVP के लिए एक बार भुगतान' },
 ];
 
 /**
@@ -30,7 +29,6 @@ const ROWS_HI: Row[] = [
  * Qualitative on the alternatives: no invented prices or numbers for other services.
  */
 export function StudioWhy({ hi }: { hi: boolean }) {
-  const [ref, on] = useInView<HTMLElement>();
   const rows = hi ? ROWS_HI : ROWS_EN;
   const cols = hi ? ['छपे कार्ड', 'डिज़ाइनर का PDF', 'नोयटा'] : ['Printed cards', 'Designer PDF', 'Noyta'];
   const perks = [
@@ -43,18 +41,18 @@ export function StudioWhy({ hi }: { hi: boolean }) {
   ];
 
   return (
-    <section id="why-noyta" ref={ref} aria-labelledby="why-title" className="relative overflow-clip bg-sand py-20 sm:py-24 lg:py-32">
+    <section id="why-noyta" aria-labelledby="why-title" className="relative overflow-clip bg-sand py-20 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-12 grid items-end gap-6 lg:mb-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Kicker className="mb-6">{hi ? 'नोयटा क्यों' : 'Why Noyta'}</Kicker>
-            <h2 id="why-title" className={clsx('display-md', rise(on))}>
+            <h2 id="why-title" className={clsx('display-md', reveal())}>
               {hi ? 'छपे कार्ड से तेज़,' : 'Faster than print,'}
               <br />
               <span className="text-ink-soft">{hi ? 'और कहीं ज़्यादा काम का।' : 'and far more useful.'}</span>
             </h2>
           </div>
-          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', rise(on, 'sm'))}>
+          <p className={clsx('text-lg leading-relaxed text-ink-soft lg:col-span-5 lg:pb-2', reveal('sm'))}>
             {hi
               ? 'ज़्यादातर परिवार आज भी कार्ड छपवाते हैं या किसी डिज़ाइनर से PDF बनवाते हैं। नोयटा पर वही सुंदर निमंत्रण मिनटों में बनता है, और मेहमानों के जवाब भी साथ आते हैं।'
               : 'Most families still print cards or pay a designer for a PDF. Noyta gives you the same beautiful invitation in minutes, and collects your guests’ replies too.'}
@@ -62,7 +60,7 @@ export function StudioWhy({ hi }: { hi: boolean }) {
         </div>
 
         {/* Desktop / tablet: a real table. */}
-        <div className={clsx('overflow-clip border border-ink/10 bg-ivory max-md:hidden', rise(on, 'lg'))}>
+        <div className={clsx('overflow-clip border border-ink/10 bg-ivory max-md:hidden', reveal('lg'))}>
           <table className="w-full text-left text-[0.9375rem]">
             <caption className="sr-only">{hi ? 'छपे कार्ड, डिज़ाइनर PDF और नोयटा की तुलना' : 'Printed cards, a designer PDF and Noyta compared'}</caption>
             <thead>
@@ -103,7 +101,7 @@ export function StudioWhy({ hi }: { hi: boolean }) {
 
         <ul className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
           {perks.map(({ Icon, t, d }, k) => (
-            <li key={t} className={clsx('flex gap-4', rise(on, 'sm'))} style={{ transitionDelay: `${k * 60}ms` }}>
+            <li key={t} className={clsx('flex gap-4', reveal('sm'))} style={revealStep(k)}>
               <span className="grid size-10 shrink-0 place-items-center border border-ink/10 bg-ivory">
                 <Icon className="size-[18px]" aria-hidden />
               </span>

@@ -15,6 +15,7 @@ import { StudioOccasions } from '@/components/studio/occasions';
 import { StudioPricing } from '@/components/studio/pricing';
 import { StudioProcess } from '@/components/studio/process';
 import { StudioSiteDeck } from '@/components/studio/site-deck';
+import { StudioVoices } from '@/components/studio/voices';
 import { StudioWhy } from '@/components/studio/why';
 import { ArtProvider, Frame, Kicker } from '@/components/studio/primitives';
 import { readdir } from 'node:fs/promises';
@@ -84,13 +85,16 @@ export default async function HomePage({ params }: LocaleParams) {
             it look like, what do guests see, does it speak my language, why not print, what does it cost. */}
         <main id="main">
           <StudioProcess hi={hi} cta={t('hero.cta')} />
+          {/* Real, consented quotes only (features/testimonials/data.ts); hidden while that list is empty. */}
+          <StudioVoices hi={hi} />
           <StudioFeatures hi={hi} />
           <StudioDesignGallery hi={hi} hidden={designs.hiddenTemplates} />
           <div className="cv-auto">
             <StudioVideoCarousel hi={hi} />
           </div>
-          {/* No cv-auto here: content-visibility would break the deck's sticky scroll stage. */}
-          <StudioSiteDeck hi={hi} />
+          <div className="cv-auto">
+            <StudioSiteDeck hi={hi} />
+          </div>
           <div className="cv-auto">
             <StudioLiveRsvp hi={hi} />
           </div>
@@ -109,7 +113,7 @@ export default async function HomePage({ params }: LocaleParams) {
 
           {/* ================= FAQ (no JS) ================= */}
           <section id="faq" className="cv-auto py-20 sm:py-24 lg:py-32">
-            <Frame className="grid gap-12 lg:grid-cols-12">
+            <Frame className="grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <Kicker className="mb-8">FAQ</Kicker>
                 <h2 className="display-md">
@@ -135,7 +139,7 @@ export default async function HomePage({ params }: LocaleParams) {
             </Frame>
           </section>
 
-          <StudioCta hi={hi} cta={t('hero.cta')} whatsappHref={WHATSAPP_BOT} />
+          <StudioCta hi={hi} cta={t('hero.cta')} whatsappHref={WHATSAPP_BOT} fromPrice={fromPrice} />
         </main>
         <MobileDock label={t('hero.cta')} whatsappHref={WHATSAPP_BOT} />
         <SiteFooter banner />

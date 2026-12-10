@@ -368,7 +368,7 @@ export function Select({
                   hide();
                 }}
                 className={clsx(
-                  'flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-[6px] py-1.5 pl-2.5 pr-2 leading-snug transition-colors duration-75',
+                  'flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-control)] py-1.5 pl-2.5 pr-2 leading-snug transition-colors duration-75',
                   isActive && 'bg-[color-mix(in_srgb,currentColor_8%,transparent)]',
                   isSel && 'font-medium',
                   it.disabled && 'cursor-not-allowed opacity-40',

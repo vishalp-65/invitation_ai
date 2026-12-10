@@ -47,7 +47,7 @@ export function VenueMap({ fn, showMap = true, className = '' }: { fn: EventFunc
               aria-label={qrLabel(qrTarget.target, language)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qrSrc} alt="" width={60} height={60} className="size-[60px] [image-rendering:pixelated]" />
+              <img src={qrSrc} alt="" loading="lazy" decoding="async" width={60} height={60} className="size-[60px] [image-rendering:pixelated]" />
               <span className="mt-0.5">{t('Scan', 'स्कैन')}</span>
             </button>
           )}
@@ -75,7 +75,7 @@ export function VenueMap({ fn, showMap = true, className = '' }: { fn: EventFunc
               <X className="size-5" />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt="" width={240} height={240} className="size-60 [image-rendering:pixelated]" />
+            <img src={qrSrc} alt="" loading="lazy" decoding="async" width={240} height={240} className="size-60 [image-rendering:pixelated]" />
             <p className="mt-3 max-w-[15rem] text-sm font-semibold">{qrLabel(qrTarget.target, language)}</p>
             <p className="mt-1 max-w-[15rem] text-xs opacity-70">{fn.venueName}</p>
           </div>

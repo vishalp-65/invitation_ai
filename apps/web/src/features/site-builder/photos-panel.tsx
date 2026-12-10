@@ -64,7 +64,7 @@ export function PhotosPanel({ event, doc, setDoc, onChange, onUpgrade }: { event
                   <button key={f.id} type="button" role="radio" aria-checked={on} onClick={() => setHero({ photoFrame: f.id === 'auto' ? undefined : f.id })} className="flex flex-col items-center gap-1 rounded-[8px] border border-ink/10 p-1.5 text-[11px] leading-tight aria-checked:border-primary aria-checked:tint-primary">
                     <span className="grid h-14 w-full place-items-center">
                       {/* eslint-disable-next-line @next/next/no-img-element -- small stored thumbnail */}
-                      <img src={thumb} alt="" className={clsx('h-full w-[70%] object-cover', f.shape)} />
+                      <img src={thumb} alt="" loading="lazy" decoding="async" className={clsx('h-full w-[70%] object-cover', f.shape)} />
                     </span>
                     {L(f.label)}
                   </button>

@@ -1,11 +1,10 @@
-'use client';
-
 import { clsx } from 'clsx';
-import { CardShot, Frame, Kicker, ParticleField, rise, useInView } from './primitives';
+import { Frame, Kicker } from './frame';
+import { CardShot, ParticleField } from './primitives';
+import { reveal, revealStep } from './reveal';
 
 /** "What you get": one big card-design panel, then video / website / RSVP tiles. */
 export function StudioFeatures({ hi }: { hi: boolean }) {
-  const [ref, on] = useInView<HTMLElement>();
   const tiles = hi
     ? [
         { n: '02', t: 'वीडियो निमंत्रण', d: 'संगीत और हल्की हलचल वाला 9:16 वीडियो, 16 MB से कम ताकि WhatsApp पर धुंधला न हो।', v: '<16 MB', l: 'हर वीडियो' },
@@ -19,12 +18,12 @@ export function StudioFeatures({ hi }: { hi: boolean }) {
       ];
 
   return (
-    <section id="features" ref={ref} className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="features" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-20 grid items-end gap-8 lg:mb-28 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Kicker className="mb-6">{hi ? 'आपको क्या मिलेगा' : 'What you get'}</Kicker>
-            <h2 className={clsx('display-xl', rise(on))}>
+            <h2 className={clsx('display-xl', reveal())}>
               <span className="sr-only">
                 {hi ? 'एक फ़ॉर्म से निमंत्रण कार्ड, वीडियो और वेबसाइट' : 'Invitation card, video and website from one form'}
               </span>
@@ -35,7 +34,7 @@ export function StudioFeatures({ hi }: { hi: boolean }) {
               </span>
             </h2>
           </div>
-          <p className={clsx('text-xl leading-relaxed text-ink-soft lg:col-span-5 lg:pb-4', rise(on, 'sm'), 'delay-200')}>
+          <p className={clsx('text-xl leading-relaxed text-ink-soft lg:col-span-5 lg:pb-4', reveal('sm'))} style={revealStep(2)}>
             {hi
               ? 'नाम, तारीख़ और जगह एक बार भरिए। कार्ड, वीडियो और वेबसाइट एक साथ तैयार होते हैं, हर एक आपकी भाषा और परंपरा में।'
               : 'Fill in names, dates and venues once. The card, the video and the website are made together, each in your language and tradition.'}
@@ -43,7 +42,7 @@ export function StudioFeatures({ hi }: { hi: boolean }) {
         </div>
 
         {/* Big panel: always the dark "studio" surface so the card renders glow in both themes */}
-        <div className={clsx('group relative flex flex-col overflow-clip border border-ink/10 bg-black text-white [color-scheme:dark] lg:min-h-[520px] lg:flex-row', rise(on, 'lg'))}>
+        <div className={clsx('group relative flex flex-col overflow-clip border border-ink/10 bg-black text-white [color-scheme:dark] lg:min-h-[520px] lg:flex-row', reveal('lg'))}>
           <div className="relative flex-1 p-6 text-white sm:p-8 lg:p-12">
             <ParticleField className="text-white" />
             <div className="relative z-10">
@@ -95,8 +94,8 @@ export function StudioFeatures({ hi }: { hi: boolean }) {
           {tiles.map((f, k) => (
             <div
               key={f.n}
-              className={clsx('group flex flex-col justify-between gap-8 border border-ink/10 bg-ink/[0.02] p-6 hover:border-ink/30 sm:p-8', rise(on, 'lg'), 'transition-[opacity,transform,border-color]')}
-              style={{ transitionDelay: `${(k + 1) * 100}ms` }}
+              className={clsx('group flex flex-col justify-between gap-8 border border-ink/10 bg-ink/[0.02] p-6 hover:border-ink/30 sm:p-8', reveal('lg'), 'transition-colors')}
+              style={revealStep(k + 1)}
             >
               <div>
                 <span className="font-mono text-sm text-ink-soft">{f.n}</span>
