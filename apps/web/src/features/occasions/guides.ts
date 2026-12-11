@@ -1,5 +1,6 @@
 import type { L } from './content';
 import type { OccasionWithPage } from './routes';
+import { MORE_GUIDES } from './guides-more';
 
 /**
  * Occasion-specific body copy, so landing pages that share one layout still differ in substance:
@@ -17,7 +18,7 @@ export interface OccasionGuide {
 
 const n = (en: string, hi: string): L => ({ en, hi });
 
-export const OCCASION_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = {
+const BASE_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = {
   haldi: {
     aboutTitle: n('What happens at a haldi', 'हल्दी की रस्म में क्या होता है'),
     about: [
@@ -326,3 +327,6 @@ export const OCCASION_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> =
     ],
   },
 };
+
+/** Every occasion guide: the wedding-function ones above plus the most-searched occasions (guides-more.ts). */
+export const OCCASION_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = { ...BASE_GUIDES, ...MORE_GUIDES };

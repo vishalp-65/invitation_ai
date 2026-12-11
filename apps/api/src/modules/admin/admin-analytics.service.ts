@@ -251,6 +251,9 @@ export class AdminAnalyticsService {
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'signup') as "signedUp",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'event_created') as "createdInvite",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'design_changed') as "changedDesign",
+        count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'review_link') as "askedFamily",
+        count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'share') as "shared",
+        count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'upgrade_nudge') as "tappedNudge",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'checkout_start') as "startedCheckout",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'purchase') as "paid"
       from analytics_events where created_at >= ${from}`);
@@ -265,6 +268,9 @@ export class AdminAnalyticsService {
       ['signedUp', 'Signed up'],
       ['createdInvite', 'Created an invitation'],
       ['changedDesign', 'Changed an invitation’s design'],
+      ['askedFamily', 'Asked family to review'],
+      ['shared', 'Shared the invitation'],
+      ['tappedNudge', 'Tapped an upgrade prompt'],
       ['startedCheckout', 'Started checkout'],
       ['paid', 'Paid'],
     ];

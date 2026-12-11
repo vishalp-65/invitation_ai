@@ -281,6 +281,9 @@ export const EVENT_LABELS: Record<string, string> = {
   coupon_applied: 'Applied a coupon',
   purchase: 'Paid',
   share: 'Shared an invitation',
+  review_link: 'Sent the family review link',
+  review_reply: 'Family replied to a review',
+  upgrade_nudge: 'Tapped an upgrade prompt',
 };
 
 /** Sticky action bar for multi-select. */

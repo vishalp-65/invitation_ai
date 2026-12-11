@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, desc, eq, eventFeedback, eventReviewLinks, events, inArray, isNull, mediaAssets, type Database } from '@cardai/db';
+import { and, desc, eq, eventFeedback, eventFunctions, eventReviewLinks, events, inArray, isNull, mediaAssets, sql, type Database } from '@cardai/db';
 import {
   reviewFeedbackSchema,
   type ReviewFeedbackDto,
@@ -15,11 +15,16 @@ import { UuidParam, ZBody } from '../../common/zod.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { EventsService } from '../events/events.service.js';
+import { MailService } from '../mail/mail.service.js';
 
 /** Feedback rows kept per invitation; older ones drop off the list (the link is for a family, not the public). */
 const MAX_FEEDBACK = 200;
 /** Across all IPs: one link can't be used to flood an invitation. */
 const FEEDBACK_PER_HOUR = 60;
+/** A review link stops working this long after the invitation's last function. */
+const EXPIRES_AFTER_MS = 7 * 86_400_000;
+/** At most one "family replied" email per invitation per hour; the rest show in the app. */
+const MAIL_EVERY_SEC = 3600;
 const keyRe = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
@@ -35,6 +40,7 @@ export class ReviewsService {
     @Inject(STORAGE) private readonly storage: S3Storage,
     @Inject(ENV) private readonly env: Env,
     private readonly events: EventsService,
+    private readonly mail: MailService,
   ) {}
 
   private url(key: string) {
@@ -83,11 +89,16 @@ export class ReviewsService {
   private async byKey(key: string) {
     if (!keyRe.test(key)) throw new NotFoundException('This review link is not valid any more.');
     const [row] = await this.db
-      .select({ event: events })
+      .select({
+        event: events,
+        lastAt: sql<Date | null>`(select max(${eventFunctions.startsAt}) from ${eventFunctions} where ${eventFunctions.eventId} = ${events.id})`.mapWith(eventFunctions.startsAt),
+      })
       .from(eventReviewLinks)
       .innerJoin(events, eq(events.id, eventReviewLinks.eventId))
       .where(and(eq(eventReviewLinks.key, key), isNull(events.deletedAt)));
     if (!row) throw new NotFoundException('This review link is not valid any more.');
+    // Long after the event nobody needs to review it: the link quietly stops working.
+    if (row.lastAt && Date.now() - row.lastAt.getTime() > EXPIRES_AFTER_MS) throw new NotFoundException('This review link is not valid any more.');
     return row.event;
   }
 
@@ -117,7 +128,15 @@ export class ReviewsService {
       .insert(eventFeedback)
       .values({ eventId: event.id, name: input.name, verdict: input.verdict, message: input.message?.trim() || null })
       .returning();
+    void this.tellHost(event, row!).catch(() => undefined);
     return { id: row!.id, name: row!.name, verdict: row!.verdict, message: row!.message, createdAt: row!.createdAt.toISOString() };
+  }
+
+  /** Emails the host about the first reply in an hour; replies after it wait in the app. */
+  private async tellHost(event: { id: string; userId: string; title: string }, fb: { name: string; verdict: 'approve' | 'change'; message: string | null }) {
+    const first = await this.redis.set(`review:mail:${event.id}`, '1', 'EX', MAIL_EVERY_SEC, 'NX');
+    if (first !== 'OK') return;
+    await this.mail.toUser(event.userId, 'event.review', () => ({ eventTitle: event.title, eventId: event.id, name: fb.name, verdict: fb.verdict, message: fb.message, more: 0 }));
   }
 }
 

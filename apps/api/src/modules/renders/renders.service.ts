@@ -206,7 +206,43 @@ export class RendersService {
     ]);
     const seen = new Set<string>();
     const items = rows.filter((r) => (seen.has(r.format) ? false : (seen.add(r.format), true)));
-    return { items: items.map((r) => ({ ...this.toDto(r), stale: r.inputHash !== this.inputFor(event, features, r.format, isPreviewRender(r)).inputHash })) };
+    const busy = items.some((r) => r.status === 'queued' || r.status === 'processing');
+    const typical = busy ? await this.typicalSeconds() : null;
+    return {
+      items: items.map((r) => {
+        const dto: RenderDto = { ...this.toDto(r), stale: r.inputHash !== this.inputFor(event, features, r.format, isPreviewRender(r)).inputHash };
+        const usual = typical?.get(`${r.format}|${isPreviewRender(r) ? 'preview' : 'full'}`);
+        if (usual && (r.status === 'queued' || r.status === 'processing')) {
+          // Time left = the usual wait (queue + making) minus what has passed; "almost done" past it.
+          const left = usual - (Date.now() - r.createdAt.getTime()) / 1000;
+          if (left > 5) dto.etaSec = Math.round(left);
+        }
+        return dto;
+      }),
+    };
+  }
+
+  private typical: { at: number; map: Map<string, number> } | null = null;
+  /**
+   * Median seconds from asking to done over the last week, keyed `format|preview` or `format|full`
+   * (quick watermarked previews would otherwise drag down the estimate for full renders).
+   * Refreshed every 5 minutes.
+   */
+  private async typicalSeconds(): Promise<Map<string, number>> {
+    if (this.typical && Date.now() - this.typical.at < 5 * 60_000) return this.typical.map;
+    const res = await this.db.execute(sql`
+      select format, free_counted, percentile_cont(0.5) within group (order by extract(epoch from completed_at - created_at)) as sec
+        from renders
+       where status = 'completed' and created_at > now() - interval '7 days' and completed_at is not null
+       group by format, free_counted`);
+    const map = new Map(
+      (res.rows as Array<{ format: string; free_counted: boolean; sec: number | string }>).map((r) => [
+        `${r.format}|${isPreviewRender({ freeCounted: r.free_counted }) ? 'preview' : 'full'}`,
+        Number(r.sec),
+      ]),
+    );
+    this.typical = { at: Date.now(), map };
+    return map;
   }
 
   /** Public cover image for link previews (OG image) — first page of the newest completed image render. */

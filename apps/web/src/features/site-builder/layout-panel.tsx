@@ -8,6 +8,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { LAYOUT_KITS } from '@/features/site/layouts/kit';
 import { PhotoField, type EditorCtx } from './section-editor';
 import { ColorButton } from '@/components/design-controls/color-picker';
+import { RangeInput } from '@/components/design-controls/range';
 
 /**
  * "Customise this design" for layout designs (chat, boarding pass, newspaper…): the layout's
@@ -95,11 +96,11 @@ export function LayoutPanel({ doc, setDoc, ctx, language, photoUrls }: { doc: Si
                   {src && (
                     <div className="grid grid-cols-[4.5rem_1fr] items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
                       <span>Left / right</span>
-                      <input type="range" min={0} max={100} value={fx} onChange={(e) => patch({ fx: Number(e.target.value) })} aria-label={`${slot.label}: left / right`} className="accent-[var(--color-primary)]" />
+                      <RangeInput min={0} max={100} value={fx} onChange={(fx) => patch({ fx })} aria-label={`${slot.label}: left / right`} />
                       <span>Up / down</span>
-                      <input type="range" min={0} max={100} value={fy} onChange={(e) => patch({ fy: Number(e.target.value) })} aria-label={`${slot.label}: up / down`} className="accent-[var(--color-primary)]" />
+                      <RangeInput min={0} max={100} value={fy} onChange={(fy) => patch({ fy })} aria-label={`${slot.label}: up / down`} />
                       <span>Zoom</span>
-                      <input type="range" min={1} max={3} step={0.05} value={zoom} onChange={(e) => patch({ zoom: Number(e.target.value) })} aria-label={`${slot.label}: zoom`} className="accent-[var(--color-primary)]" />
+                      <RangeInput min={1} max={3} step={0.05} value={zoom} onChange={(zoom) => patch({ zoom })} aria-label={`${slot.label}: zoom`} />
                     </div>
                   )}
                 </div>

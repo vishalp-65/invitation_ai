@@ -49,6 +49,7 @@ import {
 } from '@/lib/photo-filters';
 import { uploadEditedPhoto } from '@/lib/upload';
 import { useL } from '@/lib/use-l';
+import { RangeInput } from '@/components/design-controls/range';
 
 type Tool = 'filters' | 'adjust' | 'crop' | 'ai';
 const TOOLS: Array<{ id: Tool; label: string; icon: typeof Wand2 }> = [
@@ -425,13 +426,12 @@ function EditorBody({
                     <span className="flex justify-between text-ink-soft">
                       {L('Strength')} <span className="font-mono text-xs">{edit.strength}%</span>
                     </span>
-                    <input
-                      type="range"
+                    <RangeInput
                       min={0}
                       max={100}
                       value={edit.strength}
-                      onChange={(e) => setEdit((x) => ({ ...x, strength: Number(e.target.value) }))}
-                      className="mt-1 w-full accent-[var(--color-primary)]"
+                      onChange={(v) => setEdit((x) => ({ ...x, strength: v }))}
+                      className="mt-1 w-full"
                     />
                   </label>
                 )}
@@ -522,14 +522,13 @@ function EditorBody({
                         {edit.adjust[key]}
                       </button>
                     </span>
-                    <input
-                      type="range"
+                    <RangeInput
                       min={min}
                       max={100}
                       value={edit.adjust[key]}
-                      onChange={(e) => setAdjust(key, Number(e.target.value))}
+                      onChange={(v) => setAdjust(key, v)}
                       onDoubleClick={() => setAdjust(key, 0)}
-                      className="mt-1 w-full accent-[var(--color-primary)]"
+                      className="mt-1 w-full"
                     />
                   </label>
                 ))}
@@ -571,16 +570,15 @@ function EditorBody({
                       {edit.crop.zoom.toFixed(1)}×
                     </span>
                   </span>
-                  <input
-                    type="range"
+                  <RangeInput
                     min={1}
                     max={3}
                     step={0.05}
                     value={edit.crop.zoom}
-                    onChange={(e) =>
-                      setEdit((x) => ({ ...x, crop: { ...x.crop, zoom: Number(e.target.value) } }))
+                    onChange={(v) =>
+                      setEdit((x) => ({ ...x, crop: { ...x.crop, zoom: v } }))
                     }
-                    className="mt-1 w-full accent-[var(--color-primary)]"
+                    className="mt-1 w-full"
                   />
                 </label>
                 <div className="mt-5 grid grid-cols-3 gap-2">

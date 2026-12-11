@@ -98,14 +98,37 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
     const v = videoRef.current;
     if (!v) return;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || saveData || isLite()) return;
-    if (onScreen) {
-      if (v.preload === 'none') {
-        v.preload = 'auto';
-        v.load();
-      }
+    const slow = /(^|-)(2g|3g)$/.test((navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType ?? '');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || saveData || slow || isLite()) return;
+    if (!onScreen) {
+      v.pause();
+      return;
+    }
+    if (v.preload !== 'none') {
       v.play().catch(() => {});
-    } else v.pause();
+      return;
+    }
+    // First play: wait until the page has loaded and the main thread is idle, so on phones (where the
+    // hero is on screen at once) the video doesn't compete with the headline, fonts and first designs.
+    let cancelled = false;
+    let idle = 0;
+    const start = () => {
+      if (cancelled) return;
+      v.preload = 'auto';
+      v.load();
+      v.play().catch(() => {});
+    };
+    const later = () => {
+      idle = 'requestIdleCallback' in window ? window.requestIdleCallback(start, { timeout: 2500 }) : Number(setTimeout(start, 1200));
+    };
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', later, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', later);
+      if ('cancelIdleCallback' in window) window.cancelIdleCallback(idle);
+      else clearTimeout(idle);
+    };
   }, [onScreen]);
 
   // A CSS entrance, not a hydration-gated one: the headline (the page's LCP element) paints with the

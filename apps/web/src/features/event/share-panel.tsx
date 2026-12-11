@@ -19,6 +19,7 @@ import {
   Share2,
   Sparkles,
   Timer,
+  X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EventPhotos } from './event-photos';
@@ -197,6 +198,14 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
 
   return (
     <div className="flex flex-col gap-6">
+      <UpgradeNudge
+        key={event.id}
+        eventId={event.id}
+        visitors={live && site.data?.tier === 'free' ? site.data.visitors : null}
+        views={paid ? 0 : event.viewCount}
+        canPay={event.access === 'owner' || event.access === 'editor'}
+        onUpgrade={onUpgrade}
+      />
       {/* ---------------- The three outputs: one place for image, video and website ---------------- */}
       <section aria-labelledby="hub-h">
         <h2 id="hub-h" className="text-xl">
@@ -457,7 +466,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
                       {r.status === 'queued'
                         ? t('waiting')
                         : (() => {
-                            const eta = renderEta(r);
+                            const eta = renderEta(r) ?? r.etaSec ?? null;
                             return eta === null ? t('making', { progress: r.progress }) : t('makingEta', { progress: r.progress, ...etaParts(eta) });
                           })()}
                     </p>
@@ -668,5 +677,58 @@ function TileLink({ icon: Icon, onClick, children }: { icon: typeof ImageIcon; o
       <Icon className="size-4" aria-hidden />
       {children}
     </button>
+  );
+}
+
+/**
+ * One upgrade prompt at the moment it matters, not a permanent sales banner: when a free website
+ * nears its visitor limit, or once guests are opening an invitation that still has a watermark.
+ * Dismissed per invitation (comes back only when the website is about to be full).
+ */
+function UpgradeNudge({ eventId, visitors, views, canPay, onUpgrade }: { eventId: string; visitors: number | null; views: number; canPay: boolean; onUpgrade: () => void }) {
+  const t = useTranslations('share');
+  const key = `noyta:nudge:${eventId}`;
+  const [hidden, setHidden] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1');
+  if (!canPay) return null;
+  const full = visitors !== null && visitors >= FREE_PLAN.siteVisitors;
+  const near = visitors !== null && visitors >= FREE_PLAN.siteVisitorsWarnAt;
+  const opened = views >= 5;
+  if (!near && (!opened || hidden)) return null;
+  const text = near
+    ? full
+      ? t('nudgeSiteFull', { max: FREE_PLAN.siteVisitors })
+      : t('nudgeSiteNear', { n: visitors, max: FREE_PLAN.siteVisitors })
+    : t('nudgeOpened', { n: views });
+  return (
+    <div role="status" className={`flex flex-wrap items-center gap-3 border px-4 py-3 ${full ? 'border-sindoor/40 bg-sindoor/[0.06]' : 'border-gold/40 bg-gold/[0.06]'}`}>
+      <Crown className="size-4 shrink-0 text-gold" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm">{text}</p>
+      <Button
+        size="sm"
+        onClick={() => {
+          track('upgrade_nudge', { props: { reason: full ? 'site_full' : near ? 'site_near' : 'opened' } });
+          onUpgrade();
+        }}
+      >
+        {t('nudgeCta')}
+      </Button>
+      {!near && (
+        <button
+          type="button"
+          onClick={() => {
+            setHidden(true);
+            try {
+              localStorage.setItem(key, '1');
+            } catch {
+              /* private mode */
+            }
+          }}
+          className="grid size-8 place-items-center rounded-full text-ink-soft hover:bg-ink/[0.06] hover:text-ink"
+          aria-label={t('nudgeDismiss')}
+        >
+          <X className="size-4" aria-hidden />
+        </button>
+      )}
+    </div>
   );
 }

@@ -46,7 +46,7 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
                 href={WHATSAPP_CHAT_URL}
                 target="_blank"
                 rel="noopener"
-                className="group flex w-fit items-center gap-1 text-sm text-white/40 transition-colors hover:text-white"
+                className="group flex w-fit items-center gap-1 text-sm text-white/60 transition-colors hover:text-white"
               >
                 WhatsApp
                 <ArrowUpRight className="size-3 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
@@ -107,7 +107,7 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
         </div>
         <nav aria-label={L('All occasions', 'सभी अवसर')} className="border-t border-white/10 py-8">
           <h3 className="mb-4 text-sm font-medium text-white">{L('Invitations for every occasion', 'हर अवसर के निमंत्रण')}</h3>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/40 touch:gap-y-0">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/60 touch:gap-y-0">
             {OCCASION_PAGES.map((o) => (
               <li key={o.slug}>
                 <Link href={lp(`/${o.slug}`)} className="transition-colors hover:text-white touch:inline-flex touch:min-h-9 touch:items-center">
@@ -123,10 +123,10 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
           </ul>
         </nav>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-8 md:flex-row">
-          <p className="text-sm text-white/30">
+          <p className="text-sm text-white/55">
             © {new Date().getFullYear()} {BRAND.name}. {L('Made in India, for every family.', 'भारत में बना, हर परिवार के लिए।')}
           </p>
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/30 [&_a]:touch:inline-flex [&_a]:touch:min-h-10 [&_a]:touch:items-center">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/55 [&_a]:touch:inline-flex [&_a]:touch:min-h-10 [&_a]:touch:items-center">
             <li>
               <Link href="/privacy" className="hover:text-white">{L('Privacy', 'निजता')}</Link>
             </li>
@@ -152,7 +152,7 @@ function FooterCol({ title, links }: { title: string; links: Array<[string, stri
           <li key={href}>
             <Link
               href={href}
-              className="inline-flex items-center gap-2 text-sm touch:min-h-10 text-white/40 transition-colors hover:text-white"
+              className="inline-flex items-center gap-2 text-sm touch:min-h-10 text-white/60 transition-colors hover:text-white"
             >
               {label}
               {badge && (

@@ -22,6 +22,7 @@ import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { useL } from '@/lib/use-l';
 import { useEventMedia } from '@/features/event/use-event-props';
+import { RangeInput } from '@/components/design-controls/range';
 
 const GRID: PhotoBgPosition[] = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
 const POSITION_LABEL: Record<PhotoBgPosition, string> = {
@@ -335,14 +336,13 @@ export function PhotoBgCard({
                           {L('Size')}{' '}
                           <span className="font-mono text-xs">{Math.round(spec.size)}%</span>
                         </span>
-                        <input
-                          type="range"
+                        <RangeInput
                           min={30}
                           max={100}
                           step={1}
                           value={spec.size}
-                          onChange={(e) => set({ size: Number(e.target.value) }, 350)}
-                          className="mt-1 w-full accent-[var(--color-primary)]"
+                          onChange={(v) => set({ size: v }, 350)}
+                          className="mt-1 w-full"
                           aria-label={L('Size')}
                         />
                       </label>
@@ -389,14 +389,13 @@ export function PhotoBgCard({
               </Group>
 
               <Group title={`${L('Strength')} · ${Math.round(spec.opacity * 100)}%`}>
-                <input
-                  type="range"
+                <RangeInput
                   min={15}
                   max={100}
                   step={1}
                   value={Math.round(spec.opacity * 100)}
-                  onChange={(e) => set({ opacity: Number(e.target.value) / 100 }, 350)}
-                  className="w-full accent-[var(--color-primary)]"
+                  onChange={(v) => set({ opacity: v / 100 }, 350)}
+                  className="w-full"
                   aria-label={L('Strength')}
                 />
               </Group>
@@ -444,25 +443,21 @@ export function PhotoBgCard({
                   <Group title={L('Fine-tune')}>
                     <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-sm">
                       <span className="text-ink-soft">{L('Left / right')}</span>
-                      <input
-                        type="range"
+                      <RangeInput
                         min={-40}
                         max={40}
                         step={1}
                         value={spec.dx}
-                        onChange={(e) => set({ dx: Number(e.target.value) }, 350)}
-                        className="accent-[var(--color-primary)]"
+                        onChange={(v) => set({ dx: v }, 350)}
                         aria-label={L('Left / right')}
                       />
                       <span className="text-ink-soft">{L('Up / down')}</span>
-                      <input
-                        type="range"
+                      <RangeInput
                         min={-40}
                         max={40}
                         step={1}
                         value={spec.dy}
-                        onChange={(e) => set({ dy: Number(e.target.value) }, 350)}
-                        className="accent-[var(--color-primary)]"
+                        onChange={(v) => set({ dy: v }, 350)}
                         aria-label={L('Up / down')}
                       />
                     </div>

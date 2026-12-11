@@ -29,6 +29,9 @@ export const TRACK_EVENTS = [
   'coupon_applied',
   'purchase', // server-side: order paid
   'share',
+  'review_link', // host sent or copied the family review link
+  'review_reply', // family answered on the review page (props.verdict)
+  'upgrade_nudge', // tapped the share tab's upgrade prompt (props.reason: site_near | site_full | opened)
   'engagement', // client heartbeat: engaged seconds since the last one (props.sec); rolled up, not stored raw
 ] as const;
 export type TrackEventName = (typeof TRACK_EVENTS)[number];

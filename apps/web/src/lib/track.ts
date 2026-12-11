@@ -58,6 +58,8 @@ export function track(name: TrackEventName, extra: Omit<Queued, 'name'> = {}) {
   if (typeof window === 'undefined') return;
   // Admin/preview/dev aren't product usage; /i and /s are guests opening an invitation, not site visitors.
   if (/^\/(admin|preview|dev|i|s)(\/|$)/.test(location.pathname)) return;
+  // Family on a review link are not site visitors either: only their reply counts.
+  if (location.pathname.startsWith('/review/') && name !== 'review_reply') return;
   const path = extra.path ?? location.pathname;
   // Same action on the same page within 2 s is one action (re-mounts, double clicks).
   const key = `${name}|${path}|${extra.templateId ?? ''}`;
@@ -81,7 +83,7 @@ let engagedMs = 0;
 let lastReport = 0;
 
 function excluded() {
-  return /^\/(admin|preview|dev|i|s)(\/|$)/.test(location.pathname);
+  return /^\/(admin|preview|dev|i|s|review)(\/|$)/.test(location.pathname);
 }
 
 function reportEngagement() {

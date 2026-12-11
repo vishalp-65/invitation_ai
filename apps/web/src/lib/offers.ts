@@ -13,6 +13,9 @@ export function useOffers() {
     queryFn: () => api<ActiveOffersDto>('/offers/active'),
     staleTime: 60_000,
     placeholderData: FALLBACK,
+    // Prices in code stand in while the API is unreachable: no retry storm on every page.
+    retry: false,
+    retryOnMount: false,
   });
 }
 

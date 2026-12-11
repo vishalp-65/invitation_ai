@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { EventDesignPreview } from '@/features/event/design-preview';
 import { api, ApiError } from '@/lib/api';
+import { track } from '@/lib/track';
 import { useL } from '@/lib/use-l';
 
 const NAME_KEY = 'noyta:review-name';
@@ -46,6 +47,7 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
       } catch {
         /* private mode */
       }
+      track('review_reply', { props: { verdict: fb.verdict } });
       qc.setQueryData<ReviewPageDto>(qkey, (d) => (d ? { ...d, feedback: [fb, ...d.feedback] } : d));
       setSent(true);
       setMessage('');

@@ -289,6 +289,31 @@ export const TEMPLATES = {
       }),
   }),
 
+  'event.review': define<{ eventTitle: string; eventId: string; name: string; verdict: 'approve' | 'change'; message: string | null; more: number }>({
+    label: 'Family review reply',
+    group: 'Account',
+    category: 'transactional',
+    sample: { eventTitle: 'Rahul weds Priya', eventId: '00000000-0000-0000-0000-000000000000', name: 'Papa', verdict: 'change', message: 'Please write Nani’s name as Kamla Devi.', more: 0 },
+    render: (p, { t, layout, kicker, heading, para, button, url, ctx }) =>
+      layout({
+        appUrl: ctx.appUrl,
+        subject:
+          p.verdict === 'approve'
+            ? t(`${p.name} says your invitation looks good`, `${p.name} ने कहा आपका निमंत्रण ठीक है`)
+            : t(`${p.name} suggested a change to your invitation`, `${p.name} ने आपके निमंत्रण में बदलाव बताया`),
+        preheader: p.message ?? t('Open the invitation to see every reply.', 'सभी जवाब देखने के लिए निमंत्रण खोलें।'),
+        reason: t('You are receiving this because you shared a review link for this invitation.', 'यह ईमेल इसलिए आया क्योंकि आपने इस निमंत्रण का रिव्यू लिंक शेयर किया।'),
+        blocks: [
+          kicker(t('Family review', 'परिवार की राय')),
+          heading(p.eventTitle),
+          para(p.verdict === 'approve' ? t(`${p.name} says it looks good.`, `${p.name} ने कहा सब ठीक है।`) : t(`${p.name} suggested a change:`, `${p.name} ने यह बदलाव बताया:`)),
+          ...(p.message ? [para(`“${p.message}”`)] : []),
+          ...(p.more > 0 ? [para(t(`${p.more} more ${p.more === 1 ? 'reply' : 'replies'} came in too.`, `${p.more} और जवाब भी आए हैं।`), { muted: true, small: true })] : []),
+          button(t('See the replies', 'जवाब देखें'), url(`/dashboard/events/${p.eventId}?tab=share#family-review`)),
+        ],
+      }),
+  }),
+
   'referral.reward': define<{ name: string | null; code: string; percent: number; validDays: number }>({
     label: 'Referral thank-you coupon',
     group: 'Account',

@@ -6,12 +6,12 @@ import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '@/components/ui/tooltip';
 import { ColorPicker as SharedColorPicker } from '@/components/design-controls/color-picker';
+import { RangeInput } from '@/components/design-controls/range';
 import { useEditor } from './store';
 
 /** Slider + number box that records one undo step per drag. */
 export function Slider({ label, value, min, max, step = 1, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; suffix?: string }) {
   const s = useEditor.getState;
-  const pct = ((value - min) / (max - min)) * 100;
   return (
     <label className="flex flex-col gap-1.5">
       <span className="flex items-center justify-between text-sm font-medium text-ink-soft">
@@ -32,22 +32,14 @@ export function Slider({ label, value, min, max, step = 1, onChange, suffix = ''
           {suffix && <span className="w-3 text-xs">{suffix}</span>}
         </span>
       </span>
-      <input
-        type="range"
+      <RangeInput
         min={min}
         max={max}
         step={step}
         value={value}
-        onPointerDown={() => s().begin()}
-        onPointerUp={() => s().end()}
-        // A touch that turns into a scroll cancels instead of lifting: close the undo step either way.
-        onPointerCancel={() => s().end()}
-        onLostPointerCapture={() => s().end()}
-        onBlur={() => s().end()}
-        onKeyUp={() => s().end()}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="range"
-        style={{ '--pct': `${pct}%` } as React.CSSProperties}
+        onBegin={() => s().begin()}
+        onEnd={() => s().end()}
+        onChange={onChange}
         aria-valuetext={`${value}${suffix}`}
       />
     </label>

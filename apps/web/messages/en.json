@@ -226,7 +226,12 @@
     "hubPrint": "Print-ready PDF",
     "hubGifts": "Shagun & gifts",
     "makingEta": "Making it… {progress}% · about {n} {unit, select, sec {sec} other {min}} left",
-    "readyTitle": "Ready"
+    "readyTitle": "Ready",
+    "nudgeSiteNear": "Guests are opening your website: {n} of {max} free visits used. Upgrade so everyone keeps seeing RSVP, gallery and music.",
+    "nudgeSiteFull": "{max} people opened your website. New guests now see only names, date and venue. Upgrade to open it for everyone.",
+    "nudgeOpened": "{n} people have opened your invitation. Get the HD card and video without the watermark.",
+    "nudgeCta": "See options",
+    "nudgeDismiss": "Hide this"
   },
   "edit": {
     "saved": "Saved",

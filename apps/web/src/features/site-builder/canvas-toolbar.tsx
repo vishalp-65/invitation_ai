@@ -48,6 +48,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CanvasSelection, PhotoMode } from './protocol';
 import { editCount, hasOwnText, patchEdit, resetEdit, resetLayout, writeText } from './edit-map';
+import { InlineSlider as Slider } from '@/components/design-controls/range';
 
 type SetDoc = (fn: (d: SiteDoc) => void) => void;
 type Palette3 = { primary: string; accent: string; background: string };
@@ -104,15 +105,6 @@ function ColorInput({ value, onChange, label }: { value: string; onChange: (v: s
   );
 }
 
-function Slider({ label, min, max, step, value, onChange, format }: { label: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void; format: (v: number) => string }) {
-  return (
-    <label className="flex shrink-0 items-center gap-2 text-xs text-ink-soft">
-      <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="w-24 accent-[#7B61FF] sm:w-28" />
-      <span className="w-9 tabular-nums text-ink">{format(value)}</span>
-    </label>
-  );
-}
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 

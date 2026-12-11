@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { api, ApiError } from '@/lib/api';
+import { track } from '@/lib/track';
 import { useL } from '@/lib/use-l';
 import { Panel } from './panel-ui';
 
@@ -43,11 +44,17 @@ export function FamilyReview({ event }: { event: EventDto }) {
   const message = (url: string) => L('Please check our invitation before we send it to guests: {url} . Tap “Looks good” or tell us what to change.', { url });
   const sendOnWhatsApp = async () => {
     const url = link.data?.url ?? (await open.mutateAsync(false)).url;
-    if (url) window.open(whatsappShareUrl(message(url)), '_blank', 'noopener');
+    if (!url) return;
+    track('review_link', { props: { via: 'whatsapp' } });
+    window.open(whatsappShareUrl(message(url)), '_blank', 'noopener');
   };
   const copy = async () => {
     const url = link.data?.url ?? (await open.mutateAsync(false)).url;
-    if (url) await navigator.clipboard.writeText(url).then(() => toast.success(L('Link copied')));
+    if (!url) return;
+    await navigator.clipboard.writeText(url).then(() => {
+      track('review_link', { props: { via: 'copy' } });
+      toast.success(L('Link copied'));
+    });
   };
 
   // The dashboard checklist links here (#family-review): bring the panel into view once it is drawn.

@@ -34,6 +34,8 @@ export interface RenderDto {
   createdAt: string;
   /** Event list only: the invitation changed since this was made, so it no longer matches the card. */
   stale?: boolean;
+  /** Event list only, while queued or making: rough seconds left, from how long recent renders of this kind took. */
+  etaSec?: number;
 }
 
 // ---------- Media ----------
