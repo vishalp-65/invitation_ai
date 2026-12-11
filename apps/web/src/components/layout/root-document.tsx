@@ -26,6 +26,9 @@ const deva = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-d
 /** Mono for section labels, numbers and small meta text. */
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-jetbrains', display: 'swap' });
 
+// Not on a local machine (localhost is a secure context): there `next dev` would be served stale chunks.
+const SW_BOOT_SCRIPT = `if('serviceWorker'in navigator&&isSecureContext&&!/^(localhost|127\\.0\\.0\\.1|\\[::1\\])$|\\.localhost$/.test(location.hostname))addEventListener('load',function(){setTimeout(function(){navigator.serviceWorker.register('/sw.js').catch(function(){})},4000)})`;
+
 export const rootMetadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? BRAND.url),
   title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
@@ -90,6 +93,9 @@ export function RootDocument({ locale, skipLabel, children }: { locale: string; 
         {children}
         <Analytics />
         <SpeedInsights />
+        {/* Production only: the service worker (public/sw.js) caches build files, thumbnails and
+            fonts for fast repeat visits. Registered well after load so it never competes with the page. */}
+        {process.env.NODE_ENV === 'production' && <script dangerouslySetInnerHTML={{ __html: SW_BOOT_SCRIPT }} />}
       </body>
     </html>
   );

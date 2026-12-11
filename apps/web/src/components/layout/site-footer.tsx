@@ -107,16 +107,16 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
         </div>
         <nav aria-label={L('All occasions', 'सभी अवसर')} className="border-t border-white/10 py-8">
           <h3 className="mb-4 text-sm font-medium text-white">{L('Invitations for every occasion', 'हर अवसर के निमंत्रण')}</h3>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/40">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/40 touch:gap-y-0">
             {OCCASION_PAGES.map((o) => (
               <li key={o.slug}>
-                <Link href={lp(`/${o.slug}`)} className="transition-colors hover:text-white">
+                <Link href={lp(`/${o.slug}`)} className="transition-colors hover:text-white touch:inline-flex touch:min-h-9 touch:items-center">
                   {hi ? `${o.name.hi} निमंत्रण` : `${o.name.en} invitation`}
                 </Link>
               </li>
             ))}
             <li>
-              <Link href={hi ? '/' : '/hi'} hrefLang={hi ? 'en' : 'hi'} lang={hi ? 'en' : 'hi'} className="transition-colors hover:text-white">
+              <Link href={hi ? '/' : '/hi'} hrefLang={hi ? 'en' : 'hi'} lang={hi ? 'en' : 'hi'} className="transition-colors hover:text-white touch:inline-flex touch:min-h-9 touch:items-center">
                 {hi ? 'English' : 'हिन्दी में'}
               </Link>
             </li>
@@ -126,7 +126,7 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
           <p className="text-sm text-white/30">
             © {new Date().getFullYear()} {BRAND.name}. {L('Made in India, for every family.', 'भारत में बना, हर परिवार के लिए।')}
           </p>
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/30">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/30 [&_a]:touch:inline-flex [&_a]:touch:min-h-10 [&_a]:touch:items-center">
             <li>
               <Link href="/privacy" className="hover:text-white">{L('Privacy', 'निजता')}</Link>
             </li>
@@ -147,12 +147,12 @@ function FooterCol({ title, links }: { title: string; links: Array<[string, stri
   return (
     <div>
       <h3 className="mb-6 text-sm font-medium text-white">{title}</h3>
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-4 touch:gap-1">
         {links.map(([href, label, badge]) => (
           <li key={href}>
             <Link
               href={href}
-              className="inline-flex items-center gap-2 text-sm text-white/40 transition-colors hover:text-white"
+              className="inline-flex items-center gap-2 text-sm touch:min-h-10 text-white/40 transition-colors hover:text-white"
             >
               {label}
               {badge && (

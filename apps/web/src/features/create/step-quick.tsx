@@ -291,7 +291,7 @@ export function StepQuick({
                 </Field>
                 <MapLinkField value={fn.mapUrl} onChange={(mapUrl) => d.updateFunction(fn.key, { mapUrl })} />
                 {/* Not booked yet: carry on without it (the card leaves the venue out; add it any time). */}
-                <label className="flex cursor-pointer items-center gap-2.5 self-start text-sm text-ink-soft sm:col-span-2">
+                <label className="flex cursor-pointer items-center gap-2.5 self-start text-sm text-ink-soft touch:min-h-10 sm:col-span-2">
                   <input type="checkbox" className="size-4" checked={Boolean(fn.venueLater)} onChange={(e) => d.updateFunction(fn.key, { venueLater: e.target.checked, ...(e.target.checked ? { venueName: '', venueAddress: '', mapUrl: '' } : {}) })} />
                   {t('venueLater')}
                 </label>

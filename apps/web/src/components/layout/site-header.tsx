@@ -23,6 +23,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isSitePath, localePath, publicPath, splitLocale } from '@/i18n/site';
 import { useLogout, useMe } from '@/lib/hooks';
+import { useSwipeDismiss } from '@/lib/use-swipe-dismiss';
 import { isLightOnly, ThemeSegmented, ThemeToggle } from '@/lib/theme';
 import { AnnouncementBar } from './announcement-bar';
 import { Logo } from './logo';
@@ -638,6 +639,8 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
   const pathname = publicPath(usePathname());
   const lang = useSwitchLocale();
   const [occasions, setOccasions] = useState(false);
+  // Swipe the drawer back to the right to close it; it follows the finger.
+  const swipe = useSwipeDismiss('right', onClose);
 
   const panel = useRef<HTMLElement>(null);
   // The parent passes a fresh onClose each render; read it through a ref so the effect below runs
@@ -698,7 +701,8 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
         aria-label={t('menu')}
         // Any link closes the drawer, including one to the page you're already on (no route change).
         onClick={(e) => (e.target as Element).closest('a[href]') && onClose()}
-        className="thin-scroll absolute inset-y-0 right-0 flex w-[min(380px,88vw)] animate-[drawer-in_0.28s_var(--ease-out-quint)] flex-col overflow-y-auto border-l border-hairline bg-surface text-ink"
+        {...swipe}
+        className="thin-scroll absolute inset-y-0 right-0 flex w-[min(380px,88vw)] touch-pan-y animate-[drawer-in_0.28s_var(--ease-out-quint)] flex-col overflow-y-auto overscroll-contain border-l border-hairline bg-surface text-ink"
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline px-4">
           <Logo />

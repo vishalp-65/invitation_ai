@@ -53,7 +53,7 @@ export function AnnouncementBar() {
           {b.ctaLabel}
         </Link>
       )}
-      <button type="button" onClick={close} aria-label={t('dismiss')} className="absolute right-2 grid size-7 place-items-center rounded-[var(--radius-control)] hover:bg-black/10">
+      <button type="button" onClick={close} aria-label={t('dismiss')} className="hit absolute right-2 grid size-7 place-items-center rounded-[var(--radius-control)] hover:bg-black/10">
         <X className="size-4" aria-hidden />
       </button>
     </div>

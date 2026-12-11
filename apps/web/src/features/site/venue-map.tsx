@@ -87,7 +87,7 @@ export function VenueMap({ fn, showMap = true, className = '' }: { fn: EventFunc
         </p>
         <p className="inv-display mt-1.5 text-2xl leading-tight">{fn.venueName}</p>
         {fn.venueAddress && (
-          <button type="button" onClick={copy} className="mt-1 flex items-start gap-1.5 text-left text-[15px] leading-snug opacity-80">
+          <button type="button" onClick={copy} className="mt-1 flex min-h-10 items-start gap-1.5 py-1 text-left text-[15px] leading-snug opacity-80">
             <span>{fn.venueAddress}</span>
             {copied ? <Check className="mt-0.5 size-4 shrink-0" aria-label={t('Copied', 'कॉपी हो गया')} /> : <Copy className="mt-0.5 size-4 shrink-0 opacity-60" aria-label={t('Copy address', 'पता कॉपी करें')} />}
           </button>

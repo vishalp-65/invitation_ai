@@ -519,7 +519,7 @@ function Stepper({ labels, step, onJump, chosen }: { labels: string[]; step: num
                 onClick={() => done && onJump(i)}
                 disabled={!done}
                 aria-current={current ? 'step' : undefined}
-                className="group flex min-w-0 items-center gap-2 disabled:cursor-default"
+                className="hit group relative flex min-w-0 items-center gap-2 disabled:cursor-default"
               >
                 <span
                   className={clsx(

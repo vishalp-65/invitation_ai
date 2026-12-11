@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
+import { PagerDots, PageSwiper } from '@/components/ui/page-swiper';
 import { inLanguage, useDraft } from './draft-store';
 import { useDraftDesign } from './use-draft-design';
 
@@ -25,10 +26,22 @@ export function DraftPreview({ templateId, language, className }: { templateId?:
   return (
     <div className={className}>
       <div className="group relative">
-        {/* Not saved yet: a live demo with a light watermark (the real files come on share / download). */}
-        <DemoGuard className="overflow-hidden rounded-xl">
-          <DesignView page={doc.pages[current]!} data={data} language={d.language} />
-        </DemoGuard>
+        {/* Swipe between pages (arrows on hover-capable screens). Not saved yet: each page is a live
+            demo with a light watermark (the real files come on share / download). */}
+        <PageSwiper
+          items={doc.pages}
+          index={current}
+          onIndexChange={setPage}
+          getKey={(p) => p.id}
+          label="Pages"
+          className="rounded-xl"
+          placeholder={<div className="skeleton aspect-[9/16] w-full rounded-xl" />}
+          render={(p) => (
+            <DemoGuard className="overflow-hidden rounded-xl">
+              <DesignView page={p} data={data} language={d.language} />
+            </DemoGuard>
+          )}
+        />
         {n > 1 && (
           <>
             <PageArrow side="left" disabled={current === 0} onClick={() => setPage(current - 1)} />
@@ -36,20 +49,9 @@ export function DraftPreview({ templateId, language, className }: { templateId?:
           </>
         )}
       </div>
-      {n > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-1.5">
-          {doc.pages.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPage(i)}
-              aria-label={`Page ${i + 1} of ${n}`}
-              aria-current={i === current}
-              className="h-2 w-2 rounded-full bg-line transition-[width,background-color] duration-300 aria-[current=true]:w-6 aria-[current=true]:bg-primary"
-            />
-          ))}
-        </div>
-      )}
+      <div className="mt-2">
+        <PagerDots count={n} index={current} onSelect={setPage} label={(i) => `Page ${i + 1} of ${n}`} />
+      </div>
     </div>
   );
 }

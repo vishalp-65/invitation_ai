@@ -49,6 +49,8 @@ const config: NextConfig = {
   images: {
     // Serve AVIF/WebP to browsers that take them (card renders shrink a lot).
     formats: ['image/avif', 'image/webp'],
+    // Optimised thumbnails stay cached a day (the source files keep their names when they change).
+    minimumCacheTTL: 86400,
     remotePatterns: [new URL(`${storageUrl}/**`)],
   },
   // Same-origin API: cookies stay first-party and no CORS preflight on every call.
@@ -79,6 +81,21 @@ const config: NextConfig = {
           { key: 'Access-Control-Allow-Origin', value: '*' },
           { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      // Design thumbnails, landing shots, OG scenes, icons and brand marks: Next serves public files
+      // with max-age=0, so phones re-checked every thumbnail on every visit. They keep their names
+      // when re-rendered, so a day fresh then a week of serve-while-refreshing (not immutable).
+      ...['/showcase/:file*', '/landing/:file*', '/og-scenes/:file*', '/icons/:file*', '/brand/:file*', '/video/:file*'].map((source) => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      })),
+      {
+        // The service worker must always be re-checked so an update (or the kill switch) lands at once.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
         ],
       },
     ];

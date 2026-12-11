@@ -92,7 +92,7 @@ function AuthInner({ mode }: { mode: 'login' | 'signup' }) {
           <Logo />
           <p className="text-sm text-ink-soft">
             <span className="max-sm:hidden">{signup ? 'Already have an account?' : L('New to {brand}?', { brand: BRAND.name })} </span>
-            <Link href={switchHref} className="font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:decoration-ink">
+            <Link href={switchHref} className="tap-pad font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:decoration-ink">
               {signup ? L('Log in') : L('Sign up')}
             </Link>
           </p>

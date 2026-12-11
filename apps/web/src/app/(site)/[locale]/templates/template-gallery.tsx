@@ -373,7 +373,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             enterKeyHint="search"
           />
           {q ? (
-            <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.05] hover:text-ink" aria-label={L('Clear search')}>
+            <button type="button" onClick={() => setQ('')} className="hit absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.05] hover:text-ink" aria-label={L('Clear search')}>
               <X className="size-4" />
             </button>
           ) : (
@@ -565,7 +565,7 @@ function Group({ title, active, defaultOpen = true, children }: { title: string;
   const [open, setOpen] = useState(defaultOpen || active > 0);
   return (
     <div className="border-t border-ink/10 py-4 first:border-t-0 first:pt-0">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 text-left touch:-my-3 touch:min-h-10">
         <span className="flex-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ink-soft">{title}</span>
         {active > 0 && <span className="grid size-5 place-items-center rounded-full bg-ink font-mono text-[0.625rem] text-ivory">{active}</span>}
         <ChevronDown className={clsx('size-4 text-ink-soft transition-transform', open && 'rotate-180')} aria-hidden />

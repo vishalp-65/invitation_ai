@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
+import { PagerDots, PageSwiper } from '@/components/ui/page-swiper';
 import { qrOnCover, useDesignData } from '@/features/editor/use-event-data';
 import { useTemplate } from '@/lib/template-hooks';
 import { useEventMedia } from './use-event-props';
@@ -72,37 +73,39 @@ export function EventDesignPreview({
         <DemoGuard marked={marked} interactive className="overflow-hidden rounded-xl">
           <DesignPlayer design={doc} data={data} language={event.language} />
         </DemoGuard>
-      ) : trying ? (
-        // A design being tried is not saved yet: the editor would open the saved one, so no link.
-        <DemoGuard marked={marked} className="overflow-hidden rounded-xl">
-          <DesignView page={doc.pages[current]!} data={data} language={event.language} />
-        </DemoGuard>
       ) : (
-        <Link
-          href={`/editor/${event.id}`}
-          className="group relative block overflow-hidden rounded-xl"
-          aria-label={t('editTheCard')}
-        >
-          <DemoGuard marked={marked}>
-            <DesignView page={doc.pages[current]!} data={data} language={event.language} />
-          </DemoGuard>
-          <span className="absolute inset-x-3 bottom-3 flex h-11 items-center justify-center gap-2 rounded-lg bg-surface/95 font-medium text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-            <Brush className="size-4" /> {t('editTheCard')}
-          </span>
-        </Link>
+        // Swipe between pages. A design being tried is not saved yet: the editor would open the
+        // saved one, so only the saved design links to the editor.
+        <PageSwiper
+          items={doc.pages}
+          index={current}
+          onIndexChange={setPage}
+          getKey={(p) => p.id}
+          label="Pages"
+          className="rounded-xl"
+          placeholder={<div className="skeleton aspect-[9/16] w-full rounded-xl" />}
+          render={(p) =>
+            trying ? (
+              <DemoGuard marked={marked} className="overflow-hidden rounded-xl">
+                <DesignView page={p} data={data} language={event.language} />
+              </DemoGuard>
+            ) : (
+              <Link href={`/editor/${event.id}`} className="group relative block overflow-hidden rounded-xl" aria-label={t('editTheCard')} draggable={false}>
+                <DemoGuard marked={marked}>
+                  <DesignView page={p} data={data} language={event.language} />
+                </DemoGuard>
+                {/* Touch screens can't hover: a small always-on pill. Mouse screens: a bar on hover. */}
+                <span className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-full bg-surface/95 px-3 text-sm font-medium text-ink can-hover:inset-x-3 can-hover:bottom-3 can-hover:top-auto can-hover:h-11 can-hover:justify-center can-hover:rounded-lg can-hover:opacity-0 can-hover:transition-opacity can-hover:group-hover:opacity-100 can-hover:group-focus-visible:opacity-100">
+                  <Brush className="size-4" aria-hidden /> {t('editTheCard')}
+                </span>
+              </Link>
+            )
+          }
+        />
       )}
-      {mode === 'card' && doc.pages.length > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2">
-          {doc.pages.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPage(i)}
-              aria-label={`Page ${i + 1}`}
-              aria-current={i === current}
-              className="size-3 rounded-full bg-line aria-[current=true]:bg-primary"
-            />
-          ))}
+      {mode === 'card' && (
+        <div className="mt-2">
+          <PagerDots count={doc.pages.length} index={current} onSelect={setPage} label={(i) => `Page ${i + 1} of ${doc.pages.length}`} />
         </div>
       )}
     </div>

@@ -236,7 +236,7 @@ export function LiveBar({ doc, nowOverride }: { doc: SiteDoc; nowOverride?: numb
             </p>
             <p className="text-sm opacity-85">{state.current ? (state.next ? `${t('Up next', 'इसके बाद')}: ${state.next.name}, ${when(state.next)}` : t('Happening now', 'अभी चल रहा है')) : when(focus)}</p>
           </div>
-          <button type="button" onClick={() => setHidden(true)} className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/15" aria-label={t('Hide', 'छिपाएँ')}>
+          <button type="button" onClick={() => setHidden(true)} className="hit relative grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/15" aria-label={t('Hide', 'छिपाएँ')}>
             <X className="size-4" />
           </button>
         </div>

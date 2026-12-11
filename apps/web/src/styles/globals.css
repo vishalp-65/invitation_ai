@@ -145,6 +145,9 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'] *)));
 @custom-variant touch (@media (pointer: coarse));
+/* A mouse-only screen: the only place where an action may hide until hover. Phones, tablets and
+ * touch laptops (any coarse pointer) always see it, since a finger can't hover. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)));
 
 /*
  * Light/dark themes. The palette tokens themselves flip, so `text-ink`, `bg-mist`,
@@ -1348,6 +1351,40 @@
   }
 }
 
+/* Small icon buttons (clear search, dismiss, row actions): on touch screens the tappable area grows
+ * 8px past every edge (a 28px button becomes 44px) without changing how it looks. The element must
+ * be positioned (relative / absolute / fixed). */
+@media (pointer: coarse) {
+  .hit::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* iOS Safari zooms the whole page into any text field under 16px when it gets focus, and doesn't
+ * zoom back out. Touch screens get 16px text in fields (unlayered, so it beats text-sm utilities). */
+@media (pointer: coarse) {
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit']), textarea, select) {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Swipe pager (components/ui/page-swiper): native scroll-snap, no visible scrollbar. Only the
+ * pager scrolls sideways, so an edge swipe doesn't also trigger the browser's back gesture. */
+.swiper {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.swiper::-webkit-scrollbar {
+  display: none;
+}
+/* Slide content never starts a native image/text drag that would fight the swipe. */
+.swiper img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 /* A wrapper around a collapsible art slot disappears with it on phones/tablets while it has no art. */
 @media (max-width: 1023px) {
   .art-wrap:has(> [data-empty]) {
@@ -1619,6 +1656,35 @@ html[data-perf='lite'] #main .animate-pulse {
 }
 html[data-perf='lite'] [style*='dot-pulse'] {
   animation: none !important;
+}
+/* Tailwind's backdrop-blur-* utilities too (sticky headers, tab bar, badges): their backgrounds are
+ * already mostly opaque, so without blur they still read; scrolling stops repainting the blur. */
+html[data-perf='lite'] [class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Phones: half-strength blur radii. Sticky glass bars repaint on every scroll frame, and a 24px
+ * blur is the costliest thing on a budget Android's GPU; at 12px the frosted look is the same. */
+@media (max-width: 640px) {
+  :root {
+    --blur-md: 8px;
+    --blur-lg: 10px;
+    --blur-xl: 12px;
+    --blur-2xl: 16px;
+    --blur-3xl: 20px;
+  }
+}
+
+/* Touch: no double-tap-to-zoom on controls, so tapping an arrow or stepper twice quickly acts twice
+ * instead of zooming the page. Pinch zoom still works everywhere. In the base layer, so a
+ * `touch-none` / `touch-pan-y` utility (drag handles, canvases, drawers) still wins. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(a, button, input, label, select, summary, textarea, [role='button'], [role='tab']) {
+      touch-action: manipulation;
+    }
+  }
 }
 
 /* Top navigation progress bar (components/layout/route-progress.tsx). Creeps toward 85% while the

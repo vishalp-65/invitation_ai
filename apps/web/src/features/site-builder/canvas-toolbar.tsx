@@ -89,7 +89,7 @@ function Swatch({ color, label, active, onClick }: { color: string; label: strin
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className="size-7 shrink-0 rounded-full border border-ink/15 outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-ink"
+      className="hit relative size-7 shrink-0 rounded-full border border-ink/15 outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-ink"
       style={{ background: color }}
     />
   );
@@ -97,7 +97,7 @@ function Swatch({ color, label, active, onClick }: { color: string; label: strin
 
 function ColorInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
-    <label title={label} className="relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-ink/30 hover:border-ink/60">
+    <label title={label} className="hit relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-ink/30 hover:border-ink/60">
       <Palette className="size-3.5 text-ink-soft" aria-hidden />
       <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0" />
     </label>
@@ -125,7 +125,7 @@ function Colors({ value, onChange, palette, none = 'Design colour' }: { value: s
     { c: '#FFFFFF', l: 'White' },
   ];
   return (
-    <div className="flex shrink-0 items-center gap-1.5 px-1" role="group" aria-label="Colour">
+    <div className="flex shrink-0 items-center gap-1.5 px-1 touch:gap-4" role="group" aria-label="Colour">
       <Swatch color="conic-gradient(#ccc 25%, #fff 0 50%, #ccc 0 75%, #fff 0)" label={none} active={!value} onClick={() => onChange(undefined)} />
       {colors.map(({ c, l }) => (
         <Swatch key={l} color={c} label={l} active={value?.toLowerCase() === c.toLowerCase()} onClick={() => onChange(c)} />
@@ -465,7 +465,7 @@ function PageTools({ doc, setDoc, palette, panel, toggle }: { doc: SiteDoc; setD
         </span>
         {preset?.name ?? (look.primary || look.accent || look.background ? 'Custom colours' : 'Colour themes')}
       </button>
-      <div className="flex shrink-0 items-center gap-1.5 px-1">
+      <div className="flex shrink-0 items-center gap-1.5 px-1 touch:gap-4">
         <ColorInput value={look.primary ?? palette.primary} onChange={(v) => setDoc((d) => void (d.look.primary = v))} label="Main colour" />
         <ColorInput value={look.accent ?? palette.accent} onChange={(v) => setDoc((d) => void (d.look.accent = v))} label="Accent colour" />
         <ColorInput value={look.background ?? palette.background} onChange={(v) => setDoc((d) => void (d.look.background = v))} label="Background colour" />

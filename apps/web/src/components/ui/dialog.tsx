@@ -2,7 +2,62 @@
 
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
+
+/**
+ * Phones show a dialog as a bottom sheet: dragging its header down follows the finger, and a long
+ * or quick enough pull closes it (a short one springs back). Larger screens ignore it.
+ */
+function useSheetDrag(ref: RefObject<HTMLDialogElement | null>, onClose: () => void) {
+  const start = useRef<{ y: number; t: number; id: number; moved: boolean } | null>(null);
+  const dy = useRef(0);
+  const sheet = () => window.matchMedia('(max-width: 639px)').matches;
+  return {
+    down(e: PointerEvent<HTMLElement>) {
+      if (!e.isPrimary || e.pointerType === 'mouse' || !sheet()) return;
+      start.current = { y: e.clientY, t: performance.now(), id: e.pointerId, moved: false };
+      dy.current = 0;
+    },
+    move(e: PointerEvent<HTMLElement>) {
+      const s = start.current;
+      const el = ref.current;
+      if (!s || !el) return;
+      const d = Math.max(0, e.clientY - s.y);
+      if (!s.moved && d < 6) return;
+      if (!s.moved) {
+        s.moved = true;
+        e.currentTarget.setPointerCapture(s.id);
+        el.style.transition = 'none';
+      }
+      dy.current = d;
+      el.style.transform = `translate3d(0, ${d}px, 0)`;
+    },
+    up(e: PointerEvent<HTMLElement>) {
+      const s = start.current;
+      const el = ref.current;
+      start.current = null;
+      if (!s?.moved || !el) return;
+      if (e.currentTarget.hasPointerCapture(s.id)) e.currentTarget.releasePointerCapture(s.id);
+      const velocity = dy.current / Math.max(1, performance.now() - s.t);
+      const close = dy.current > Math.min(140, el.offsetHeight * 0.25) || (dy.current > 30 && velocity > 0.5);
+      el.style.transition = 'transform 0.22s var(--ease-out-quint)';
+      el.style.transform = close ? 'translate3d(0, 100%, 0)' : '';
+      const reset = () => {
+        el.style.transition = '';
+        el.style.transform = '';
+      };
+      if (close) {
+        setTimeout(() => {
+          onClose();
+          // The sheet is closed by now; clear the inline styles for the next open.
+          requestAnimationFrame(reset);
+        }, 200);
+      } else {
+        setTimeout(reset, 240);
+      }
+    },
+  };
+}
 
 /**
  * Native <dialog>: focus trap, Esc and focus return for free; slides up as a sheet on phones.
@@ -29,6 +84,7 @@ export function Dialog({
   const titleId = useId();
   /** Only a press that starts AND ends on the backdrop closes it, so drag-selecting text out of a field doesn't. */
   const pressedBackdrop = useRef(false);
+  const sheetDrag = useSheetDrag(ref, onClose);
 
   useEffect(() => {
     const el = ref.current;
@@ -68,7 +124,17 @@ export function Dialog({
       }}
       className={`fixed m-0 mt-auto w-full max-w-none animate-[sheet-up_0.2s_var(--ease-out-quint)] rounded-t-[var(--radius-card)] border border-ink/15 bg-ivory p-0 text-ink backdrop:bg-[var(--color-overlay)] sm:m-auto sm:rounded-[var(--radius-card)] ${size === 'lg' ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-6 py-4">
+      {/* Phones: the sheet's grab handle (drag the header down to close). */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-center sm:hidden">
+        <span className="h-1 w-10 rounded-full bg-ink/20" />
+      </div>
+      <div
+        className="flex touch-none items-center justify-between gap-4 border-b border-ink/10 px-6 py-4 sm:touch-auto"
+        onPointerDown={sheetDrag.down}
+        onPointerMove={sheetDrag.move}
+        onPointerUp={sheetDrag.up}
+        onPointerCancel={sheetDrag.up}
+      >
         <h2 id={titleId} className="min-w-0 text-balance break-words text-2xl">
           {title}
         </h2>

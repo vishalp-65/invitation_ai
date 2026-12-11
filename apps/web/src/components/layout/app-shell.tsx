@@ -5,7 +5,8 @@ import { LayoutGrid, Menu, Package, Palette, PanelLeftClose, PanelLeftOpen, Plus
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSwipeDismiss } from '@/lib/use-swipe-dismiss';
 import { useMe } from '@/lib/hooks';
 import { ThemeToggle } from '@/lib/theme';
 import { Logo } from './logo';
@@ -109,23 +110,9 @@ function useDrawer() {
       if (!mq.matches) back?.focus({ preventScroll: true });
     };
   }, [open]);
-  // Swipe the drawer back toward its edge to close it (left in LTR, right in Urdu).
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const onTouchStart = useCallback((e: TouchEvent) => {
-    const p = e.touches[0];
-    touch.current = e.touches.length === 1 && p ? { x: p.clientX, y: p.clientY } : null;
-  }, []);
-  const onTouchEnd = useCallback((e: TouchEvent) => {
-    const start = touch.current;
-    const p = e.changedTouches[0];
-    touch.current = null;
-    if (!start || !p) return;
-    const dx = p.clientX - start.x;
-    // Mostly sideways, so scrolling the nav never closes it.
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(p.clientY - start.y) * 1.5) return;
-    if (document.documentElement.dir === 'rtl' ? dx > 0 : dx < 0) setOpen(false);
-  }, []);
-  return { open, setOpen, close, trigger, panel, onTouchStart, onTouchEnd };
+  // Swipe the drawer back toward its edge to close it (left in LTR, right in Urdu); it follows the finger.
+  const swipe = useSwipeDismiss(() => (document.documentElement.dir === 'rtl' ? 'right' : 'left'), close);
+  return { open, setOpen, close, trigger, panel, swipe };
 }
 
 /**
@@ -166,11 +153,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         // Modal only while it's the open drawer; on desktop it's a plain landmark.
         role={drawer.open ? 'dialog' : undefined}
         aria-modal={drawer.open || undefined}
-        onTouchStart={drawer.onTouchStart}
-        onTouchEnd={drawer.onTouchEnd}
+        {...(drawer.open ? drawer.swipe : {})}
         data-tip-side={rtl ? 'left' : 'right'}
         data-tip-delay="150"
-        className="app-sidebar fixed inset-y-0 start-0 z-50 flex flex-col border-e border-ink/10 bg-ivory lg:z-40"
+        className="app-sidebar fixed inset-y-0 start-0 z-50 flex touch-pan-y flex-col border-e border-ink/10 bg-ivory lg:z-40"
       >
         <div className="sb-head flex h-14 shrink-0 items-center gap-2 border-b border-ink/10 px-5 lg:h-16">
           <Logo className="sb-label" />
@@ -330,11 +316,19 @@ function TabLink({ item, label, active }: { item: NavItem; label: string; active
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={clsx(
-          'flex h-14 flex-col items-center justify-center gap-1 font-mono text-[0.625rem] transition-colors',
-          active ? 'text-ink' : 'text-ink-soft',
+          'group/tab flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors',
+          active ? 'font-medium text-ink' : 'text-ink-soft',
         )}
       >
-        <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+        {/* Active tab: the icon sits in a soft pill (easier to spot at a glance than a colour change). */}
+        <span
+          className={clsx(
+            'grid h-7 w-12 place-items-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-out-quint)] group-active/tab:scale-90',
+            active && 'bg-ink/[0.08]',
+          )}
+        >
+          <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+        </span>
         <span className="max-w-full truncate">{label}</span>
       </Link>
     </li>

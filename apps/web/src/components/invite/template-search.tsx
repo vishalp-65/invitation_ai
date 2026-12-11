@@ -87,7 +87,7 @@ export function TemplateSearchBar({
             enterKeyHint="search"
           />
           {state.q && (
-            <button type="button" onClick={() => onChange({ ...state, q: '' })} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-soft hover:bg-ink/[0.04]" aria-label={L('Clear search')}>
+            <button type="button" onClick={() => onChange({ ...state, q: '' })} className="hit absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-soft hover:bg-ink/[0.04]" aria-label={L('Clear search')}>
               <X className="size-4" />
             </button>
           )}

@@ -177,6 +177,8 @@ export function StoriesLayout({ doc, started }: { doc: SiteDoc; started: boolean
     setIndex(i);
     viewer.current?.scrollIntoView({ behavior: 'smooth' });
   };
+  const press = useRef<{ x: number; y: number; t: number } | null>(null);
+  const skipClick = useRef(false);
   const running = started && visible && !paused && !done;
   const story = stories[index]!;
 
@@ -184,13 +186,38 @@ export function StoriesLayout({ doc, started }: { doc: SiteDoc; started: boolean
     <>
       <section
         ref={viewer}
-        className="inv-stories relative h-[100svh] w-full select-none overflow-hidden bg-black"
+        className="inv-stories relative h-[100svh] w-full touch-pan-y select-none overflow-hidden bg-black [-webkit-touch-callout:none]"
         aria-roledescription="stories"
         aria-label={L.title}
-        onPointerDown={() => setPaused(true)}
-        onPointerUp={() => setPaused(false)}
-        onPointerCancel={() => setPaused(false)}
+        // Like a phone's stories: hold to pause (release doesn't skip), swipe sideways to move, tap
+        // the left third to go back and the rest to go on.
+        onPointerDown={(e) => {
+          press.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+          // A swipe or long press on touch sends no click, so a skip left by the last press ends here.
+          skipClick.current = false;
+          setPaused(true);
+        }}
+        onPointerUp={(e) => {
+          setPaused(false);
+          const p = press.current;
+          press.current = null;
+          if (!p) return;
+          const dx = e.clientX - p.x;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - p.y)) {
+            skipClick.current = true;
+            if (dx < 0) next();
+            else prev();
+          } else if (performance.now() - p.t > 350) skipClick.current = true;
+        }}
+        onPointerCancel={() => {
+          press.current = null;
+          setPaused(false);
+        }}
         onClick={(e) => {
+          if (skipClick.current) {
+            skipClick.current = false;
+            return;
+          }
           if ((e.target as HTMLElement).closest('[data-tap-through="no"]')) return;
           const r = e.currentTarget.getBoundingClientRect();
           if (e.clientX - r.left < r.width * 0.33) prev();
@@ -227,7 +254,7 @@ export function StoriesLayout({ doc, started }: { doc: SiteDoc; started: boolean
             </span>
             <span className="text-sm font-semibold [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">{L.handle}</span>
             <span className="text-sm opacity-80">· {L.occasion}</span>
-            <button type="button" data-tap-through="no" onClick={finish} className="ml-auto grid size-9 place-items-center" aria-label={t('Skip stories', 'स्टोरी छोड़ें')}>
+            <button type="button" data-tap-through="no" onClick={finish} className="hit relative ml-auto grid size-9 place-items-center" aria-label={t('Skip stories', 'स्टोरी छोड़ें')}>
               <X className="size-6" />
             </button>
           </div>

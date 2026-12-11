@@ -216,11 +216,11 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
                   <span aria-hidden>{ICON_EMOJI[functionIcon(f.name)] ?? '🌸'}</span>
                   {f.name || t('functionN', { n: i + 1 })}
                 </span>
-                <span className="flex text-ink-soft">
+                <span className="flex text-ink-soft touch:gap-4">
                   <button
                     type="button"
                     aria-label={t('moveUp')}
-                    className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
+                    className="hit relative grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
                   >
@@ -229,7 +229,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
                   <button
                     type="button"
                     aria-label={t('moveDown')}
-                    className="grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
+                    className="hit relative grid size-8 place-items-center rounded hover:bg-ink/[0.04] disabled:opacity-30"
                     disabled={i === fns.length - 1}
                     onClick={() => move(i, 1)}
                   >
@@ -238,7 +238,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
                   <button
                     type="button"
                     aria-label={t('removeFn')}
-                    className="grid size-8 place-items-center rounded text-sindoor hover:bg-sindoor/10 disabled:opacity-30"
+                    className="hit relative grid size-8 place-items-center rounded text-sindoor hover:bg-sindoor/10 disabled:opacity-30"
                     disabled={fns.length <= 1}
                     onClick={() => setFns((l) => l.filter((x) => x.key !== f.key))}
                   >

@@ -286,11 +286,11 @@ export function RibbonSchedule({ section }: { section: SiteSectionOf<'schedule'>
               <h3 className="inv-display text-xl leading-snug">{f.name}</h3>
               {f.venueName && <p className="mt-0.5 text-sm opacity-80">{f.venueName}</p>}
               {f.dressCode && <p className="mt-0.5 text-sm italic opacity-70">{f.dressCode}</p>}
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold">
-                <a href={safeHref(f.mapUrl) ?? mapsUrl([f.venueName, f.venueAddress].filter(Boolean).join(', '))} target="_blank" rel="noopener" className="inline-flex items-center gap-1 underline underline-offset-4">
+              <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+                <a href={safeHref(f.mapUrl) ?? mapsUrl([f.venueName, f.venueAddress].filter(Boolean).join(', '))} target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--inv-primary-a28)] px-4 transition-transform active:scale-95">
                   <MapPin className="size-3.5" aria-hidden /> {t('Route', 'रास्ता')}
                 </a>
-                <a href={preview ? undefined : publicUrl('calendar.ics', { fn: f.id })} className="inline-flex items-center gap-1 underline underline-offset-4">
+                <a href={preview ? undefined : publicUrl('calendar.ics', { fn: f.id })} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--inv-primary-a28)] px-4 transition-transform active:scale-95">
                   <CalendarPlus className="size-3.5" aria-hidden /> {t('Save', 'सहेजें')}
                 </a>
               </div>

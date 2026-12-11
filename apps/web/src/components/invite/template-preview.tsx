@@ -13,9 +13,10 @@ import {
 import { clsx } from 'clsx';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Film, Globe, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DesignView } from '@/components/design/design-view';
 import { Dialog } from '@/components/ui/dialog';
+import { PageSwiper } from '@/components/ui/page-swiper';
 import { track } from '@/lib/track';
 import { DesignPoster } from '@/components/invite/design-poster';
 import { SiteDesignFonts } from '@/components/invite/site-design-grid';
@@ -83,6 +84,7 @@ export function TemplatePreview({
   const sample = useSampleDesign(t, hi);
   const [page, setPage] = useState<number | null>(null);
   const [view, setView] = useState<View>('card');
+  const strip = useRef<HTMLDivElement>(null);
   const L = useL();
   // Open each design on its cover (names + date), not the blessing page, and as the card.
   useEffect(() => {
@@ -98,6 +100,14 @@ export function TemplatePreview({
 
   const pages = sample?.doc.pages ?? [];
   const current = sample ? Math.min(page ?? coverPageIndex(sample.doc), pages.length - 1) : 0;
+  // Swiping the big preview keeps its thumbnail in view (the strip scrolls only itself, not the dialog).
+  useEffect(() => {
+    const el = strip.current;
+    const thumb = el?.children[current] as HTMLElement | undefined;
+    if (!el || !thumb) return;
+    const left = thumb.offsetLeft - (el.clientWidth - thumb.offsetWidth) / 2;
+    el.scrollTo({ left, behavior: 'smooth' });
+  }, [current]);
   const occasions = t
     ? t.eventTypes === 'all'
       ? [hi ? 'हर अवसर' : 'Any occasion']
@@ -180,12 +190,24 @@ export function TemplatePreview({
               ) : (
               <>
               <div className="relative">
-                <DesignView
-                  key={`${t.id}-${current}`}
-                  page={pages[current]!}
-                  data={sample.data}
-                  language={sample.language}
-                  className="overflow-hidden rounded-xl border border-ink/10"
+                {/* Swipe between pages on touch screens; arrows and the thumbnails below drive the same pager. */}
+                <PageSwiper
+                  key={t.id}
+                  items={pages}
+                  index={current}
+                  onIndexChange={setPage}
+                  getKey={(p) => p.id}
+                  label={hi ? 'पेज' : 'Pages'}
+                  className="rounded-xl"
+                  placeholder={<div className="skeleton aspect-[9/16] w-full rounded-xl" />}
+                  render={(p) => (
+                    <DesignView
+                      page={p}
+                      data={sample.data}
+                      language={sample.language}
+                      className="overflow-hidden rounded-xl border border-ink/10"
+                    />
+                  )}
                 />
                 {pages.length > 1 && (
                   <>
@@ -204,7 +226,8 @@ export function TemplatePreview({
               </div>
               {pages.length > 1 && (
                 <div
-                  className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+                  ref={strip}
+                  className="relative mt-3 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]"
                   role="tablist"
                   aria-label={hi ? 'पेज' : 'Pages'}
                 >

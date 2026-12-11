@@ -49,7 +49,7 @@ export function MapLinkField({ value, onChange }: { value: string; onChange: (ur
           setOpen(true);
           setJustOpened(true);
         }}
-        className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+        className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline touch:min-h-10">
         <MapIcon className="size-4" aria-hidden />
         {t('addMap')}
       </button>

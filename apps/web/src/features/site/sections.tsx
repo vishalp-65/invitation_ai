@@ -3,8 +3,9 @@
 import { getSiteDesign, type SiteDoc, type SiteSection, type SiteSectionOf } from '@cardai/shared';
 import { MandalaWatermark } from '@cardai/templates/art';
 import { Character, SceneStill } from './lazy-art';
-import { BedDouble, Bus, CalendarPlus, ChevronDown, Clock, Hotel, MapPin, Phone, Shirt } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { BedDouble, Bus, CalendarPlus, ChevronDown, Clock, Hotel, MapPin, Phone, Shirt, X } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { PageSwiper } from '@/components/ui/page-swiper';
 import { safeHref, useSite } from './context';
 import { HeroPhotoBg } from './photo-bg';
 import { CoverPhoto } from './cover-photo';
@@ -461,28 +462,69 @@ function Venue({ section }: { section: SiteSectionOf<'venue'> }) {
 
 // ---------------- media ----------------
 
-function Lightbox({ src, onClose }: { src: string | null; onClose: () => void }) {
+/** Full-screen photos: swipe (or arrow keys) between them, tap outside a photo or Esc to close. */
+function Lightbox({ photos, index, onIndex, onClose }: { photos: string[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
+  const open = index !== null;
+  const count = photos.length;
   useEffect(() => {
-    if (!src) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (index === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose();
+      // The pager handles arrows itself when it has focus (and marks them handled).
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      const next = index + step;
+      if (!step || next < 0 || next >= count) return;
+      e.preventDefault();
+      onIndex(next);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [src, onClose]);
-  if (!src) return null;
+  }, [index, count, onClose, onIndex]);
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = prev;
+    };
+  }, [open]);
+  if (index === null) return null;
   return (
-    <button type="button" onClick={onClose} className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-4" aria-label="Close photo">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className="inv-enter max-h-full max-w-full rounded-xl object-contain" />
-    </button>
+    <div role="dialog" aria-modal="true" aria-label="Photos" className="fixed inset-0 z-50 flex flex-col bg-black/95">
+      <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm tabular-nums text-white/75">
+        <span>{photos.length > 1 ? `${index + 1} / ${photos.length}` : ''}</span>
+        <button type="button" onClick={onClose} aria-label="Close photo" autoFocus className="grid size-11 place-items-center rounded-full bg-white/10 text-white active:scale-95">
+          <X className="size-5" aria-hidden />
+        </button>
+      </div>
+      <PageSwiper
+        items={photos}
+        index={index}
+        onIndexChange={onIndex}
+        getKey={(src, i) => `${i}:${src}`}
+        label="Photos"
+        className="inv-enter min-h-0 flex-1"
+        slideClassName="h-full"
+        render={(src) => (
+          <div className="flex h-full items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" decoding="async" draggable={false} className="max-h-full max-w-full rounded-xl object-contain" />
+          </div>
+        )}
+      />
+    </div>
   );
 }
 
 export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout: 'grid' | 'masonry' | 'carousel'; motion: SiteSection['motion'] }) {
   const { thumb } = useSite();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const close = useCallback(() => setOpen(null), []);
   // Grid tiles load the ~480 px copy (a tenth of the bytes); the big carousel and the lightbox use the full photo.
-  const img = (src: string, cls: string, small = true) => (
-    <button type="button" onClick={() => setOpen(src)} className="block w-full overflow-hidden rounded-[16px]">
+  const img = (src: string, i: number, cls: string, small = true) => (
+    <button type="button" onClick={() => setOpen(i)}className="block w-full overflow-hidden rounded-[16px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={small ? thumb(src) : src} alt="" loading="lazy" decoding="async" className={`${cls} w-full object-cover transition-transform duration-700 hover:scale-105`} />
     </button>
@@ -491,9 +533,9 @@ export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout
     <>
       {layout === 'carousel' ? (
         <div className="inv-carousel -mx-5 flex gap-4 overflow-x-auto px-5 pb-2">
-          {photos.map((src) => (
+          {photos.map((src, i) => (
             <div key={src} className="w-[78%] shrink-0 sm:w-[46%]">
-              {img(src, 'aspect-[3/4]', false)}
+              {img(src, i, 'aspect-[3/4]', false)}
             </div>
           ))}
         </div>
@@ -501,7 +543,7 @@ export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((src, i) => (
             <Reveal key={src} motion={motion} delay={i % 3}>
-              {img(src, 'aspect-square')}
+              {img(src, i, 'aspect-square')}
             </Reveal>
           ))}
         </div>
@@ -509,12 +551,12 @@ export function PhotoGrid({ photos, layout, motion }: { photos: string[]; layout
         <div className="columns-2 gap-3 sm:columns-3 [&>*]:mb-3">
           {photos.map((src, i) => (
             <Reveal key={src} motion={motion} delay={i % 3} className="break-inside-avoid">
-              {img(src, '')}
+              {img(src, i, '')}
             </Reveal>
           ))}
         </div>
       )}
-      <Lightbox src={open} onClose={() => setOpen(null)} />
+      <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={close} />
     </>
   );
 }

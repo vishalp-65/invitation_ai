@@ -113,7 +113,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
           <Link
             href={href(t)}
             onClick={() => track('template_select', { templateId: t.id })}
-            className="absolute inset-x-2 bottom-2 hidden h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-xs font-medium text-on-primary opacity-0 transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
+            className="absolute inset-x-2 bottom-2 hidden h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-xs font-medium text-on-primary transition-[opacity,transform] duration-200 hover:bg-primary-hover lg:inline-flex can-hover:translate-y-1 can-hover:opacity-0 can-hover:group-hover/tile:translate-y-0 can-hover:group-hover/tile:opacity-100 can-hover:focus-visible:opacity-100"
           >
             {hi ? 'यह डिज़ाइन चुनें' : 'Use this design'}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -126,7 +126,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
               track('template_select', { templateId: t.id, props: { oneTap: true } });
               onUse(t);
             }}
-            className="absolute bottom-2.5 left-2.5 hidden h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-on-primary transition-[opacity,transform] duration-200 hover:bg-primary-hover focus-visible:opacity-100 lg:inline-flex lg:translate-y-1 lg:opacity-0 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100"
+            className="absolute bottom-2.5 left-2.5 hidden h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-on-primary transition-[opacity,transform] duration-200 hover:bg-primary-hover lg:inline-flex can-hover:translate-y-1 can-hover:opacity-0 can-hover:group-hover/tile:translate-y-0 can-hover:group-hover/tile:opacity-100 can-hover:focus-visible:opacity-100"
           >
             {useLabel}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -139,7 +139,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
               track('template_view', { templateId: t.id });
               onPreview(t);
             }}
-            className="absolute bottom-2.5 right-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-ivory/95 px-3.5 text-xs font-medium text-ink backdrop-blur transition-[opacity,transform] duration-200 hover:bg-surface lg:translate-y-1 lg:opacity-0 lg:group-hover/tile:translate-y-0 lg:group-hover/tile:opacity-100 lg:focus-visible:opacity-100"
+            className="absolute bottom-2.5 right-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-ivory/95 px-3.5 text-xs font-medium text-ink backdrop-blur transition-[opacity,transform] duration-200 hover:bg-surface can-hover:translate-y-1 can-hover:opacity-0 can-hover:group-hover/tile:translate-y-0 can-hover:group-hover/tile:opacity-100 can-hover:focus-visible:opacity-100"
           >
             <Eye className="size-3.5" aria-hidden />
             Preview
