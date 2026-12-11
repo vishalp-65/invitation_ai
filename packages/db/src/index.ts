@@ -4,3 +4,4 @@ export * as schema from './schema.js';
 export { and, asc, desc, eq, gt, gte, inArray, lte, isNotNull, isNull, lt, ne, or, sql, count, ilike } from 'drizzle-orm';
 export type { SQL } from 'drizzle-orm';
 export * from './errors.js';
+export * from './migrations.js';

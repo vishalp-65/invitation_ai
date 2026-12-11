@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { controlClass } from '@/components/ui/field';
 import { api, apiFetch, ApiError } from '@/lib/api';
 import { qk, useMe } from '@/lib/hooks';
+import { setSessionHint } from '@/lib/session-hint';
 import { useL } from '@/lib/use-l';
 
 interface SessionRow {
@@ -58,6 +59,7 @@ export function DevicesSection({ row }: { row: (label: string, hint: string, con
     setError(undefined);
     try {
       await api('/auth/logout-all', { method: 'POST' });
+      setSessionHint(false);
       qc.setQueryData(qk.me, null);
       qc.clear();
       router.push('/login');
@@ -181,6 +183,7 @@ export function DeleteAccountButton() {
     setError(undefined);
     try {
       await api('/account/delete', { method: 'POST', json: { code } });
+      setSessionHint(false);
       qc.setQueryData(qk.me, null);
       qc.clear();
       router.push('/?deleted=1');

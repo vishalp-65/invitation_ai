@@ -5,6 +5,7 @@ import { BRAND, QUEUES } from '@cardai/shared';
 import { BullModule } from '@nestjs/bullmq';
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ENV, loadEnv, type Env } from '../config/env.js';
+import { CacheBus } from './cache-bus.js';
 
 interface Closable {
   end(): Promise<void>;
@@ -47,6 +48,7 @@ const readHandle = env.DATABASE_URL_READ ? createDb(env.DATABASE_URL_READ, { max
     { provide: DB_READ, useValue: readHandle?.db ?? dbHandle.db },
     { provide: PG_POOL_READ, useValue: readHandle?.pool ?? null },
     { provide: REDIS, useFactory: () => createRedis(env.REDIS_URL) },
+    { provide: CacheBus, useFactory: (redis: Redis) => new CacheBus(redis), inject: [REDIS] },
     {
       provide: STORAGE,
       useFactory: () => storageFromEnv(env),
@@ -61,7 +63,7 @@ const readHandle = env.DATABASE_URL_READ ? createDb(env.DATABASE_URL_READ, { max
         }),
     },
   ],
-  exports: [ENV, DB, DB_READ, PG_POOL, REDIS, STORAGE, OPENROUTER, BullModule],
+  exports: [ENV, DB, DB_READ, PG_POOL, REDIS, CacheBus, STORAGE, OPENROUTER, BullModule],
 })
 export class InfraModule implements OnApplicationShutdown {
   constructor(

@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { LAYOUT_KITS } from '@/features/site/layouts/kit';
 import { PhotoField, type EditorCtx } from './section-editor';
+import { ColorButton } from '@/components/design-controls/color-picker';
 
 /**
  * "Customise this design" for layout designs (chat, boarding pass, newspaper…): the layout's
@@ -117,10 +118,7 @@ export function LayoutPanel({ doc, setDoc, ctx, language, photoUrls }: { doc: Si
                 ['accent', 'Second colour', design.palette.accent],
               ] as const
             ).map(([key, label, def]) => (
-              <label key={key} className="flex items-center gap-2 text-sm font-medium">
-                <input type="color" value={doc.look[key] ?? def} onChange={(e) => setDoc((d) => void (d.look[key] = e.target.value.toUpperCase()))} className="size-10 cursor-pointer rounded-full border border-ink/10" />
-                {label}
-              </label>
+              <ColorButton key={key} label={label} value={doc.look[key] ?? def} onChange={(c) => setDoc((d) => void (d.look[key] = c.toUpperCase()))} docColors={[design.palette.primary, design.palette.accent]} />
             ))}
             {(doc.look.primary || doc.look.accent) && (
               <button type="button" onClick={() => setDoc((d) => void ((d.look.primary = undefined), (d.look.accent = undefined)))} className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">

@@ -11,6 +11,7 @@ import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { GoogleButton } from './google-button';
 import { OtpInput } from './otp-input';
+import { setSessionHint } from '@/lib/session-hint';
 import { track } from '@/lib/track';
 
 type Mode = 'login' | 'signup';
@@ -421,6 +422,7 @@ export function AuthFlow({
   const returnTo = next ?? (typeof window === 'undefined' ? '/dashboard' : window.location.pathname + window.location.search);
 
   function signedIn(user: MeResponse, isNew: boolean) {
+    setSessionHint(true);
     qc.setQueryData(qk.me, user);
     if (isNew && !user.name) return setAskName(user);
     onDone(user);

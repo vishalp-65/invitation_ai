@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Chip, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { uploadPhoto } from '@/lib/upload';
 import { PhotoEditor, type EditablePhoto } from '@/features/event/photo-editor';
+import { ColorButton } from '@/components/design-controls/color-picker';
 
 export interface EditorCtx {
   eventId: string;
@@ -344,12 +345,12 @@ function TypeFields({ section, set, ctx }: { section: SiteSection; set: (patch: 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   {d.colors.map((c, i) => (
                     <span key={i} className="relative">
-                      <input
-                        type="color"
+                      <ColorButton
+                        label={`Colour ${i + 1}`}
+                        showLabel={false}
                         value={c}
-                        aria-label={`Colour ${i + 1}`}
-                        onChange={(e) => s({ colors: d.colors.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)) })}
-                        className="size-10 cursor-pointer rounded-full border border-ink/10"
+                        onChange={(v) => s({ colors: d.colors.map((x, j) => (j === i ? v.toUpperCase() : x)) })}
+                        docColors={d.colors}
                       />
                       <button
                         type="button"

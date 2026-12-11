@@ -17,7 +17,7 @@ import { OCCASION_SLUGS } from '@/features/occasions/routes';
  */
 export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   // app/(app)
-  'admin', 'auth', 'builder', 'create', 'dashboard', 'designer', 'dev', 'editor', 'email', 'host', 'login', 'signup',
+  'admin', 'auth', 'builder', 'create', 'dashboard', 'designer', 'dev', 'editor', 'email', 'host', 'login', 'review', 'signup',
   // app/(guest) and other root routes
   'i', 's', 'preview', 'og', 'apple-icon', 'opengraph-image', 'icon', 'manifest',
 ]);

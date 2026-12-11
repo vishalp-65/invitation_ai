@@ -30,10 +30,13 @@ export function EventDesignPreview({
   event,
   mode,
   templateId,
+  photoUrls,
 }: {
   event: EventDto;
   mode: 'card' | 'video';
   templateId?: string;
+  /** Photos already resolved (the family review page, which has no signed-in media API). Also makes the preview read-only. */
+  photoUrls?: string[];
 }) {
   const t = useTranslations('event');
   const trying = Boolean(templateId && templateId !== event.templateId);
@@ -41,13 +44,14 @@ export function EventDesignPreview({
     event.design && !trying ? undefined : trying ? templateId : event.templateId,
   );
   const marked = !event.features.includes(mode === 'video' ? 'video_hd' : 'image_hd');
-  const { data: media } = useEventMedia(event.id);
+  const { data: media } = useEventMedia(event.id, !photoUrls);
   const photos = useMemo(
     () =>
+      photoUrls ??
       event.settings.photoAssetIds
         .map((id) => media?.find((m) => m.id === id)?.url)
         .filter((u): u is string => Boolean(u)),
-    [event.settings.photoAssetIds, media],
+    [event.settings.photoAssetIds, media, photoUrls],
   );
   const raw = useDesignData(event, photos, mode === 'video' ? 'video' : 'image');
   const doc = useMemo(() => {
@@ -85,7 +89,7 @@ export function EventDesignPreview({
           className="rounded-xl"
           placeholder={<div className="skeleton aspect-[9/16] w-full rounded-xl" />}
           render={(p) =>
-            trying ? (
+            trying || photoUrls ? (
               <DemoGuard marked={marked} className="overflow-hidden rounded-xl">
                 <DesignView page={p} data={data} language={event.language} />
               </DemoGuard>

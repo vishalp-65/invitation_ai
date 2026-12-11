@@ -4,7 +4,7 @@ import type { MetadataRoute } from 'next';
 const base = process.env.NEXT_PUBLIC_APP_URL ?? BRAND.url;
 
 /** Private app areas and API routes: never useful in search, and they waste crawl budget. */
-const PRIVATE = ['/api/', '/admin', '/dashboard', '/editor', '/builder', '/designer', '/preview', '/dev', '/auth', '/email', '/host'];
+const PRIVATE = ['/api/', '/admin', '/dashboard', '/editor', '/builder', '/designer', '/preview', '/review', '/dev', '/auth', '/email', '/host'];
 
 /**
  * AI search and assistant crawlers, allowed by name so answer engines can read and cite the

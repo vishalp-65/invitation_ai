@@ -187,14 +187,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
                 {active(n.href) && <ActiveDot />}
               </Link>
             ))}
-            <Link
-              href="/designer"
-              aria-current={active('/designer') ? 'page' : undefined}
-              className={linkCls(active('/designer'))}
-            >
-              {t('sell')}
-              {active('/designer') && <ActiveDot />}
-            </Link>
+            {/* "Sell designs" is for designers, not hosts: it lives in the footer and the account menu. */}
           </SlidingNav>
 
           <div className="ml-auto flex items-center gap-1">
@@ -781,9 +774,11 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
               </Link>
             );
           })}
-          <Link href="/designer" className={row}>
-            <Store className="size-5 text-ink-soft" /> {t('sell')}
-          </Link>
+          {me && (
+            <Link href="/designer" className={row}>
+              <Store className="size-5 text-ink-soft" /> {t('sell')}
+            </Link>
+          )}
           {me?.role === 'admin' && (
             <Link href="/admin" className={row}>
               <ShieldCheck className="size-5 text-ink-soft" /> {t('admin')}
@@ -791,7 +786,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
           )}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-hairline p-4">
+        <div className="flex flex-col gap-3 border-t border-hairline p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between text-sm">
             <span className="text-ink-soft">{t('language')}</span>
             <button

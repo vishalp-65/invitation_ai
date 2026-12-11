@@ -4,6 +4,7 @@ import type { EventDto, MeResponse, RenderDto } from '@cardai/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { api, ApiError } from './api';
+import { mayBeSignedIn, setSessionHint } from './session-hint';
 import { track } from './track';
 
 export const qk = {
@@ -30,6 +31,9 @@ export function useMe() {
   const q = useQuery({
     queryKey: qk.me,
     queryFn: async () => {
+      // No session cookie (the proxy keeps the cai_in hint in step with it): signed out, and no
+      // /auth/me + /auth/refresh pair of 401s on every page a visitor opens.
+      if (!mayBeSignedIn()) return null;
       try {
         return await api<MeResponse>('/auth/me');
       } catch (e) {
@@ -76,6 +80,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSuccess: () => {
+      setSessionHint(false);
       qc.setQueryData(qk.me, null);
       qc.clear();
     },

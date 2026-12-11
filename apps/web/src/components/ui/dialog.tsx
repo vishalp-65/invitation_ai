@@ -147,7 +147,7 @@ export function Dialog({
           <X className="size-4.5" aria-hidden />
         </button>
       </div>
-      <div className={`overflow-y-auto overscroll-contain px-6 py-6 ${size === 'lg' ? 'max-h-[85dvh]' : 'max-h-[75dvh]'}`}>{children}</div>
+      <div className={`overflow-y-auto overscroll-contain px-6 py-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] ${size === 'lg' ? 'max-h-[85dvh]' : 'max-h-[75dvh]'}`}>{children}</div>
     </dialog>
   );
 }

@@ -46,6 +46,8 @@ interface EventSummary {
   firstStartsAt: string | null;
   guestCount: number;
   comingCount: number;
+  /** Replies from the family review link. */
+  familyReplies?: number;
   /** A co-host's view of someone else's invitation (only the owner can delete). */
   shared: boolean;
   paid: boolean;
@@ -347,6 +349,14 @@ function stepsFor(e: EventSummary): Step[] {
   const live = e.status === 'published';
   const steps: Array<Step & { ownerOnly?: boolean }> = [
     { done: true, label: 'Design and details saved', hint: 'Change wording, dates or design any time.', cta: 'Edit', href: `${base}?tab=edit`, ownerOnly: true },
+    {
+      done: (e.familyReplies ?? 0) > 0 || e.viewCount > 0,
+      label: 'Have family check it',
+      hint: 'Send a preview to Papa or Mummy. They approve or suggest a change, no sign-in.',
+      cta: 'Send for review',
+      href: `${base}?tab=share#family-review`,
+      ownerOnly: true,
+    },
     { done: live, label: 'Publish your invitation link', hint: 'Makes your website live so guests can open it.', cta: 'Publish', href: `${base}?tab=share` },
     { done: e.guestCount > 0, label: 'Add your guest list', hint: 'Paste names or import contacts to send personal links.', cta: 'Add guests', href: `${base}?tab=guests` },
     {

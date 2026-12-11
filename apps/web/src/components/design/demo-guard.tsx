@@ -32,8 +32,9 @@ export function DemoMark() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
       <span
-        className="absolute left-1/2 top-1/2 whitespace-nowrap font-sans font-bold tracking-[0.14em]"
-        style={{ fontSize: '7.5cqw', transform: 'translate(-50%, -50%) rotate(-28deg)', color: 'rgba(255,255,255,0.2)', textShadow: '0 0 2px rgba(0,0,0,0.22)' }}
+        className="absolute left-1/2 top-1/2 whitespace-nowrap font-sans font-medium tracking-[0.22em]"
+        // Faint on purpose: people judge the design here. Strong marks stay on free downloaded files only.
+        style={{ fontSize: '5cqw', transform: 'translate(-50%, -50%) rotate(-28deg)', color: 'rgba(255,255,255,0.1)', textShadow: '0 0 1px rgba(0,0,0,0.1)' }}
       >
         PREVIEW · noyta
       </span>

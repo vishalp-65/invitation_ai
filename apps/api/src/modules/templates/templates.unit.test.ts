@@ -1,6 +1,7 @@
 import { BUILTIN_TEMPLATES, hydrateTemplates, type CompactTemplate } from '@cardai/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { FilterTagsService } from '../filter-tags/filter-tags.module.js';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { TemplatesService, type AdminTemplate } from './templates.service.js';
 
 // The real module reads the environment (DB, Redis) on import.
@@ -11,7 +12,8 @@ const fakeTags = { onChange: vi.fn(), annotate: vi.fn(async (x: unknown) => x) }
 
 /** A service whose DB load is replaced by a counter over the built-in catalogue. */
 function service(delayMs = 0) {
-  const svc = new TemplatesService({} as never, fakeTags);
+  // A real bus over a Redis stub: publish runs the local handler (no subscriber without duplicate()).
+  const svc = new TemplatesService({} as never, fakeTags, new CacheBus({ publish: async () => 0 } as never));
   const items: AdminTemplate[] = BUILTIN_TEMPLATES.map((t, i) => ({ ...t, hidden: i === 1, featured: i === 5, uses: i }));
   const load = vi.fn(() => new Promise<AdminTemplate[]>((r) => setTimeout(() => r(items), delayMs)));
   (svc as unknown as { load: typeof load }).load = load;
@@ -56,5 +58,25 @@ describe('TemplatesService cache', () => {
     const { items, missing } = hydrateTemplates((JSON.parse(compact.body) as { items: CompactTemplate[] }).items, (id) => byId.get(id));
     expect(missing).toEqual([]);
     expect(items.map((t) => t.id)).toEqual((JSON.parse(full.body) as { items: { id: string }[] }).items.map((t) => t.id));
+  });
+});
+
+describe('CacheBus', () => {
+  it('runs local handlers on publish and ignores its own messages from Redis', async () => {
+    const published: string[] = [];
+    let onMessage: ((channel: string, raw: string) => void) | undefined;
+    const sub = { on: (_e: string, fn: typeof onMessage) => (onMessage = fn), subscribe: async () => 1, quit: async () => 'OK' };
+    const redis = { publish: async (_c: string, m: string) => (published.push(m), 1), duplicate: () => sub };
+    const bus = new CacheBus(redis as never);
+    const hits: string[] = [];
+    bus.on('offers', () => hits.push('offers'));
+    bus.publish('offers');
+    expect(hits).toEqual(['offers']);
+    // Its own message comes back from Redis: already handled, so ignored.
+    onMessage!('cache:invalidate', published[0]!);
+    expect(hits).toEqual(['offers']);
+    // Another instance's message runs the handler.
+    onMessage!('cache:invalidate', JSON.stringify({ name: 'offers', from: 'other' }));
+    expect(hits).toEqual(['offers', 'offers']);
   });
 });

@@ -86,7 +86,7 @@ export function TemplateCoverflow({ hi, limit = 14, className }: { hi: boolean; 
       return {
         id: f.id,
         title: f.name,
-        subtitle: `${occasion(t, hi)} · ${colours}${t.premium ? ' · Premium' : ''}`,
+        subtitle: `${occasion(t, hi)} · ${colours}${t.premium ? (hi ? ' · सिग्नेचर' : ' · Signature') : ''}`,
         image: `/showcase/${t.id}.jpg`,
         description: hi
           ? 'यह डिज़ाइन इमेज कार्ड, वीडियो और वेबसाइट, तीनों में मिलता है। अपने नाम डालकर मुफ़्त में देखें।'

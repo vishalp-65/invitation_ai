@@ -122,7 +122,12 @@
     "savedBody": "वेबसाइट का लिंक चालू है। कार्ड इमेज और वीडियो पूरी क्वालिटी में तब बनते हैं जब आप उन्हें शेयर या डाउनलोड करते हैं।",
     "emailReport": "मुझे रिपोर्ट ईमेल करें",
     "emailReportSent": "रिपोर्ट {email} पर भेज दी गई",
-    "emailReportHint": "पिछले 7 दिनों के व्यू, RSVP और शुभकामनाएँ, आपके इनबॉक्स में।"
+    "emailReportHint": "पिछले 7 दिनों के व्यू, RSVP और शुभकामनाएँ, आपके इनबॉक्स में।",
+    "closeTab": "बंद करें",
+    "guestList": "मेहमानों की सूची",
+    "headcount": "जवाब और गिनती",
+    "familyButton": "परिवार और सह-मेज़बान",
+    "reuseDetails": "इन्हीं जानकारियों से नया निमंत्रण"
   },
   "send": {
     "title": "पूरी सूची को भेजें, हर मेहमान एक टैप में",
@@ -217,7 +222,11 @@
     "previewView": "प्रीव्यू देखें",
     "previewNote": "डिज़ाइन जाँचने के लिए वॉटरमार्क वाला हल्की क्वालिटी का प्रीव्यू। भेजने या डाउनलोड करने पर पूरी क्वालिटी की फ़ाइल बनती है।",
     "outdated": "पुराना",
-    "hubOnShare": "शेयर करने पर बनेगा"
+    "hubOnShare": "शेयर करने पर बनेगा",
+    "hubPrint": "छपाई के लिए PDF",
+    "hubGifts": "शगुन और उपहार",
+    "makingEta": "बन रहा है… {progress}% · लगभग {n} {unit, select, sec {सेकंड} other {मिनट}} बाकी",
+    "readyTitle": "तैयार"
   },
   "edit": {
     "saved": "सहेजा गया",
@@ -869,7 +878,8 @@
     "saveIntro": "आपका निमंत्रण तैयार है। इसे सेव करने और इसका लिंक पाने के लिए एक बार साइन इन करें। आपकी भरी हुई जानकारी नहीं मिटेगी।",
     "targetAsk": "इसे बदलें या नया बनाएं?",
     "targetAskBody": "इन्हीं जानकारियों वाला एक निमंत्रण पहले से है: “{title}”। उसे बदलने पर उसका लिंक, मेहमान और जवाब वैसे ही रहेंगे।",
-    "targetNewFull": "नया निमंत्रण बनाएं"
+    "targetNewFull": "नया निमंत्रण बनाएं",
+    "reuseFailed": "उस निमंत्रण की जानकारी नहीं मिल सकी।"
   },
   "picker": {
     "chooseDate": "तारीख चुनें",
@@ -1704,7 +1714,39 @@
     "Occasion type": "अवसर का प्रकार",
     "Mood": "मूड",
     "With your photo": "आपकी फ़ोटो के साथ",
-    "No photo needed": "फ़ोटो की ज़रूरत नहीं"
+    "No photo needed": "फ़ोटो की ज़रूरत नहीं",
+    "Could not send․ Please try again․": "भेजा नहीं जा सका। फिर से कोशिश करें।",
+    "This review link is not valid any more․": "यह रिव्यू लिंक अब काम नहीं करता।",
+    "Ask the family member who sent it for a new link․": "जिन्होंने भेजा है, उनसे नया लिंक माँगें।",
+    "Open the invitation website": "निमंत्रण वेबसाइट खोलें",
+    "Please review": "कृपया देख लें",
+    "Check the names, dates and venue․ Then tell the family if it looks good or what to change․": "नाम, तारीख़ और जगह देख लें। फिर बताएँ कि सब ठीक है या क्या बदलना है।",
+    "Thank you! Your reply was sent․": "धन्यवाद! आपका जवाब भेज दिया गया।",
+    "Send another reply": "एक और जवाब भेजें",
+    "Looks good": "सब ठीक है",
+    "Suggest a change": "बदलाव बताएँ",
+    "What should change?": "क्या बदलना है?",
+    "e․g․ Spell Nani’s name as Kamla Devi": "जैसे: नानी का नाम कमला देवी लिखें",
+    "A note (optional)": "कोई बात (चाहें तो)",
+    "Your name": "आपका नाम",
+    "e․g․ Papa": "जैसे: पापा",
+    "Send reply": "जवाब भेजें",
+    "Replies so far": "अब तक के जवाब",
+    "says it looks good": "ने कहा सब ठीक है",
+    "suggested a change": "ने बदलाव बताया",
+    "Something went wrong": "कुछ गड़बड़ हो गई",
+    "Please check our invitation before we send it to guests: {url} ․ Tap “Looks good” or tell us what to change․": "मेहमानों को भेजने से पहले हमारा निमंत्रण देख लें: {url} . “सब ठीक है” दबाएँ या बताएँ क्या बदलना है।",
+    "Link copied": "लिंक कॉपी हो गया",
+    "Ask family to review": "परिवार से जँचवाएँ",
+    "Send a preview to Papa, Mummy or anyone in the family․ They can say “looks good” or suggest a change, without signing in․": "पापा, मम्मी या परिवार में किसी को भी प्रीव्यू भेजें। वे बिना साइन इन किए “सब ठीक है” कह सकते हैं या बदलाव बता सकते हैं।",
+    "Send for review on WhatsApp": "WhatsApp पर जाँचने भेजें",
+    "Copy review link": "रिव्यू लिंक कॉपी करें",
+    "Copy link": "लिंक कॉपी करें",
+    "{n} looks good": "{n} ने ठीक कहा",
+    "{n} changes asked": "{n} बदलाव माँगे",
+    "No replies yet․ They will show here․": "अभी कोई जवाब नहीं। जवाब यहाँ दिखेंगे।",
+    "New link (the old one stops working)": "नया लिंक (पुराना बंद हो जाएगा)",
+    "Turn off the review link": "रिव्यू लिंक बंद करें"
   },
   "deleteInvite": {
     "action": "निमंत्रण हटाएँ",

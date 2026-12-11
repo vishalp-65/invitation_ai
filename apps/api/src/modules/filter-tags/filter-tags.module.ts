@@ -4,6 +4,7 @@ import { Controller, Delete, Get, Global, Header, Inject, Injectable, Module, No
 import { z } from 'zod';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.decorators.js';
 import { ZBody } from '../../common/zod.js';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 import { AdminAccessModule, AdminGuard, AdminScopes } from '../admin/admin-access.js';
 
@@ -32,13 +33,24 @@ export class FilterTagsService {
   private cache: { at: number; rows: FilterTag[] } | null = null;
   private listeners: Array<() => void> = [];
 
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly bus: CacheBus,
+  ) {
+    bus.on('filter-tags', () => this.changedLocal());
+  }
 
+  /** Called on this instance when tags change here or on another instance. */
   onChange(fn: () => void) {
     this.listeners.push(fn);
   }
 
+  /** Runs the local handlers here and tells every other API instance. */
   private changed() {
+    this.bus.publish('filter-tags');
+  }
+
+  private changedLocal() {
     this.cache = null;
     for (const fn of this.listeners) fn();
   }

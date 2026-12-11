@@ -9,7 +9,7 @@ import { reveal, revealStep } from './reveal';
 /** Splits "Card + Video + Site Premium" / "HD card, no watermark" into bullet points. */
 const bullets = (d: string) =>
   d
-    .split(/\s*(?:,|\+|:)\s*/)
+    .split(/\s*(?:,|\+|:|;)\s*/)
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
@@ -114,7 +114,7 @@ export function StudioPricing({ hi, plans }: { hi: boolean; plans: PricedProduct
                 <div className="mb-8">
                   <div className="flex items-baseline gap-2">
                     <span className="font-display text-5xl">{formatINR(p.pricePaise)}</span>
-                    {p.mrpPaise && <s className="text-sm text-ink-soft">{formatINR(p.mrpPaise)}</s>}
+                    {p.wasPaise && <s className="text-sm text-ink-soft">{formatINR(p.wasPaise)}</s>}
                   </div>
                   <p className="mt-2 font-mono text-xs text-ink-soft">{hi ? 'प्रति निमंत्रण, एक बार' : 'per invitation, one time'}</p>
                 </div>

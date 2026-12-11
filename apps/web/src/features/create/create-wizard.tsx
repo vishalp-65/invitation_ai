@@ -57,6 +57,8 @@ function Wizard() {
   const [askTarget, setAskTarget] = useState<{ id: string; title: string } | null>(null);
   /** The occasion a deep link asked for: the account's latest invitation is only offered if it matches. */
   const linkedType = useRef<string | null>(null);
+  /** Opened as /create?from=<id>: that invitation's details are loaded instead of the latest one's. */
+  const fromLink = useRef(Boolean(search.get('from')));
 
   // Deep links: /create?type=griha-pravesh, or a design picked on the gallery (&template=… for a
   // card, &site=… for a video / website design).
@@ -129,7 +131,7 @@ function Wizard() {
   // ever). Its design step then offers to change that invitation's design rather than duplicate it.
   useEffect(() => {
     const s = useDraft.getState();
-    if (!me || s.prefilled || s.source === 'scan' || s.names.some((n) => n.trim()) || s.functions.some((f) => f.venueName.trim())) return;
+    if (!me || fromLink.current || s.prefilled || s.source === 'scan' || s.names.some((n) => n.trim()) || s.functions.some((f) => f.venueName.trim())) return;
     let cancelled = false;
     void (async () => {
       const done = () => useDraft.getState().set({ prefilled: true });
@@ -153,6 +155,26 @@ function Wizard() {
       cancelled = true;
     };
   }, [me]);
+
+  // "New invitation with these details" (the invitation page): that invitation's names, family and
+  // venues, with the occasion asked again (a reception after the wedding, a mundan after the baby).
+  const fromId = search.get('from');
+  useEffect(() => {
+    if (!fromId || !me || !/^[0-9a-f-]{36}$/i.test(fromId)) return;
+    let cancelled = false;
+    void api<EventDto>(`/events/${fromId}`)
+      .then((ev) => {
+        if (cancelled) return;
+        useDraft.getState().fromEvent(ev);
+        useDraft.getState().set({ step: 0 });
+        track('details_reused', { props: { from: 'link' } });
+      })
+      .catch(() => toast.error(t('reuseFailed')))
+      .finally(() => router.replace('/create', { scroll: false }));
+    return () => {
+      cancelled = true;
+    };
+  }, [fromId, me, router, t]);
 
   // On the step that ends in Create, warm up sign-in (providers + Google's script) so the dialog opens instantly.
   const qc = useQueryClient();

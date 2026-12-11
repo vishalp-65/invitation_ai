@@ -126,7 +126,9 @@ export class EventDeletionService {
            h as (delete from short_aliases where event_id = ${eventId}),
            i as (delete from event_members where event_id = ${eventId}),
            j as (delete from event_functions where event_id = ${eventId}),
-           k as (update ai_generations set input = '{}'::jsonb, output = null, error = null where event_id = ${eventId})
+           k as (update ai_generations set input = '{}'::jsonb, output = null, error = null where event_id = ${eventId}),
+           l as (delete from event_feedback where event_id = ${eventId}),
+           m as (delete from event_review_links where event_id = ${eventId})
       delete from media_assets where event_id = ${eventId} returning storage_key as key`);
 
     return [

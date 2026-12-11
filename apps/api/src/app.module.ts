@@ -31,6 +31,7 @@ import { FilterTagsModule } from './modules/filter-tags/filter-tags.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
 import { UserTemplatesModule } from './modules/user-templates/user-templates.module.js';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -70,6 +71,7 @@ const isDev = process.env.NODE_ENV !== 'production';
     ErrorsModule,
     WhatsAppModule,
     PrintModule,
+    ReviewsModule,
     MarketplaceModule,
     UserTemplatesModule,
     AdminModule,

@@ -1,6 +1,7 @@
 import { featureFlags, type Database } from '@cardai/db';
 import { BUILTIN_FLAG_KEYS, BUILTIN_FLAGS, flagOn, type BuiltinFlag, type FlagDto, type PublicFlagsDto } from '@cardai/shared';
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 
 /** Read on almost every request (maintenance guard), changed rarely: a 10 s in-process cache. */
@@ -15,10 +16,16 @@ export class FlagsService {
   private cache: { at: number; map: Map<string, FlagDto> } | null = null;
   private loading: Promise<Map<string, FlagDto>> | null = null;
 
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly bus: CacheBus,
+  ) {
+    bus.on('flags', () => (this.cache = null));
+  }
 
+  /** Drops this cache here and on every other API instance. */
   invalidate() {
-    this.cache = null;
+    this.bus.publish('flags');
   }
 
   async all(): Promise<Map<string, FlagDto>> {

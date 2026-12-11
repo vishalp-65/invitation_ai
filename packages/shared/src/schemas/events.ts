@@ -205,3 +205,36 @@ export interface EventDto {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------------------------------------------------------- family review
+
+/** What family sends from the no-login review link. */
+export const reviewFeedbackSchema = z.object({
+  name: text(60).min(1),
+  verdict: z.enum(['approve', 'change']),
+  message: text(1000).optional(),
+});
+export type ReviewFeedbackInput = z.infer<typeof reviewFeedbackSchema>;
+
+export interface ReviewFeedbackDto {
+  id: string;
+  name: string;
+  verdict: 'approve' | 'change';
+  message: string | null;
+  createdAt: string;
+}
+
+/** The host's review link (null `url`: turned off). */
+export interface ReviewLinkDto {
+  url: string | null;
+}
+
+/** What the review page shows: the invitation as a watermarked preview, and what family said. */
+export interface ReviewPageDto {
+  event: EventDto;
+  /** Event photos in `settings.photoAssetIds` order (the page cannot call the signed-in media API). */
+  photos: string[];
+  /** The live website, once published. */
+  siteUrl: string | null;
+  feedback: ReviewFeedbackDto[];
+}

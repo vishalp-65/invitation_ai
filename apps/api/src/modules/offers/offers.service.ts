@@ -15,6 +15,7 @@ import {
 } from '@cardai/shared';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { DbExecutor } from '../../common/db.js';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
 import { FlagsService } from '../flags/flags.service.js';
 
@@ -61,10 +62,14 @@ export class OffersService {
     @Inject(DB) private readonly db: Database,
     @Inject(STORAGE) private readonly storage: S3Storage,
     private readonly flags: FlagsService,
-  ) {}
+    private readonly bus: CacheBus,
+  ) {
+    bus.on('offers', () => (this.cache = null));
+  }
 
+  /** Drops this cache here and on every other API instance. */
   invalidate() {
-    this.cache = null;
+    this.bus.publish('offers');
   }
 
   async active(): Promise<ActiveOffersDto> {

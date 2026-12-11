@@ -79,13 +79,13 @@ export default async function TemplatesPage({ params }: LocaleParams) {
     <>
       <JsonLd data={templatesJsonLd()} />
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 lg:pt-12">
+      <main id="main" className="mx-auto max-w-[1400px] px-6 pb-20 pt-6 sm:pt-10 lg:px-12 lg:pt-12">
         <div className="max-w-4xl">
-          <span className="kicker mb-3">Designs</span>
-          <h1 className="text-4xl leading-tight tracking-tight lg:text-5xl">
+          <span className="kicker mb-3 max-sm:hidden">Designs</span>
+          <h1 className="text-3xl leading-tight tracking-tight sm:text-4xl lg:text-5xl">
             Invitation <span className="text-ink-soft">designs.</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft sm:mt-3 sm:text-base">
             Image cards, video invites and invitation websites. One invitation makes all three, so pick what matters most to you now and change the rest any time.
           </p>
         </div>

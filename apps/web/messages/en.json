@@ -122,7 +122,12 @@
     "savedBody": "The website link is live. The card image and video are made in full quality when you share or download them.",
     "emailReport": "Email me a report",
     "emailReportSent": "Report sent to {email}",
-    "emailReportHint": "Views, RSVPs and wishes from the last 7 days, in your inbox."
+    "emailReportHint": "Views, RSVPs and wishes from the last 7 days, in your inbox.",
+    "closeTab": "Close",
+    "guestList": "Guest list",
+    "headcount": "Replies & headcount",
+    "familyButton": "Family & co-hosts",
+    "reuseDetails": "New invitation with these details"
   },
   "send": {
     "title": "Send to a whole list, one tap each",
@@ -217,7 +222,11 @@
     "previewView": "View preview",
     "previewNote": "Low-quality preview with a watermark, for checking your design. Share or download makes the full-quality file.",
     "outdated": "Out of date",
-    "hubOnShare": "Made when you share"
+    "hubOnShare": "Made when you share",
+    "hubPrint": "Print-ready PDF",
+    "hubGifts": "Shagun & gifts",
+    "makingEta": "Making it… {progress}% · about {n} {unit, select, sec {sec} other {min}} left",
+    "readyTitle": "Ready"
   },
   "edit": {
     "saved": "Saved",
@@ -869,7 +878,8 @@
     "saveIntro": "Your invitation is ready. Sign in once to save it and get its link. Nothing you entered is lost.",
     "targetAsk": "Update it or make a new one?",
     "targetAskBody": "You already have an invitation with these details: “{title}”. Updating it keeps its link, guests and replies.",
-    "targetNewFull": "Make a new invitation"
+    "targetNewFull": "Make a new invitation",
+    "reuseFailed": "Could not load that invitation's details."
   },
   "picker": {
     "chooseDate": "Choose a date",

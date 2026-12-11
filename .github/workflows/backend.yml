@@ -52,8 +52,37 @@ jobs:
       - run: npm ci
       - run: npx turbo run typecheck lint test --filter=@cardai/api... --filter=@cardai/worker...
 
+  # Money paths against a real, throwaway Postgres (payments.int.test.ts skips itself without one).
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx turbo run build --filter=@cardai/api^...
+      - run: node packages/db/dist/migrate.js
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      # Every *.int.test.ts (payments, invitation deletion, ...).
+      - run: npx vitest run .int.test
+        working-directory: apps/api
+
   build:
-    needs: verify
+    needs: [verify, integration]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40

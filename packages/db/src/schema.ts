@@ -456,6 +456,36 @@ export const eventMembers = pgTable(
   (t) => [uniqueIndex('event_members_email_uq').on(t.eventId, t.email), index('event_members_user_idx').on(t.userId)],
 );
 
+/** Family review: one no-login link per invitation (the key is the secret); reset or turned off by the host. */
+export const eventReviewLinks = pgTable(
+  'event_review_links',
+  {
+    eventId: uuid()
+      .primaryKey()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    key: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('event_review_links_key_idx').on(t.key)],
+);
+
+/** What family said through the review link: "looks good" or "please change …". */
+export const eventFeedback = pgTable(
+  'event_feedback',
+  {
+    id: id(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    /** approve | change */
+    verdict: text().$type<'approve' | 'change'>().notNull(),
+    message: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('event_feedback_event_idx').on(t.eventId, t.createdAt)],
+);
+
 /** Shagun / gifts: guests say what they sent (UPI, cash, gift) and hosts keep a thank-you list. */
 export const siteGifts = pgTable(
   'site_gifts',

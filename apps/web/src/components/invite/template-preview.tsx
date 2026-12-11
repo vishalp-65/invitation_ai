@@ -258,14 +258,11 @@ export function TemplatePreview({
             {/* Details */}
             <div className="flex flex-col">
               <div className="flex flex-wrap items-center gap-2">
-                {t.premium ? (
+                {/* Same price as every card design: free to make, ₹79 for HD. Signature = hand-drawn ornament layer. */}
+                {t.premium && (
                   <span className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] bg-ink/[0.04] px-2.5 text-sm font-medium">
                     <Crown className="size-3.5 text-gold" aria-hidden />{' '}
-                    {hi ? 'प्रीमियम' : 'Premium'}
-                  </span>
-                ) : (
-                  <span className="inline-flex h-7 items-center rounded-[var(--radius-control)] bg-ink/[0.04] px-2.5 text-sm font-medium">
-                    {hi ? 'मुफ़्त' : 'Free'}
+                    {hi ? 'सिग्नेचर' : 'Signature'}
                   </span>
                 )}
                 {t.designer && (

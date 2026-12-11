@@ -27,7 +27,7 @@ interface Props {
   useLabel?: string;
   /** Gallery: clicking the art opens a preview; `href` becomes a hover "Use this design" button. */
   onOpen?: (t: TemplateDefinition) => void;
-  /** Show colourway count and Free/Premium under the name. */
+  /** Show colourway count and "Signature" (a look, not a price) under the name. */
   meta?: boolean;
   hi?: boolean;
 }
@@ -65,7 +65,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
       )}
       {t.premium && (
         <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
-          <Crown className="size-3 text-amber" /> Premium
+          <Crown className="size-3 text-amber" /> {hi ? 'सिग्नेचर' : 'Signature'}
         </span>
       )}
       {matched && !isSelected && (
@@ -152,8 +152,8 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
           {meta && (
             <p className="mt-1 truncate font-mono text-[0.6875rem] text-ink-soft">
               {variants.length > 1 ? (hi ? `${variants.length} रंग` : `${variants.length} colourways`) : hi ? '1 रंग' : '1 colourway'}
-              {' · '}
-              {t.premium ? (hi ? 'प्रीमियम' : 'Premium') : hi ? 'मुफ़्त' : 'Free'}
+              {/* Every card design costs the same; "Signature" marks the hand-drawn ornament layer, not a price. */}
+              {t.premium && (hi ? ' · सिग्नेचर' : ' · Signature')}
             </p>
           )}
         </div>

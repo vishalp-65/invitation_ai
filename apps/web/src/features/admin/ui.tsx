@@ -286,7 +286,7 @@ export const EVENT_LABELS: Record<string, string> = {
 /** Sticky action bar for multi-select. */
 export function BulkBar({ count, onClear, children }: { count: number; onClear: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+    <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
       <div className="flex max-w-full flex-wrap items-center gap-2 border border-ink/20 bg-ivory px-4 py-2.5">
         <span className="mr-2 font-mono text-xs">{count} selected</span>
         {children}

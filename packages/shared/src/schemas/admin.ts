@@ -195,6 +195,11 @@ export interface PricedProduct extends Omit<Product, 'code'> {
   sortOrder?: number;
   /** Price in code / admin override, before any sale. */
   basePricePaise: number;
+  /**
+   * The only crossed-out price customers see: the pre-sale price, set only while a real sale runs.
+   * A standing MRP is never shown as a discount (it reads as a permanent fake offer).
+   */
+  wasPaise?: number;
   sale?: { id: string; name: string; percentOff: number };
   /** Taken off sale by an admin. */
   disabled?: boolean;

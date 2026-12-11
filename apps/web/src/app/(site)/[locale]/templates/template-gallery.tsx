@@ -72,9 +72,25 @@ const PRICE_FACET: Facet = {
   ],
 };
 
+/**
+ * Every card design costs the same (free to make, ₹79 for HD), so on cards the `premium` flag is a
+ * look, not a price: "Signature" designs carry the hand-drawn ornament layer. Same id and URL param as
+ * PRICE_FACET, so links keep working.
+ */
+const CARD_STYLE_FACET: Facet = {
+  id: 'price',
+  label: 'Detail',
+  labelHi: 'सजावट',
+  display: 'chips',
+  options: [
+    { id: 'free', label: 'Simple', labelHi: 'सादा' },
+    { id: 'premium', label: 'Signature', labelHi: 'सिग्नेचर' },
+  ],
+};
+
 /** One-tap shortcuts above the results: [facet, option]. Admin tags of the first custom facet join them. */
 const QUICK: Array<[string, string]> = [
-  ['price', 'free'],
+  ['price', 'premium'],
   ['photo', 'with'],
   ['style', 'floral'],
   ['style', 'royal'],
@@ -156,7 +172,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const facets = useMemo(() => [PRICE_FACET, ...buildFacets(tags).filter((f) => f.id !== 'group')], [tags]);
+  const facets = useMemo(() => [CARD_STYLE_FACET, ...buildFacets(tags).filter((f) => f.id !== 'group')], [tags]);
   const tagMap = useMemo(() => tagFacetMap(tags), [tags]);
   const [sel, setSel] = useState<FacetSelection>(() => {
     const s = selectionFromParams(params, [PRICE_FACET, ...buildFacets()]);
@@ -333,7 +349,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
   return (
     <>
       {/* What to make: the card catalog, or the cinematic designs as a video or a website. */}
-      <div className={inApp ? 'mt-5' : 'mt-7'}>
+      <div className={inApp ? 'mt-5' : 'mt-5 sm:mt-7'}>
         <div className="grid max-w-sm grid-cols-3 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="tablist" aria-label={L('What are you making?')}>
           {(
             [
@@ -355,7 +371,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             </button>
           ))}
         </div>
-        <p className="mt-3 max-w-2xl text-sm text-ink-soft">{formatHint}</p>
+        {/* Phones: the page intro already says this; keep the designs closer to the top. */}
+        <p className="mt-3 hidden max-w-2xl text-sm text-ink-soft sm:block">{formatHint}</p>
       </div>
 
       {/* Search */}
@@ -469,7 +486,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
         {/* Results */}
         <section aria-live="polite" aria-busy={isLoading}>
           <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="font-mono text-xs text-ink-soft">
+            <p className="font-mono text-[0.6875rem] text-ink-soft sm:text-xs">
               {siteMode ? (
                 format === 'video' ? L('{n} video designs', { n: siteDesigns.length }) : L('{n} website designs', { n: siteDesigns.length })
               ) : isLoading ? (
@@ -481,7 +498,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             <ActiveChips q={q} onClearQ={() => setQ('')} sel={siteMode ? (sel.price ? { price: sel.price } : {}) : sel} facets={facets} onChange={setSel} hi={hi} onReset={resetAll} />
             <label className={clsx('ml-auto items-center gap-2 text-sm text-ink-soft', siteMode ? 'hidden' : 'flex')}>
               <span className="hidden font-mono text-xs sm:inline">{L('Sort')}</span>
-              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-auto min-w-40 !rounded-[var(--radius-control)] text-sm" aria-label={L('Sort designs')}>
+              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-32 min-w-0 !rounded-[var(--radius-control)] text-sm sm:w-auto sm:min-w-40" aria-label={L('Sort designs')}>
                 {SORTS.map(([id, en, h]) => (
                   <option key={id} value={id}>
                     {hi ? h : L(en)}

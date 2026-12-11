@@ -98,8 +98,9 @@ function applySale(code: string, base: number, mrp: number | undefined, sale: Sa
   return {
     basePricePaise: base,
     pricePaise: price,
-    // On sale, the pre-sale price is the honest strike-through when there is no MRP.
+    // Kept for the admin dashboard; customer-facing prices strike through `wasPaise` only.
     mrpPaise: mrp ?? (onSale ? base : undefined),
+    ...(onSale && price < base ? { wasPaise: base } : {}),
     ...(onSale ? { sale: { id: sale.id, name: sale.name, percentOff: sale.percentOff } } : {}),
   };
 }

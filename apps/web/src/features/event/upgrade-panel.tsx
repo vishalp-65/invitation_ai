@@ -183,7 +183,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
             const p = products[code]!;
             const q = coupon?.quotes[code];
             const pay = q ? q.totalPaise : p.pricePaise;
-            const was = q ? p.pricePaise : p.mrpPaise;
+            const was = q ? p.pricePaise : p.wasPaise;
             const save = was && was > pay ? Math.round((1 - pay / was) * 100) : 0;
             const owned = p.features.every((f) => event.features.includes(f)) && !p.credits;
             const hl = p.highlight && !owned;

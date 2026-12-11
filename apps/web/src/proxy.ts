@@ -1,6 +1,7 @@
 import { isReservedLink, LINK_SEGMENT_PATTERN, UI_LOCALES } from '@cardai/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 import { APP_SEGMENTS, hasHindi, localePath } from '@/i18n/site';
+import { SESSION_HINT_COOKIE } from '@/lib/session-hint';
 
 const LOCALE_COOKIE = 'locale';
 const UI_LOCALE_SET: ReadonlySet<string> = new Set(UI_LOCALES);
@@ -75,7 +76,21 @@ function withGeo(req: NextRequest, res: NextResponse): NextResponse {
   return res;
 }
 
+function withSessionHint(req: NextRequest, res: NextResponse): NextResponse {
+  const has = req.cookies.has('cai_at') || req.cookies.has('cai_s');
+  const hinted = req.cookies.has(SESSION_HINT_COOKIE);
+  if (has && !hinted) res.cookies.set(SESSION_HINT_COOKIE, '1', { path: '/', maxAge: 60 * 24 * 3600, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:' });
+  else if (!has && hinted) res.cookies.delete(SESSION_HINT_COOKIE);
+  return res;
+}
+
+/** Page responses also keep the `cai_in` sign-in hint in step (see lib/session-hint). */
 export function proxy(req: NextRequest) {
+  const out = route(req);
+  return out instanceof Promise ? out : withSessionHint(req, out);
+}
+
+function route(req: NextRequest): NextResponse | Promise<NextResponse> {
   const host = req.headers.get('host')?.split(':')[0]?.toLowerCase();
   const path = req.nextUrl.pathname;
 

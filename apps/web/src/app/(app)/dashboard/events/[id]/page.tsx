@@ -2,12 +2,12 @@
 
 import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Brush, CalendarDays, Check, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users } from 'lucide-react';
+import { Brush, CalendarDays, Check, CopyPlus, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { PageSkeleton } from '@/components/ui/skeletons';
@@ -31,20 +31,27 @@ const PrintPanel = dynamic(() => import('@/features/event/print-panel').then((m)
 const GiftsPanel = dynamic(() => import('@/features/event/gifts-panel').then((m) => m.GiftsPanel), { loading: panelLoading });
 const FamilyPanel = dynamic(() => import('@/features/event/family-panel').then((m) => m.FamilyPanel), { loading: panelLoading });
 
-/** `edit`: hidden from co-hosts who may only manage guests or view. */
+/**
+ * `edit`: hidden from co-hosts who may only manage guests or view.
+ * Only three tabs are always shown (Share, Guests, Details). The rest open from the place they
+ * belong: Print from the card tile, Shagun from the website tile, Co-hosts and Upgrade from the
+ * header. While one of those is open it shows as a fourth tab with a close button.
+ */
 const TABS = [
   { id: 'share', label: 'Share & download', icon: Send, edit: false },
-  { id: 'edit', label: 'Details', icon: Pencil, edit: true },
   { id: 'guests', label: 'Guests', icon: Users, edit: false },
-  { id: 'rsvp', label: 'Replies', icon: MessageSquareReply, edit: false },
+  { id: 'edit', label: 'Details', icon: Pencil, edit: true },
   { id: 'gifts', label: 'Shagun', icon: Gift, edit: false },
   { id: 'family', label: 'Co-hosts', icon: HeartHandshake, edit: false },
   { id: 'upgrade', label: 'Upgrade', icon: Crown, edit: true },
   { id: 'print', label: 'Print', icon: Printer, edit: true },
 ] as const;
 
-/** Always visible; the rest (Shagun, Co-hosts, Upgrade, Print) sit under "More". */
-const PRIMARY_TABS = new Set<string>(['share', 'edit', 'guests', 'rsvp']);
+const PRIMARY_TABS = new Set<string>(['share', 'guests', 'edit']);
+/** Old links (emails, the WhatsApp bot) still say ?tab=rsvp: replies now live inside Guests. */
+const TAB_ALIASES: Record<string, TabId> = { rsvp: 'guests' };
+/** What counts as "fully upgraded" for the header's Upgrade button. */
+const UPGRADED = ['image_hd', 'video_hd', 'website_premium'];
 
 const dayMs = 86_400_000;
 /** Whole calendar days from today to `iso` (negative once passed). */
@@ -60,8 +67,11 @@ function EventWorkspace() {
   const search = useSearchParams();
   const router = useRouter();
   const { data: event, isLoading, error } = useEvent(id);
-  const initialTab = TABS.find((t) => t.id === search.get('tab'))?.id;
+  const askedTab = search.get('tab') ?? '';
+  const initialTab = TAB_ALIASES[askedTab] ?? TABS.find((t) => t.id === askedTab)?.id;
   const [tab, setTab] = useState<TabId>(search.get('upgrade') ? 'upgrade' : (initialTab ?? 'share'));
+  /** Guests tab: the list, or replies & headcount (?tab=rsvp opens the replies). */
+  const [guestView, setGuestView] = useState<'list' | 'replies'>(askedTab === 'rsvp' ? 'replies' : 'list');
   const [mode, setMode] = useState<'card' | 'video'>('card');
   const justCreated = search.get('created') === '1';
   const [showPreview, setShowPreview] = useState(false);
@@ -77,11 +87,15 @@ function EventWorkspace() {
   const tabs = TABS.filter((t) => canEdit || !t.edit);
   const current = tabs.some((t) => t.id === tab) ? tab : 'share';
 
-  const goUpgrade = () => {
-    if (!canEdit) return;
-    setTab('upgrade');
+  const open = (id: TabId) => {
+    setTab(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  const goUpgrade = () => {
+    if (!canEdit) return;
+    open('upgrade');
+  };
+  const contextTab = tabs.find((tb) => tb.id === current && !PRIMARY_TABS.has(tb.id));
 
   return (
     <div>
@@ -97,11 +111,15 @@ function EventWorkspace() {
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
         <div className="min-w-0">
-          <EventHeader event={event} />
+          <EventHeader
+            event={event}
+            onFamily={tabs.some((tb) => tb.id === 'family') ? () => open('family') : undefined}
+            onUpgrade={canEdit && !UPGRADED.every((f) => event.features.includes(f)) ? goUpgrade : undefined}
+          />
 
           {/* Underline tabs on a solid strip: sticky under the header, no blur. */}
           <div className="sticky top-14 z-10 lg:top-0 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-            <div role="tablist" aria-label="Invitation tools" className="-mb-px flex gap-6 sm:gap-7">
+            <div role="tablist" aria-label="Invitation tools" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-7">
               {tabs.filter((tb) => PRIMARY_TABS.has(tb.id)).map((tb) => (
                 <button
                   key={tb.id}
@@ -115,15 +133,52 @@ function EventWorkspace() {
                   {t(`tabs.${tb.id}`)}
                 </button>
               ))}
-              <MoreTabs tabs={tabs.filter((tb) => !PRIMARY_TABS.has(tb.id))} current={current} onPick={setTab} />
+              {contextTab && (
+                <span className="inline-flex h-12 shrink-0 items-center gap-2 border-b border-ink text-sm text-ink" role="tab" aria-selected>
+                  <contextTab.icon className="size-[0.95rem] max-[420px]:hidden" strokeWidth={1.6} aria-hidden />
+                  {t(`tabs.${contextTab.id}`)}
+                  <button
+                    type="button"
+                    onClick={() => setTab('share')}
+                    className="hit -mr-1 grid size-6 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.06] hover:text-ink"
+                    aria-label={t('closeTab')}
+                  >
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </span>
+              )}
             </div>
           </div>
 
           <div key={current} className="mt-6 animate-fade-up" role="tabpanel">
-            {current === 'share' && <SharePanel event={event} onUpgrade={goUpgrade} />}
+            {current === 'share' && <SharePanel event={event} onUpgrade={goUpgrade} onOpen={(id) => open(id)} />}
             {current === 'edit' && <EditPanel event={event} onUpgrade={goUpgrade} trying={trying} onTry={setTrying} />}
-            {current === 'guests' && <GuestsPanel event={event} onUpgrade={goUpgrade} />}
-            {current === 'rsvp' && <RsvpPanel event={event} onUpgrade={goUpgrade} />}
+            {current === 'guests' && (
+              <div className="flex flex-col gap-5">
+                {/* One place for guests: who was sent what, who opened, who replied, and the headcount. */}
+                <div className="grid max-w-sm grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="radiogroup" aria-label={t('tabs.guests')}>
+                  {(
+                    [
+                      ['list', Users, t('guestList')],
+                      ['replies', MessageSquareReply, t('headcount')],
+                    ] as const
+                  ).map(([v, Icon, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={guestView === v}
+                      onClick={() => setGuestView(v)}
+                      className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors ${guestView === v ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink'}`}
+                    >
+                      <Icon className="size-4" aria-hidden />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {guestView === 'list' ? <GuestsPanel event={event} onUpgrade={goUpgrade} /> : <RsvpPanel event={event} onUpgrade={goUpgrade} />}
+              </div>
+            )}
             {current === 'gifts' && <GiftsPanel event={event} />}
             {current === 'family' && <FamilyPanel event={event} />}
             {current === 'upgrade' && <UpgradePanel event={event} />}
@@ -172,7 +227,7 @@ function EventWorkspace() {
 }
 
 /** Summary of the invitation: what, when, where, and the main actions. */
-function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>['data']> }) {
+function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<ReturnType<typeof useEvent>['data']>; onFamily?: () => void; onUpgrade?: () => void }) {
   const t = useTranslations('event');
   const dateLocale = getLanguage(useLocale()).locale;
   const type = getEventType(event.type);
@@ -302,6 +357,26 @@ function EventHeader({ event }: { event: NonNullable<ReturnType<typeof useEvent>
             </Link>
           </>
         )}
+        {/* Family helps run a wedding: invite them to manage guests or edit, from here. */}
+        {onFamily && (
+          <button type="button" onClick={onFamily} className={buttonClass('line', 'md', 'press')}>
+            <HeartHandshake className="size-4" aria-hidden />
+            {t('familyButton')}
+          </button>
+        )}
+        {onUpgrade && (
+          <button type="button" onClick={onUpgrade} className={buttonClass('line', 'md', 'press')}>
+            <Crown className="size-4 text-gold" aria-hidden />
+            {t('tabs.upgrade')}
+          </button>
+        )}
+        {/* The next function or occasion (reception, mundan): same names, family and venues, occasion asked again. */}
+        {event.access === 'owner' && (
+          <Link href={`/create?from=${event.id}`} className={buttonClass('line', 'md', 'press')}>
+            <CopyPlus className="size-4" aria-hidden />
+            {t('reuseDetails')}
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -324,62 +399,6 @@ function DeleteInvitation({ event }: { event: NonNullable<ReturnType<typeof useE
         {deleting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
         {t('action')}
       </button>
-    </div>
-  );
-}
-
-/** The less-used tabs in one menu; shows the open one's name when it is one of them. */
-function MoreTabs({ tabs, current, onPick }: { tabs: ReadonlyArray<(typeof TABS)[number]>; current: TabId; onPick: (id: TabId) => void }) {
-  const t = useTranslations('event');
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const active = tabs.find((tb) => tb.id === current);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', key);
-    return () => {
-      window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', key);
-    };
-  }, [open]);
-  if (!tabs.length) return null;
-  return (
-    <div ref={ref} className="relative ml-auto shrink-0 sm:ml-0">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={Boolean(active)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-12 items-center gap-1.5 border-b border-transparent text-sm text-ink-soft transition-colors hover:text-ink aria-selected:border-ink aria-selected:text-ink"
-      >
-        {active ? t(`tabs.${active.id}`) : t('tabs.more')}
-        <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
-      </button>
-      {open && (
-        <div role="menu" className="menu absolute right-0 top-full z-30 mt-1 w-52 origin-top-right animate-[pop-in_0.1s_ease-out] sm:left-0 sm:right-auto">
-          {tabs.map((tb) => (
-            <button
-              key={tb.id}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                onPick(tb.id);
-                setOpen(false);
-              }}
-              className="menu-item"
-            >
-              <tb.icon className="size-4 opacity-80" strokeWidth={1.6} aria-hidden />
-              <span className="flex-1">{t(`tabs.${tb.id}`)}</span>
-              {tb.id === current && <Check className="size-4" aria-hidden />}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

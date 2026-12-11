@@ -1,5 +1,4 @@
 import { BRAND } from '@cardai/shared';
-import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans, JetBrains_Mono, Noto_Sans_Devanagari } from 'next/font/google';
@@ -70,6 +69,10 @@ export const rootViewport: Viewport = {
   colorScheme: 'light dark',
   width: 'device-width',
   initialScale: 1,
+  // Without "cover", iOS reports every env(safe-area-inset-*) as 0, so the bottom bars, sheets and
+  // docks that pad for the home indicator sat on it (Safari with its toolbar hidden, and the
+  // home-screen app). Side insets in landscape are handled on <body> in globals.css.
+  viewportFit: 'cover',
 };
 
 export function RootDocument({ locale, skipLabel, children }: { locale: string; skipLabel: string; children: ReactNode }) {
@@ -91,7 +94,7 @@ export function RootDocument({ locale, skipLabel, children }: { locale: string; 
         </a>
         <ErrorReporter />
         {children}
-        <Analytics />
+        {/* Vercel Web Analytics is off for this project (its script 404s); first-party tracking covers it. */}
         <SpeedInsights />
         {/* Production only: the service worker (public/sw.js) caches build files, thumbnails and
             fonts for fast repeat visits. Registered well after load so it never competes with the page. */}

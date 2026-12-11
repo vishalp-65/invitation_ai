@@ -176,7 +176,23 @@ export function StudioHero({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; 
               : 'Fill in names, dates and venue once. Get a print-quality card, a WhatsApp video invite and an RSVP website, in English, Hindi or 10 more Indian languages, in about two minutes.'}
           </p>
 
-          <div className={`mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row ${fade('[animation-delay:300ms]')}`}>
+          {/* Phones: the big fan on the right is hidden, so show the product in the first screen as a small fan. */}
+          <div aria-hidden className={`relative mx-auto mt-6 h-[196px] w-full max-w-[320px] lg:hidden ${fade('[animation-delay:250ms]')}`}>
+            {HERO_FAN.map((c) => (
+              <Image
+                key={c.id}
+                src={`/showcase/${c.id}.jpg`}
+                alt=""
+                width={216}
+                height={384}
+                sizes="96px"
+                priority={c.id === 'raat-mahal-maroon'}
+                className={`absolute left-1/2 top-0 aspect-[9/16] w-[28%] -ml-[14%] border border-white/15 object-cover ${c.pos}`}
+              />
+            ))}
+          </div>
+
+          <div className={`mt-6 flex flex-col gap-3 sm:mt-10 sm:flex-row ${fade('[animation-delay:300ms]')}`}>
             <Link
               href="/create"
               className="press group inline-flex h-13 items-center justify-center gap-2 rounded-full bg-white px-8 text-base font-medium text-black transition-colors hover:bg-white/90 sm:h-14"

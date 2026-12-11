@@ -163,6 +163,8 @@ export class EventsService {
         shared: sql<boolean>`${events.userId} <> ${user.id}`,
         // Deleting a paid invitation gives up what was bought, so the app says so first.
         paid: sql<boolean>`exists (select 1 from entitlements where event_id = ${OUTER_EVENT_ID})`,
+        // Family answered the review link (dashboard checklist).
+        familyReplies: sql<number>`(select count(*)::int from event_feedback where event_id = ${OUTER_EVENT_ID})`,
       })
       .from(events)
       .where(and(or(eq(events.userId, user.id), inArray(events.id, shared)), ne(events.status, 'archived')))
@@ -229,13 +231,29 @@ export class EventsService {
         const toDelete = [...existingIds].filter((id) => !keepIds.includes(id));
         if (toDelete.length) await tx.delete(eventFunctions).where(inArray(eventFunctions.id, toDelete));
 
-        for (const [i, f] of input.functions.entries()) {
-          const row = toFunctionRow(eventId, f, i);
-          if (f.id && existingIds.has(f.id)) {
-            await tx.update(eventFunctions).set(row).where(eq(eventFunctions.id, f.id));
-          } else {
-            await tx.insert(eventFunctions).values(row);
-          }
+        // One statement for all functions (was one UPDATE/INSERT each). An id is kept only when it
+        // already belongs to this event, so a client can never point at another event's row; the
+        // conflict update is also limited to this event's rows.
+        const rows = input.functions.map((f, i) => ({ ...toFunctionRow(eventId, f, i), ...(f.id && existingIds.has(f.id) ? { id: f.id } : {}) }));
+        if (rows.length) {
+          await tx
+            .insert(eventFunctions)
+            .values(rows)
+            .onConflictDoUpdate({
+              target: eventFunctions.id,
+              set: {
+                name: sql`excluded.name`,
+                startsAt: sql`excluded.starts_at`,
+                endsAt: sql`excluded.ends_at`,
+                venueName: sql`excluded.venue_name`,
+                venueAddress: sql`excluded.venue_address`,
+                mapUrl: sql`excluded.map_url`,
+                dressCode: sql`excluded.dress_code`,
+                notes: sql`excluded.notes`,
+                sortOrder: sql`excluded.sort_order`,
+              },
+              setWhere: eq(eventFunctions.eventId, eventId),
+            });
         }
       }
     });

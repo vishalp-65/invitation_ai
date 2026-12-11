@@ -22,7 +22,7 @@ export const LINK_SEGMENT_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9
 export const RESERVED_LINK_WORDS: ReadonlySet<string> = new Set([
   // app routes
   'admin', 'api', 'auth', 'blog', 'builder', 'create', 'dashboard', 'designer', 'dev', 'editor', 'email', 'faq',
-  'host', 'i', 's', 'invitation-maker', 'login', 'logout', 'signup', 'pricing', 'preview', 'templates', 'og',
+  'host', 'i', 's', 'invitation-maker', 'login', 'logout', 'signup', 'pricing', 'preview', 'review', 'templates', 'og',
   // public folders and well-known files
   'art', 'brand', 'icons', 'landing', 'showcase', 'sculpture', 'video','designs', 'music', 'fonts', 'static', 'assets', 'public',
   'favicon', 'robots', 'sitemap', 'manifest', 'icon', 'apple-icon', 'opengraph-image', 'llms', 'llms-full', 'sw', 'og-scenes',

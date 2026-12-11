@@ -6,12 +6,12 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api';
 import { useTemplates } from '@/lib/template-hooks';
 
-export function useEventMedia(eventId: string) {
+export function useEventMedia(eventId: string, enabled = true) {
   return useQuery({
     queryKey: ['events', eventId, 'media'],
     queryFn: () => api<{ items: MediaAssetDto[] }>(`/events/${eventId}/media`),
     select: (d) => d.items,
-    enabled: Boolean(eventId),
+    enabled: enabled && Boolean(eventId),
   });
 }
 

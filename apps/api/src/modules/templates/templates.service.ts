@@ -11,6 +11,7 @@ import {
 } from '@cardai/shared';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 import { FilterTagsService } from '../filter-tags/filter-tags.module.js';
 
@@ -61,9 +62,12 @@ export class TemplatesService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly filterTags: FilterTagsService,
+    private readonly bus: CacheBus,
   ) {
-    // An admin editing a filter tag changes which designs carry it.
-    this.filterTags.onChange(() => this.invalidate());
+    // An admin editing a filter tag changes which designs carry it. Filter-tag changes already
+    // reach every instance, so this drops only the local copy.
+    this.filterTags.onChange(() => this.clearLocal());
+    bus.on('templates', () => this.clearLocal());
   }
 
   /** What customers can see: hidden templates are left out. Featured ones come first. */
@@ -160,7 +164,12 @@ export class TemplatesService {
     return this.filterTags.annotate(merged);
   }
 
+  /** Drops this cache here and on every other API instance. */
   invalidate() {
+    this.bus.publish('templates');
+  }
+
+  private clearLocal() {
     this.cache = null;
     this.loading = null;
     this.generation++;

@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { SESSION_ENDED_EVENT } from '@/lib/api';
 import { qk } from '@/lib/hooks';
+import { setSessionHint } from '@/lib/session-hint';
 import { useL } from '@/lib/use-l';
 
 /** Where to sign in again and come straight back. */
@@ -23,6 +24,7 @@ export function SessionEndedNotice() {
   const L = useL();
   useEffect(() => {
     const onEnded = () => {
+      setSessionHint(false);
       qc.setQueryData(qk.me, null);
       toast(L('You were signed out'), {
         id: 'session-ended',

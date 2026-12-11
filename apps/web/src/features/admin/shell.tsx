@@ -2,7 +2,7 @@
 
 import { BRAND } from '@cardai/shared';
 import { clsx } from 'clsx';
-import { ArrowLeft, BarChart3, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTemplate, Mail, MailOpen, MapPin, ScrollText, Settings, Share2, ShieldAlert, ShoppingBag, Store, Tag, Tags, TrendingUp, Users, type LucideIcon, Bug } from 'lucide-react';
+import { ArrowLeft, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTemplate, Mail, MailOpen, ScrollText, Settings, Share2, ShieldAlert, Store, Tag, Tags, TrendingUp, Users, type LucideIcon, Bug } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
@@ -18,6 +18,8 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Other pages shown as tabs of this one (the entry stays lit on them). */
+  also?: string[];
   /** Admin roles that see this page (owner sees everything). Unset = every admin. */
   scopes?: Scope[];
 }
@@ -26,10 +28,8 @@ const GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: 'Insights',
     items: [
       { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-      { href: '/admin/growth', label: 'Growth & retention', icon: TrendingUp },
-      { href: '/admin/acquisition', label: 'Acquisition & India', icon: MapPin },
+      { href: '/admin/growth', label: 'Audience & growth', icon: TrendingUp, also: ['/admin/acquisition', '/admin/analytics'] },
       { href: '/admin/guests', label: 'Guests & sharing', icon: Share2 },
-      { href: '/admin/analytics', label: 'Behaviour', icon: BarChart3 },
     ],
   },
   {
@@ -51,9 +51,8 @@ const GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Revenue',
     items: [
-      { href: '/admin/revenue', label: 'Revenue', icon: IndianRupee, scopes: ['marketing', 'support'] },
+      { href: '/admin/revenue', label: 'Revenue & orders', icon: IndianRupee, scopes: ['marketing', 'support'], also: ['/admin/orders'] },
       { href: '/admin/offers', label: 'Plans & offers', icon: Tag, scopes: ['marketing'] },
-      { href: '/admin/orders', label: 'Orders', icon: ShoppingBag, scopes: ['support', 'marketing'] },
       { href: '/admin/emails', label: 'Emails', icon: Mail, scopes: ['marketing'] },
       { href: '/admin/marketplace', label: 'Marketplace & print', icon: Store },
     ],
@@ -69,6 +68,7 @@ const GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 const ALL = GROUPS.flatMap((g) => g.items);
+const ALSO = new Map(ALL.map((i) => [i.href, i.also ?? []]));
 const allowed = (item: NavItem, scopes: string[]) => !item.scopes || scopes.includes('owner') || item.scopes.some((x) => scopes.includes(x));
 
 /** Wordmark + a quiet mono "Admin" tag. */
@@ -120,7 +120,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const active = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
+  const active = (href: string) =>
+    href === '/admin' ? pathname === '/admin' : [href, ...(ALSO.get(href) ?? [])].some((h) => pathname.startsWith(h));
   const scopes = me.adminScopes?.length ? me.adminScopes : ['owner'];
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, scopes)) })).filter((g) => g.items.length);
   const NAV = ALL.filter((i) => allowed(i, scopes));

@@ -11,6 +11,7 @@ import {
   Eye,
   FileText,
   Film,
+  Gift,
   Globe,
   Image as ImageIcon,
   Printer,
@@ -31,6 +32,8 @@ import { ProtectedMedia } from '@/components/ui/protected-media';
 import { api, ApiError } from '@/lib/api';
 import { qk, useCreateRender, useRenders } from '@/lib/hooks';
 import { track } from '@/lib/track';
+import { FamilyReview } from './family-review';
+import { etaParts, renderEta, useReadyAlert } from './render-progress';
 import { IconTile, Panel, StatusPill } from './panel-ui';
 
 /** Labels: `share.f_<format>` and `share.f_<format>Help`. */
@@ -59,7 +62,8 @@ async function shareFile(url: string, name: string, contentType: string, eventId
   URL.revokeObjectURL(a.href);
 }
 
-export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: () => void }) {
+/** `onOpen`: jump to the Print or Shagun tool, which open from the card and website tiles. */
+export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUpgrade: () => void; onOpen?: (tool: 'print' | 'gifts') => void }) {
   const qc = useQueryClient();
   const t = useTranslations('share');
   const { data: renders } = useRenders(event.id);
@@ -157,6 +161,8 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
     waiting.current.add(r.id);
   };
 
+  useReadyAlert(renders, t('readyTitle'));
+
   // Files asked for by Share that were still being made: offer to send each once it is ready
   // (the browser opens the share sheet only from a tap, so it cannot send it by itself).
   const waiting = useRef(new Set<string>());
@@ -223,6 +229,13 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             tone={stateOf(img) === 'ready' ? 'leaf' : 'muted'}
             thumb={img?.status === 'completed' ? img.outputs[0]?.url : undefined}
             badge={img?.preview && img.status === 'completed' ? t('previewBadge') : undefined}
+            extra={
+              onOpen && event.access !== 'viewer' && event.access !== 'guests' ? (
+                <TileLink icon={Printer} onClick={() => onOpen('print')}>
+                  {t('hubPrint')}
+                </TileLink>
+              ) : undefined
+            }
           >
             {img?.status === 'completed' ? (
               <div className="flex gap-2">
@@ -294,6 +307,13 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
             help={t('hubSiteHelp')}
             status={live ? t('hubLive') : t('hubDraft')}
             tone={live ? 'leaf' : 'muted'}
+            extra={
+              onOpen ? (
+                <TileLink icon={Gift} onClick={() => onOpen('gifts')}>
+                  {t('hubGifts')}
+                </TileLink>
+              ) : undefined
+            }
           >
             <div className="flex gap-2">
               <ButtonLink
@@ -337,6 +357,13 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           </OutputTile>
         </div>
       </section>
+
+      {/* Before it goes to guests: family check the names and dates (owner and editors only). */}
+      {(event.access === 'owner' || event.access === 'editor') && (
+        <div id="family-review" className="scroll-mt-24">
+          <FamilyReview event={event} />
+        </div>
+      )}
 
       {/* Photos and the corner QR feed all three outputs. */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -427,7 +454,12 @@ export function SharePanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                       />
                     </div>
                     <p className="mt-1 text-xs text-ink-soft">
-                      {r.status === 'queued' ? t('waiting') : t('making', { progress: r.progress })}
+                      {r.status === 'queued'
+                        ? t('waiting')
+                        : (() => {
+                            const eta = renderEta(r);
+                            return eta === null ? t('making', { progress: r.progress }) : t('makingEta', { progress: r.progress, ...etaParts(eta) });
+                          })()}
                     </p>
                   </div>
                 )}
@@ -579,6 +611,7 @@ function OutputTile({
   tone,
   thumb,
   badge,
+  extra,
   children,
 }: {
   icon: typeof ImageIcon;
@@ -589,6 +622,8 @@ function OutputTile({
   thumb?: string;
   /** e.g. "Preview": what is ready is only the in-app preview, not the full file yet. */
   badge?: string;
+  /** A quieter follow-on tool under the main action (Print, Shagun). */
+  extra?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -617,6 +652,21 @@ function OutputTile({
       </div>
       <p className="flex-1 text-sm text-ink-soft">{help}</p>
       {children}
+      {extra}
     </div>
+  );
+}
+
+/** A quiet text button under a tile's main action. */
+function TileLink({ icon: Icon, onClick, children }: { icon: typeof ImageIcon; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+    >
+      <Icon className="size-4" aria-hidden />
+      {children}
+    </button>
   );
 }

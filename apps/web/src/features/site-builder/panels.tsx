@@ -56,6 +56,7 @@ import { uploadAudio } from '@/lib/upload';
 import { TrackPreview, useMusicLibrary } from '@/components/ui/track-preview';
 import { CustomLink } from './custom-link';
 import type { EditorCtx } from './section-editor';
+import { ColorButton } from '@/components/design-controls/color-picker';
 
 const LABEL: Record<string, string> = {
   none: 'None',
@@ -352,15 +353,7 @@ export function LookPanel({
     track === 'none' ? null : track === 'auto' ? designTrackId(getSiteDesign(doc.design)) : track;
   const previewUrl = previewId ? library?.find((t) => t.id === previewId)?.url : null;
   const color = (key: 'primary' | 'accent' | 'background', label: string) => (
-    <label className="flex items-center gap-2 text-sm font-medium">
-      <input
-        type="color"
-        value={doc.look[key] ?? palette[key]}
-        onChange={(e) => setDoc((d) => void (d.look[key] = e.target.value.toUpperCase()))}
-        className="size-10 cursor-pointer rounded-full border border-ink/10"
-      />
-      {label}
-    </label>
+    <ColorButton label={label} value={doc.look[key] ?? palette[key]} onChange={(c) => setDoc((d) => void (d.look[key] = c.toUpperCase()))} docColors={[palette.primary, palette.accent, palette.background]} />
   );
   const showDesign = part !== 'style';
   const showStyle = part !== 'design';
