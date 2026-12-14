@@ -36,6 +36,7 @@ const GROUPS: Array<{ title: string; items: Array<[string, string[]]> }> = [
       ['Edit text', ['Enter']],
       ['Copy / cut / paste', [MOD, 'C / X / V']],
       ['Duplicate', [MOD, 'D']],
+      ['Copy / paste style', [MOD, 'Alt', 'C / V']],
       ['Delete', ['Del']],
       ['Nudge (×10)', ['Arrows', '(Shift)']],
       ['Forward / backward', [MOD, '] / [']],

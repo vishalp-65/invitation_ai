@@ -91,6 +91,8 @@ describe('paid uses', () => {
     expect(designPaidUses(three).keys).toEqual(['photo']);
     // Library art is not an own photo.
     expect(elementPaidKeys(photo('d', '/art/paper-cream.webp'))).toEqual([]);
+    // A photo hosted elsewhere under an /art/ path is still an own photo.
+    expect(elementPaidKeys(photo('e', 'https://elsewhere.example/art/paper-cream.webp'))).toEqual(['photo']);
   });
 
   it('a third page is paid', () => {

@@ -637,6 +637,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
               <Input
                 id={id}
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={50}
                 value={form.maxPax}

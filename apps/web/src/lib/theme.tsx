@@ -43,12 +43,16 @@ function resolve(p: ThemePref, pathname: string): Theme {
 
 function apply(theme: Theme) {
   const root = document.documentElement;
+  // The phone's browser bar follows the chosen theme, not the OS one the <meta> media queries see.
+  // Done before the early return: on load the boot script has already set data-theme, and a route
+  // change can bring a page's own theme-color back (the editor's).
+  const bar = theme === 'dark' ? '#050608' : '#F7F6F2';
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.getAttribute('content') !== bar && m.setAttribute('content', bar));
   if (root.dataset.theme === theme) return;
   // Swap without every element animating its colours (keeps the switch instant).
   root.setAttribute('data-theme-switching', '');
   root.dataset.theme = theme;
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-switching')));
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', theme === 'dark' ? '#050608' : '#F7F6F2'));
 }
 
 export function setThemePref(next: ThemePref) {

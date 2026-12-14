@@ -5,6 +5,7 @@ import { MandalaWatermark } from '@cardai/templates/art';
 import { Character, SceneStill } from './lazy-art';
 import { BedDouble, Bus, CalendarPlus, ChevronDown, Clock, Hotel, MapPin, Phone, Shirt, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCloseWatcher } from '@/lib/use-close-watcher';
 import { PageSwiper } from '@/components/ui/page-swiper';
 import { safeHref, useSite } from './context';
 import { HeroPhotoBg } from './photo-bg';
@@ -466,6 +467,7 @@ function Venue({ section }: { section: SiteSectionOf<'venue'> }) {
 function Lightbox({ photos, index, onIndex, onClose }: { photos: string[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
   const open = index !== null;
   const count = photos.length;
+  useCloseWatcher(open, onClose);
   useEffect(() => {
     if (index === null) return;
     const onKey = (e: KeyboardEvent) => {

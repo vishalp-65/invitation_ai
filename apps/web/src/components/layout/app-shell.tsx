@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCloseWatcher } from '@/lib/use-close-watcher';
 import { useSwipeDismiss } from '@/lib/use-swipe-dismiss';
 import { useMe } from '@/lib/hooks';
 import { ThemeToggle } from '@/lib/theme';
@@ -86,6 +87,7 @@ function useDrawer() {
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  useCloseWatcher(open, close);
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;

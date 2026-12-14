@@ -299,10 +299,39 @@ export class EventsService {
    * laptop editing the same card can't silently overwrite each other; `force` skips that check
    * when the host chose to keep their copy.
    */
+  /**
+   * The editor's save check: same rules as access(…, 'edit'), but one query that reads only what a
+   * save needs (not the website doc and the rest of the row), and the old design only when ops
+   * have to be applied to it. Runs every few seconds while someone edits.
+   */
+  private async designAccess(user: AuthUser, eventId: string, withDesign: boolean): Promise<{ design: DesignDoc | null; designVersion: number }> {
+    const [row] = await this.db
+      .select({
+        userId: events.userId,
+        deletedAt: events.deletedAt,
+        designVersion: events.designVersion,
+        design: withDesign ? events.design : sql<null>`null`,
+        role: eventMembers.role,
+      })
+      .from(events)
+      .leftJoin(eventMembers, and(eq(eventMembers.eventId, events.id), eq(eventMembers.userId, user.id), isNotNull(eventMembers.acceptedAt)))
+      .where(eq(events.id, eventId))
+      .limit(1);
+    if (!row || row.deletedAt) throw new NotFoundException('Event not found');
+    const access: Access | null = row.userId === user.id ? 'owner' : ((row.role as Access | null) ?? null);
+    if (!access) throw new NotFoundException('Event not found');
+    if (!accessAllows(access, 'edit')) throw new ForbiddenException('Your co-host role does not allow this. Ask the host to change it.');
+    return { design: (row.design as DesignDoc | null) ?? null, designVersion: row.designVersion };
+  }
+
   async syncDesign(user: AuthUser, eventId: string, input: SyncDesignInput): Promise<SyncDesignResult> {
-    const row = await this.getOwned(user, eventId);
+    const row = await this.designAccess(user, eventId, Boolean(input.ops));
     const stale = row.designVersion !== input.base;
-    if (stale && !input.force) throw designConflict(row.designVersion, row.design ?? null);
+    if (stale && !input.force) {
+      // A whole-design save didn't read the saved copy; the conflict dialog needs it.
+      const current = input.ops ? row.design : (await this.designAccess(user, eventId, true)).design;
+      throw designConflict(row.designVersion, current);
+    }
     let design: DesignDoc | null;
     if (input.ops) {
       if (!row.design) throw new BadRequestException('Send the whole design first.');

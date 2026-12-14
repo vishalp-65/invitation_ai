@@ -61,8 +61,8 @@ import { MY_TEMPLATES_KEY } from './header-actions';
 import { BackgroundPanel } from './background-panel';
 import { Section, Seg, useOnVisible } from './controls';
 import { canvasHeight, currentPage, newId, useEditor } from './store';
-import { BlankStart, CanvasSizePicker, FramesGrid, PaintedArtGrid, PathShapes } from './scratch-panels';
-import { ProMark } from './paid-ui';
+import { BlankStart, CanvasSizePicker, FramesGrid, PaintedArtGrid, PathShapes, TextBlocks } from './scratch-panels';
+import { FreeMeter, ProMark } from './paid-ui';
 import { QrSettingsCard } from '@/features/event/qr-settings';
 
 /** Height of the open canvas (story, 5:7 card or square). */
@@ -436,6 +436,9 @@ function TextPanel({ event, data, close }: PanelProps) {
           {L(p.label)}
         </button>
       ))}
+      <div className="mt-2">
+        <TextBlocks data={data} language={event.language} ink={ink} close={close} />
+      </div>
       <Section title={L('Add an event detail')}>
         <p className="-mt-1 text-sm text-ink-soft">
           {L('Stays up to date when you change the detail anywhere.')}
@@ -708,6 +711,7 @@ function PhotosPanel({ event, pickImage, close }: PanelProps) {
   };
   return (
     <div className="flex flex-col gap-4 p-4">
+      <FreeMeter kind="photos" features={event.features} />
       <button
         type="button"
         onClick={async () => {
@@ -918,6 +922,7 @@ function PagesPanel({ data, event }: PanelProps) {
     <div className="flex flex-col gap-3 p-4">
       <CanvasSizePicker />
       <h3 className="kicker mt-1">{L('Pages')}</h3>
+      <FreeMeter kind="pages" features={event.features} />
       <ul className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
         {doc.pages.map((p, i) => (
           <li key={p.id} className="flex flex-col gap-1.5">

@@ -81,12 +81,14 @@ export const PREMIUM_ART_FILES: ReadonlySet<string> = new Set([
 
 const PAINTED_MASKS = new Set(['blob', 'brush', 'soft-arch']);
 
-/** `/art/<id>.webp` → id, or null for anything else (an own photo, a data URL…). */
+/**
+ * `/art/<id>.webp` → id, or null for anything else (an own photo, a data URL…). Saved designs
+ * keep library art as this relative path, so only that form counts: a photo hosted elsewhere at
+ * `…/art/x.webp` is still an own photo.
+ */
 export function artFileId(src: string | null | undefined): string | null {
-  if (!src) return null;
-  const i = src.indexOf(ART_PATH);
-  if (i < 0) return null;
-  const m = /^([a-z0-9-]+)\.webp$/.exec(src.slice(i + ART_PATH.length));
+  if (!src || !src.startsWith(ART_PATH)) return null;
+  const m = /^([a-z0-9-]+)\.webp$/.exec(src.slice(ART_PATH.length));
   return m ? m[1]! : null;
 }
 

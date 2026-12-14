@@ -2,9 +2,11 @@
 
 import { X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
+import { useCloseWatcher } from '@/lib/use-close-watcher';
 
 /** Right-hand panel for one record (closes on Esc or a click outside). */
 export function Drawer({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useCloseWatcher(true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     addEventListener('keydown', onKey);

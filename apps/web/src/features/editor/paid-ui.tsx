@@ -60,8 +60,19 @@ export function PaidBadge({ features, onUnlock }: { features: string[]; onUnlock
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
+    // Escape closes it (and only it: the editor's own Escape would also drop the selection).
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setOpen(false);
+      box.current?.querySelector('button')?.focus();
+    };
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc, true);
+    };
   }, [open]);
 
   if (!keys.length || owned) return null;
@@ -135,5 +146,43 @@ export function ProNote({ children }: { children?: ReactNode }) {
     <p className="flex items-center gap-1.5 text-xs text-ink-soft">
       <ProMark /> {children ?? L('Free to try. Unlock the card or video to download it.')}
     </p>
+  );
+}
+
+/**
+ * How much of the free allowance the design uses (Photos and Pages panels), so a host can stay
+ * within it on purpose instead of finding out at download. Hidden once HD files are owned.
+ */
+export function FreeMeter({ kind, features }: { kind: 'photos' | 'pages'; features: string[] }) {
+  const L = useL();
+  const used = useEditor((s) => (kind === 'photos' ? designPaidUses(s.doc, s.paidAllowance).photos : (s.doc?.pages.length ?? 0)));
+  const allowancePages = useEditor((s) => s.paidAllowance?.pages ?? 0);
+  if (features.includes('image_hd')) return null;
+  const free = kind === 'photos' ? FREE_DESIGN.photos : Math.max(FREE_DESIGN.pages, allowancePages);
+  const over = used > free;
+  const label = over
+    ? kind === 'photos'
+      ? L('Your photos: {n} ({free} free)', { n: used, free })
+      : L('Pages: {n} ({free} free)', { n: used, free })
+    : kind === 'photos'
+      ? L('Your photos: {n} of {free} free', { n: used, free })
+      : L('Pages: {n} of {free} free', { n: used, free });
+  return (
+    <div className="flex flex-col gap-1.5" role="status">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className={clsx(over ? 'text-gold-deep' : 'text-ink-soft')}>{label}</span>
+        {over && <ProMark />}
+      </div>
+      <div className="h-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+        <div className={clsx('h-full rounded-full', over ? 'bg-gold' : 'bg-primary')} style={{ width: `${Math.min(100, (used / free) * 100)}%` }} />
+      </div>
+      {over && (
+        <p className="text-xs text-ink-soft">
+          {kind === 'photos'
+            ? L('More than {free} of your own photos makes this a premium design. Keep designing for free; you pay only to download or share it.', { free })
+            : L('More than {free} pages makes this a premium design. Keep designing for free; you pay only to download or share it.', { free })}
+        </p>
+      )}
+    </div>
   );
 }

@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCloseWatcher } from '@/lib/use-close-watcher';
 import { isSitePath, localePath, publicPath, splitLocale } from '@/i18n/site';
 import { useLogout, useMe } from '@/lib/hooks';
 import { useSwipeDismiss } from '@/lib/use-swipe-dismiss';
@@ -640,6 +641,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
   // once per open (re-running would bounce focus to the opener and back).
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useCloseWatcher(open, onClose);
 
   // While open: lock page scroll, move focus into the drawer and keep Tab inside it, close on Esc.
   // On close, focus goes back to whatever opened it (the menu button).

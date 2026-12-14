@@ -18,6 +18,8 @@ import {
   Eye,
   Group,
   Lock,
+  PaintBucket,
+  Paintbrush,
   PencilLine,
   Scissors,
   Trash2,
@@ -46,6 +48,7 @@ export function ContextMenu({ state, onClose, onEditText }: { state: MenuState; 
   const s = useEditor.getState();
   const el = state.id ? (currentPage(s)?.elements.find((e) => e.id === state.id) ?? null) : null;
   const canPaste = useEditor((st) => st.hasClipboard);
+  const styleKind = useEditor((st) => st.styleOf);
 
   // Keep inside the viewport.
   useLayoutEffect(() => {
@@ -89,6 +92,7 @@ export function ContextMenu({ state, onClose, onEditText }: { state: MenuState; 
         { label: 'Copy', icon: Copy, kbd: `${MOD}C`, run: () => s.copyMany(ids) },
         { label: 'Paste', icon: ClipboardPaste, kbd: `${MOD}V`, run: () => s.paste(), disabled: !canPaste },
         { label: 'Duplicate', icon: CopyPlus, kbd: `${MOD}D`, run: () => s.duplicateMany(ids) },
+        { label: 'Paste style', icon: PaintBucket, kbd: `${MOD}Alt+V`, run: () => s.pasteStyle(ids), disabled: !styleKind || !many.some((x) => x.type === styleKind) },
         'sep',
         { label: 'Align centres', icon: AlignCenterVertical, run: () => s.alignMany(ids, 'hcenter') },
         { label: 'Align middles', icon: AlignCenterHorizontal, run: () => s.alignMany(ids, 'vcenter') },
@@ -107,6 +111,8 @@ export function ContextMenu({ state, onClose, onEditText }: { state: MenuState; 
         { label: 'Cut', icon: Scissors, kbd: `${MOD}X`, run: () => s.cut(el.id), disabled: el.locked },
         { label: 'Paste', icon: ClipboardPaste, kbd: `${MOD}V`, run: () => s.paste(), disabled: !canPaste },
         { label: 'Duplicate', icon: CopyPlus, kbd: `${MOD}D`, run: () => s.duplicate(el.id), disabled: el.locked },
+        { label: 'Copy style', icon: Paintbrush, kbd: `${MOD}Alt+C`, run: () => s.copyStyle(el.id) },
+        { label: 'Paste style', icon: PaintBucket, kbd: `${MOD}Alt+V`, run: () => s.pasteStyle([el.id]), disabled: el.locked || styleKind !== el.type },
         'sep',
         { label: 'Bring forward', icon: ChevronUp, kbd: `${MOD}]`, run: () => s.arrange(el.id, 'forward') },
         { label: 'Send backward', icon: ChevronDown, kbd: `${MOD}[`, run: () => s.arrange(el.id, 'backward') },

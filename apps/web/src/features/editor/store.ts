@@ -30,6 +30,13 @@ export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)
 /** In-app clipboard (survives page switches; not the OS clipboard, so no permission prompts). */
 let clipboard: DesignElement[] = [];
 
+/** Copied look (Copy style). Everything but where the layer is and what it shows. */
+let styleClipboard: Record<string, unknown> | null = null;
+const NOT_STYLE = new Set(['id', 'type', 'x', 'y', 'w', 'h', 'rot', 'text', 'bind', 'src', 'asset', 'shape', 'group', 'locked', 'hidden', 'auto', 'pro', 'fit', 'zoom', 'fx', 'fy', 'flipX', 'empty']);
+function styleOf(el: DesignElement): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(structuredClone(el)).filter(([k]) => !NOT_STYLE.has(k)));
+}
+
 interface EditorState {
   doc: DesignDoc | null;
   page: number;
@@ -63,6 +70,13 @@ interface EditorState {
   /** Patch several layers as one undo step. */
   updateMany: (patches: Record<string, ElementPatch>) => void;
   add: (el: DesignElement) => void;
+  /** Several layers at once (a text block): one Undo step, all selected. */
+  addMany: (els: DesignElement[]) => void;
+  /** Copy a layer's look (font, colours, effects…) to paste onto layers of the same kind. */
+  copyStyle: (id: string) => void;
+  pasteStyle: (ids: string[]) => void;
+  /** Kind of layer whose style was copied, if any (enables Paste style). */
+  styleOf: DesignElement['type'] | null;
   remove: (id: string) => void;
   removeMany: (ids: string[]) => void;
   duplicate: (id: string) => void;
@@ -219,6 +233,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     zoom: 1,
     pan: { x: 0, y: 0 },
     hasClipboard: false,
+    styleOf: null,
 
     load: (doc) => set({ doc, page: 0, ...NONE, editing: null, past: [], future: [], version: 0, gesture: null, zoom: 1, pan: { x: 0, y: 0 } }),
     replace: (doc) => commit(doc, true, { ...NONE, editing: null, page: Math.min(get().page, doc.pages.length - 1) }),
@@ -246,6 +261,23 @@ export const useEditor = create<EditorState>()((set, get) => {
     updateMany: (patches) => patchPage((els) => els.map((e) => (patches[e.id] ? patched(e, patches[e.id]!) : e))),
 
     add: (el) => patchPage((els) => [...els, tagNew(el)], sel([el.id])),
+    addMany: (added) => patchPage((els) => [...els, ...added.map(tagNew)], sel(added.map((e) => e.id))),
+    copyStyle: (id) => {
+      const el = currentPage(get())?.elements.find((e) => e.id === id);
+      if (!el) return;
+      styleClipboard = styleOf(el);
+      set({ styleOf: el.type });
+    },
+    pasteStyle: (ids) => {
+      const st = styleClipboard;
+      if (!st) return;
+      const kind = get().styleOf;
+      const targets = selectedElements({ ...get(), selection: ids }).filter((e) => e.type === kind && !e.locked);
+      // Text boxes grow or shrink with the pasted font size, so the words still fit.
+      const patchFor = (e: DesignElement): ElementPatch =>
+        e.type === 'text' && typeof st.size === 'number' && st.size !== e.size ? ({ ...st, h: Math.round(e.h * (st.size / e.size)) } as ElementPatch) : (st as ElementPatch);
+      if (targets.length) get().updateMany(Object.fromEntries(targets.map((e) => [e.id, patchFor(e)])));
+    },
     remove: (id) => get().removeMany([id]),
     removeMany: (ids) => {
       const kill = new Set(ids);

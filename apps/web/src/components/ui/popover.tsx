@@ -2,6 +2,7 @@
 
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useCloseWatcher } from '@/lib/use-close-watcher';
 import { createPortal } from 'react-dom';
 
 /** Below this width a popover opens as a bottom sheet: big tap targets, no clipping at the edges. */
@@ -33,6 +34,7 @@ export function Popover({
   const [pos, setPos] = useState<CSSProperties | null>(null);
   const [host, setHost] = useState<Element | null>(null);
   const [sheet, setSheet] = useState(false);
+  useCloseWatcher(open, onClose);
 
   const place = useCallback(() => {
     const t = anchor.current;

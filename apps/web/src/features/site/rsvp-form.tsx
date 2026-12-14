@@ -1,17 +1,26 @@
 'use client';
 
 import { MEAL_PREFERENCES, type RsvpStatus } from '@cardai/shared';
+import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useSite } from './context';
 import { postJson } from './utils';
 import { Select } from '@/components/ui/select';
 
-const LABELS: Record<RsvpStatus, string> = { yes: 'Coming', maybe: 'Maybe', no: "Can't come" };
-const MEAL: Record<(typeof MEAL_PREFERENCES)[number], string> = { veg: 'Veg', non_veg: 'Non-veg', jain: 'Jain', vegan: 'Vegan' };
-
-/** One reply per function, with headcount. Personal links pre-fill the guest's name. */
+/**
+ * One reply per function, with headcount. Personal links pre-fill the guest's name.
+ * Phone-first: name and mobile autofill, the mobile opens the phone pad, and headcount is a −/+
+ * stepper (a number box can't be cleared on a phone without snapping back to 1).
+ */
 export function RsvpForm() {
   const { data: site, guestToken, accessKey, preview, t } = useSite();
+  const LABELS: Record<RsvpStatus, string> = { yes: t('Coming', 'आ रहे हैं'), maybe: t('Maybe', 'शायद'), no: t("Can't come", 'नहीं आ पाएँगे') };
+  const MEAL: Record<(typeof MEAL_PREFERENCES)[number], string> = {
+    veg: t('Veg', 'शाकाहारी'),
+    non_veg: t('Non-veg', 'मांसाहारी'),
+    jain: t('Jain', 'जैन'),
+    vegan: t('Vegan', 'वीगन'),
+  };
   const maxPax = site.guest?.maxPax ?? 10;
   const [name, setName] = useState(site.guest?.name ?? '');
   const [phone, setPhone] = useState('');
@@ -41,7 +50,7 @@ export function RsvpForm() {
           needsAccommodation: site.event.settings.askAccommodation ? stay : undefined,
           note: note || undefined,
         },
-        'Could not send your reply.',
+        t('Could not send your reply.', 'आपका जवाब नहीं भेजा जा सका।'),
       );
       setState('done');
     } catch (err) {
@@ -69,12 +78,12 @@ export function RsvpForm() {
         {!site.guest && (
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 font-semibold">
-              Your name
-              <input className={field} required value={name} onChange={(e) => setName(e.target.value)} />
+              {t('Your name', 'आपका नाम')}
+              <input className={`${field} font-normal`} required autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1.5 font-semibold">
-              Mobile
-              <input className={field} required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              {t('Mobile', 'मोबाइल')}
+              <input className={`${field} font-normal`} required type="tel" autoComplete="tel" enterKeyHint="next" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </label>
           </div>
         )}
@@ -102,17 +111,32 @@ export function RsvpForm() {
                 ))}
               </div>
               {a.status !== 'no' && (
-                <label className="mt-3 flex items-center gap-3">
-                  People
-                  <input
-                    type="number"
-                    min={1}
-                    max={maxPax}
-                    className={`${field} w-24`}
-                    value={a.headcount}
-                    onChange={(e) => setAnswers({ ...answers, [f.id]: { ...a, headcount: Math.min(maxPax, Math.max(1, Number(e.target.value))) } })}
-                  />
-                </label>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <span id={`pax-${f.id}`}>{t('People', 'कितने लोग')}</span>
+                  <div role="group" aria-labelledby={`pax-${f.id}`} className="flex items-center rounded-full border-2 inv-line">
+                    <button
+                      type="button"
+                      aria-label={t('One less', 'एक कम')}
+                      disabled={a.headcount <= 1}
+                      onClick={() => setAnswers({ ...answers, [f.id]: { ...a, headcount: Math.max(1, a.headcount - 1) } })}
+                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-30"
+                    >
+                      <Minus className="size-5" aria-hidden />
+                    </button>
+                    <output aria-live="polite" className="w-8 text-center text-lg font-semibold tabular-nums">
+                      {a.headcount}
+                    </output>
+                    <button
+                      type="button"
+                      aria-label={t('One more', 'एक और')}
+                      disabled={a.headcount >= maxPax}
+                      onClick={() => setAnswers({ ...answers, [f.id]: { ...a, headcount: Math.min(maxPax, a.headcount + 1) } })}
+                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-30"
+                    >
+                      <Plus className="size-5" aria-hidden />
+                    </button>
+                  </div>
+                </div>
               )}
             </fieldset>
           );
@@ -120,9 +144,9 @@ export function RsvpForm() {
 
         {site.event.settings.askMealPreference && (
           <label className="flex flex-col gap-1.5 font-semibold">
-            Food preference
+            {t('Food preference', 'भोजन की पसंद')}
             <Select variant="plain" className={`${field} font-normal`} value={meal} onChange={(e) => setMeal(e.target.value)}>
-              <option value="">No preference</option>
+              <option value="">{t('No preference', 'कोई ख़ास पसंद नहीं')}</option>
               {MEAL_PREFERENCES.map((m) => (
                 <option key={m} value={m}>
                   {MEAL[m]}
@@ -133,12 +157,13 @@ export function RsvpForm() {
         )}
         {site.event.settings.askAccommodation && (
           <label className="flex items-center gap-3">
-            <input type="checkbox" className="size-5" checked={stay} onChange={(e) => setStay(e.target.checked)} />I need a place to stay
+            <input type="checkbox" className="size-5" checked={stay} onChange={(e) => setStay(e.target.checked)} />
+            {t('I need a place to stay', 'मुझे ठहरने की जगह चाहिए')}
           </label>
         )}
         <label className="flex flex-col gap-1.5 font-semibold">
-          Message for the family (optional)
-          <textarea className={`${field} h-auto min-h-20 py-2`} value={note} onChange={(e) => setNote(e.target.value)} />
+          {t('Message for the family (optional)', 'परिवार के लिए संदेश (वैकल्पिक)')}
+          <textarea className={`${field} h-auto min-h-20 py-2 font-normal`} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
 
         {state === 'error' && (

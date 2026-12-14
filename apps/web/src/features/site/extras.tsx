@@ -145,7 +145,7 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
                     if (name.trim()) void claim(w.id);
                   }}
                 >
-                  <input className={field} maxLength={100} required placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />
+                  <input className={field} autoComplete="name" autoCapitalize="words" maxLength={100} required placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />
                   <div className="flex gap-2">
                     <button type="submit" disabled={busy || !name.trim()} className="h-11 flex-1 rounded-full bg-[var(--inv-primary)] font-semibold text-[var(--inv-on-primary)] disabled:opacity-60">
                       {busy ? t('Saving…', 'सेव हो रहा है…') : t('Reserve it for me', 'मेरे नाम कर दें')}

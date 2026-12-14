@@ -51,6 +51,7 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
       <span className="min-w-44">{label}</span>
       <input
         type="number"
+        inputMode="numeric"
         min={0}
         max={max}
         value={rules[key]}

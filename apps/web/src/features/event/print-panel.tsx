@@ -107,6 +107,7 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
                 <Input
                   id={id}
                   type="number"
+                  inputMode="numeric"
                   min={25}
                   max={5000}
                   value={f.quantity}

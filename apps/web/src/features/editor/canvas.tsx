@@ -602,6 +602,9 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
       if (mod && (e.key === '=' || e.key === '+')) return run(() => zoomBy(1.25));
       if (mod && e.key === '-') return run(() => zoomBy(0.8));
       if (mod && e.key === '0') return run(s.resetView);
+      // Ctrl+Alt+C / V: copy and paste a layer's look (checked before plain copy / paste).
+      if (mod && e.altKey && e.code === 'KeyV') return run(() => s.pasteStyle(s.selection));
+      if (mod && e.altKey && e.code === 'KeyC') return run(() => s.selected && s.copyStyle(s.selected));
       if (mod && k === 'v') return run(s.paste);
       if (mod && k === 'a') return run(s.selectAll);
       if (e.key === 'PageDown' && s.doc && s.page < s.doc.pages.length - 1) return run(() => s.setPage(s.page + 1));

@@ -148,7 +148,7 @@ function ShagunNote() {
         }
       }}
     >
-      <input className={field} required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name', 'आपका नाम')} aria-label={t('Your name', 'आपका नाम')} />
+      <input className={field} autoComplete="name" autoCapitalize="words" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name', 'आपका नाम')} aria-label={t('Your name', 'आपका नाम')} />
       <div className="grid grid-cols-2 gap-2">
         <input
           className={field}
@@ -290,7 +290,7 @@ export function WishesSection({ section }: { section: SiteSectionOf<'wishes'> })
   return (
     <Shell section={section} tone="alt">
       <form onSubmit={submit} className={`${card} flex flex-col gap-3 p-5`}>
-        {!data.guest && <input className={field} required maxLength={80} placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />}
+        {!data.guest && <input className={field} autoComplete="name" autoCapitalize="words" required maxLength={80} placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />}
         <textarea
           className={`${field} h-auto min-h-24 py-3`}
           required
@@ -377,7 +377,7 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
       <Reveal motion={section.motion} className={`${card} mx-auto flex max-w-xl flex-col items-center gap-3 p-6 text-center`}>
         <Camera className="size-9 text-[var(--inv-primary)]" aria-hidden />
         <p className="leading-relaxed">{section.note || t('Share the photos you clicked — everyone sees them here.', 'अपनी खींची तस्वीरें यहाँ साझा करें।')}</p>
-        {!data.guest && <input className={field} maxLength={80} placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />}
+        {!data.guest && <input className={field} autoComplete="name" autoCapitalize="words" maxLength={80} placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />}
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
         <button
           type="button"
