@@ -9,10 +9,23 @@ import {
   slugify,
   templateSupportsEvent,
   type CreateEventInput,
+  applyDesignOps,
+  BLANK_TEMPLATE_ID,
+  designDocSchema,
+  DesignOpError,
   type DesignDoc,
+  type DesignOp,
+  type SyncDesignConflict,
+  type SyncDesignInput,
+  type SyncDesignResult,
   type EventDto,
   type EventFunctionInput,
   type UpdateEventInput,
+  designPaidUses,
+  templatePaidAllowance,
+  type LanguageCode,
+  type PaidAllowance,
+  type PaidSummary,
 } from '@cardai/shared';
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { customAlphabet } from 'nanoid';
@@ -37,6 +50,11 @@ const NEED_RANK: Record<Need, number> = { view: 0, guests: 1, edit: 2, owner: 3 
 
 export function accessAllows(access: Access, need: Need): boolean {
   return RANK[access] >= NEED_RANK[need];
+}
+
+/** 409 with the current design, so the editor can offer "keep mine" or "use theirs". */
+function designConflict(version: number, design: DesignDoc | null) {
+  return new ConflictException({ message: "This design was changed on another device.", details: { conflict: true, version, design } satisfies SyncDesignConflict });
 }
 
 @Injectable()
@@ -124,7 +142,8 @@ export class EventsService {
           content: input.content,
           settings,
           // Admin-published templates are finished editor layouts: the invitation starts from that design.
-          design: input.design ? { ...input.design, templateId: template.id } : template.doc ? structuredClone(template.doc) : null,
+          // A blank-canvas design keeps its `blank` id (paid checks judge it on content).
+          design: input.design ? { ...input.design, templateId: input.design.templateId === BLANK_TEMPLATE_ID ? BLANK_TEMPLATE_ID : template.id } : template.doc ? structuredClone(template.doc) : null,
           // A video/website design picked in the gallery starts the page in that design. Without
           // one the page stays unsaved and follows the card's design until the host edits it.
           site: getSiteDesign(input.siteDesign)
@@ -218,7 +237,8 @@ export class EventsService {
           slug: input.slug,
           content: input.content,
           settings: input.settings ? mergeSettings(event.settings, input.settings) : undefined,
-          ...(switchedDesign ? { design: switchedDesign } : {}),
+          // A new version too, so an open editor or a device draft of the old design can't overwrite it.
+          ...(switchedDesign ? { design: switchedDesign, designVersion: sql`${events.designVersion} + 1` } : {}),
           ...(site ? { site } : {}),
           updatedAt: new Date(),
         })
@@ -262,10 +282,82 @@ export class EventsService {
     return this.getDto(user, eventId);
   }
 
-  async saveDesign(user: AuthUser, eventId: string, design: DesignDoc | null): Promise<{ updatedAt: string }> {
+  async saveDesign(user: AuthUser, eventId: string, design: DesignDoc | null): Promise<{ updatedAt: string; version: number }> {
     await this.getOwned(user, eventId);
-    const [row] = await this.db.update(events).set({ design, updatedAt: new Date() }).where(eq(events.id, eventId)).returning({ updatedAt: events.updatedAt });
-    return { updatedAt: row!.updatedAt.toISOString() };
+    const [row] = await this.db
+      .update(events)
+      .set({ design, designVersion: sql`${events.designVersion} + 1`, updatedAt: new Date() })
+      .where(eq(events.id, eventId))
+      .returning({ updatedAt: events.updatedAt, version: events.designVersion });
+    return { updatedAt: row!.updatedAt.toISOString(), version: row!.version };
+  }
+
+  /**
+   * Editor sync: applies a batch of changes (or a whole document) in one conditional UPDATE.
+   * Two queries per batch: the access read (which already loads the design) and the write.
+   * The write only lands if nobody saved in between (design_version = base), so a phone and a
+   * laptop editing the same card can't silently overwrite each other; `force` skips that check
+   * when the host chose to keep their copy.
+   */
+  async syncDesign(user: AuthUser, eventId: string, input: SyncDesignInput): Promise<SyncDesignResult> {
+    const row = await this.getOwned(user, eventId);
+    const stale = row.designVersion !== input.base;
+    if (stale && !input.force) throw designConflict(row.designVersion, row.design ?? null);
+    let design: DesignDoc | null;
+    if (input.ops) {
+      if (!row.design) throw new BadRequestException('Send the whole design first.');
+      try {
+        design = applyDesignOps(row.design, input.ops as DesignOp[]);
+      } catch (e) {
+        // Not a conflict (the versions match): the editor answers a 400 by sending the whole design.
+        if (e instanceof DesignOpError) throw new BadRequestException('These changes no longer fit the saved design.');
+        throw e;
+      }
+      const parsed = designDocSchema.safeParse(design);
+      if (!parsed.success) throw new BadRequestException('These changes would make the design invalid.');
+      design = parsed.data;
+    } else {
+      design = input.design ?? null;
+    }
+    const [saved] = await this.db
+      .update(events)
+      .set({ design, designVersion: sql`${events.designVersion} + 1`, updatedAt: new Date() })
+      // Never onto an invitation deleted since the access check.
+      .where(and(eq(events.id, eventId), isNull(events.deletedAt), input.force ? undefined : eq(events.designVersion, row.designVersion)))
+      .returning({ updatedAt: events.updatedAt, version: events.designVersion });
+    if (!saved) {
+      // Someone saved between our read and our write.
+      const [cur] = await this.db.select({ version: events.designVersion, design: events.design }).from(events).where(eq(events.id, eventId));
+      throw designConflict(cur?.version ?? 0, cur?.design ?? null);
+    }
+    return { version: saved.version, updatedAt: saved.updatedAt.toISOString() };
+  }
+
+  /**
+   * Paid things in an event's saved design, judged on the server: anything beyond what its
+   * starting template itself uses (fonts, stickers, effects, pages) counts, and the `pro` tags
+   * the client writes are ignored. A blank canvas or an unknown template id has no allowance.
+   */
+  async designPaidUses(event: EventRow): Promise<PaidSummary> {
+    const doc = event.design;
+    if (!doc) return designPaidUses(null);
+    let allowance: PaidAllowance | null = null;
+    if (doc.templateId !== BLANK_TEMPLATE_ID) {
+      const template = await this.templates.resolve(doc.templateId).catch(() => null);
+      if (template) {
+        const fns = await this.functionsOf(event.id);
+        // Same helper as the editor's Premium badge, so the two always agree.
+        allowance = templatePaidAllowance(template, {
+          content: event.content,
+          settings: event.settings,
+          type: event.type,
+          community: event.community,
+          language: event.language as LanguageCode,
+          functions: fns.map((f) => ({ ...f, startsAt: f.startsAt.toISOString() })),
+        });
+      }
+    }
+    return designPaidUses(doc, allowance);
   }
 
   async setStatus(user: AuthUser, eventId: string, status: 'published' | 'draft'): Promise<EventDto> {
@@ -324,6 +416,7 @@ export class EventsService {
       content: event.content,
       settings: event.settings,
       design: event.design ?? null,
+      designVersion: event.designVersion,
       functions: fns.map(fromFunctionRow),
       features: [...ent.features],
       credits: ent.credits as Record<string, number>,

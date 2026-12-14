@@ -5,6 +5,7 @@ import { EditsProvider } from './edits';
 import { Ambient, Divider } from '@cardai/templates/scenes';
 import { CalendarHeart, Languages, MapPin, Music2, Pause, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
 import { BrandBar, BrandFooter, CappedNote } from './brand';
 import { safeHref, SiteProvider } from './context';
 import { EntryPass, SaveTheDateRibbon } from './interactive';
@@ -111,6 +112,10 @@ export function SiteRenderer({
         : [lang.fonts.display, lang.fonts.body, getLanguage(data.event.language).fonts.display];
     return googleFontsHref([...families, ...(ownDisplay ? [ownDisplay] : []), ...(ownScript ? [ownScript] : []), ...(editFonts ? editFonts.split('|') : [])]);
   }, [lang, data.event.language, design, latin, ownDisplay, ownScript, editFonts]);
+  // Guests mostly open this on a phone from WhatsApp: open the connections for the stylesheet and
+  // the font files at once (emitted into <head>), instead of one after the other.
+  preconnect('https://fonts.googleapis.com');
+  preconnect('https://fonts.gstatic.com', { crossOrigin: 'anonymous' });
 
   const vars = {
     ...siteVars(data.template.theme, doc.look, lang.fonts, design, latin),

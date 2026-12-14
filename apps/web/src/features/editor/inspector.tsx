@@ -15,6 +15,7 @@ import {
   displayText,
   resolveBinding,
   EDITOR_FONTS,
+  PREMIUM_FONTS,
   detectScript,
   fontSupports,
   type ArtElement,
@@ -84,6 +85,7 @@ import { api, ApiError } from '@/lib/api';
 import { tip } from '@/components/ui/tooltip';
 import { ColorPicker, NumberField, Section, Seg, Slider, useOnVisible } from './controls';
 import { currentPage, selectedElements, useEditor, type AlignTo } from './store';
+import { ProMark, ProNote } from './paid-ui';
 import { controlClass } from '@/components/ui/field';
 
 export interface InspectorCtx {
@@ -207,7 +209,10 @@ function FontRow({ family, selected, supported, onPick }: { family: string; sele
       <span style={{ fontFamily: ready ? `"${family}"` : undefined, fontSize: 20 }} className="truncate">
         {family}
       </span>
-      {selected ? <Check className="size-4 shrink-0" /> : !supported ? <span className="shrink-0 text-xs">{L('Latin only')}</span> : null}
+      <span className="flex shrink-0 items-center gap-2">
+        {PREMIUM_FONTS.has(family) && <ProMark />}
+        {selected ? <Check className="size-4 shrink-0" /> : !supported ? <span className="shrink-0 text-xs">{L('Latin only')}</span> : null}
+      </span>
     </button>
   );
 }
@@ -285,6 +290,7 @@ function TextEffects({ el, colors }: { el: TextElement; colors: string[] }) {
         ]}
       />
       {(el.effect === 'glow' || el.effect === 'outline') && <ColorPicker value={el.effectColor ?? el.color} onChange={(c) => up(el.id, { effectColor: c })} docColors={colors} />}
+      <ProNote />
     </div>
   );
 }
@@ -685,6 +691,7 @@ function Animate({ el }: { el: DesignElement }) {
           { v: 'none', label: 'None' },
         ]}
       />
+      <ProNote>{L('Auto is free. Other animations are free to try; unlock the video to download it.')}</ProNote>
     </div>
   );
 }

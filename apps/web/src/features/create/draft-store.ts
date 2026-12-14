@@ -1,6 +1,6 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, getEventType, SHOWCASE, templateSampleLanguage, templateSupportsEvent, type Community, type EventDto, type ScanField, type EventContent, type EventTypeId, type LanguageCode, type WordingTone } from '@cardai/shared';
+import { BUILTIN_TEMPLATES, getEventType, SHOWCASE, templateSampleLanguage, templateSupportsEvent, type Community, type DesignSize, type EventDto, type ScanField, type EventContent, type EventTypeId, type LanguageCode, type WordingTone } from '@cardai/shared';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -52,6 +52,8 @@ export interface Draft {
    * details step finishes with "Create" instead of asking for a design again.
    */
   designChosen?: boolean;
+  /** Start the card from an empty canvas of this size instead of a template (opens the editor). */
+  blankSize?: DesignSize;
   /** Festival / holiday greeting card (no venue or RSVP) instead of a party invitation. */
   greeting?: boolean;
   /** How the user started: the form, or a photo of their printed card (changes the step order). */
@@ -151,7 +153,8 @@ export const useDraft = create<DraftStore>()(
         set((s) => {
           const t = findTemplate(templateId);
           const language = t && !s.languageByUser ? templateSampleLanguage(t) : s.language;
-          return { templateId, language, languageSet: true, ...inLanguage(s, language) };
+          // A picked template replaces a "from scratch" choice made earlier.
+          return { templateId, blankSize: undefined, language, languageSet: true, ...inLanguage(s, language) };
         }),
       pickSiteDesign: (id, withCard = false) =>
         set((s) => {
@@ -197,7 +200,7 @@ export const useDraft = create<DraftStore>()(
       // A deliberate fresh start: don't offer the latest invitation's details again.
       reset: () => set({ ...initial(), lastEvent: undefined, prefilled: true }),
       keepDetails: (event) =>
-        set((s) => ({ step: 2, siteDesign: undefined, designChosen: false, scan: undefined, source: 'form', prefilled: true, newInvite: false, lastEvent: { ...event, key: detailsKey(s) } })),
+        set((s) => ({ step: 2, siteDesign: undefined, designChosen: false, blankSize: undefined, scan: undefined, source: 'form', prefilled: true, newInvite: false, lastEvent: { ...event, key: detailsKey(s) } })),
       fromEvent: (ev) =>
         set((s) => {
           const names = ev.content.primaryNames;

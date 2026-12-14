@@ -1,6 +1,6 @@
 'use client';
 
-import { faithOf, getEventType, groupByFamily, templateFaithClash, templateSampleLanguage, type TemplateDefinition } from '@cardai/shared';
+import { DESIGN_SIZE_IDS, DESIGN_SIZES, DESIGN_W, faithOf, getEventType, type DesignSize, groupByFamily, templateFaithClash, templateSampleLanguage, type TemplateDefinition } from '@cardai/shared';
 import { Check } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -30,7 +30,11 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
   const wide = useMediaQuery('(min-width: 1024px)');
   const pick = (id: string) => {
     d.pickTemplate(id);
-    d.set({ designChosen: true });
+    d.set({ designChosen: true, blankSize: undefined });
+  };
+  const startBlank = (size: DesignSize) => {
+    d.set({ designChosen: true, blankSize: size });
+    onUse();
   };
 
   const search = useTemplateSearch(templates);
@@ -54,6 +58,22 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
       <div className="flex min-w-0 flex-col gap-6">
         {heading}
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-ink/10 p-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold">{t('scratchTitle')}</h3>
+            <p className="text-xs text-ink-soft">{t('scratchSub')}</p>
+          </div>
+          <div className="flex gap-2">
+            {DESIGN_SIZE_IDS.map((s) => (
+              <button key={s} type="button" disabled={creating} onClick={() => startBlank(s)} className="flex flex-col items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-xs font-medium transition-colors hover:border-ink/40 disabled:opacity-50">
+                <span className="flex h-9 items-center">
+                  <span className="block h-full rounded-[3px] border border-ink/25 bg-surface" style={{ aspectRatio: `${DESIGN_W} / ${DESIGN_SIZES[s].h}` }} />
+                </span>
+                {DESIGN_SIZES[s].label}
+              </button>
+            ))}
+          </div>
+        </section>
         <TemplateSearchBar state={search.state} onChange={search.setState} hi={hi} compact count={shown.length} />
 
         {!isLoading && <p className="font-mono text-xs text-ink-soft">{t('designsFor', { n: shown.length, occasion: t(`occ.${ev.id}`) })}</p>}

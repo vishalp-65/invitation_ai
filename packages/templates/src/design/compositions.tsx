@@ -1,4 +1,4 @@
-import { DESIGN_W, setArtOrigin, type DesignData, type DesignDoc } from '@cardai/shared';
+import { designHeight, DESIGN_W, setArtOrigin, type DesignData, type DesignDoc } from '@cardai/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { AbsoluteFill, Audio, continueRender, delayRender, interpolate, OffthreadVideo, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFamily } from '../fonts';
@@ -66,15 +66,18 @@ function Watermark({ text }: { text: string }) {
 /** One page of a designed card as a still (image / PDF / print). */
 export function DesignCard(props: DesignRenderProps) {
   setArtOrigin(props.artOrigin);
-  const { width } = useVideoConfig();
+  const { width, height } = useVideoConfig();
   const ready = useDesignFonts(props.design, props.data, true);
   const page = props.design.pages[Math.min(Math.max(props.page, 0), props.design.pages.length - 1)]!;
   const k = width / DESIGN_W;
+  const H = designHeight(props.design);
+  // Stills are sized to the design (see Root); the print sheet is fixed, so centre the card on it.
+  const top = Math.max(0, (height - (width * H) / DESIGN_W) / 2);
   return (
-    <AbsoluteFill>
-      {ready && <DesignPage page={page} data={props.data} width={width} gate={gate} fontsReady={ready} language={props.language} />}
+    <AbsoluteFill style={{ background: page.bg.color }}>
+      {ready && <DesignPage page={page} data={props.data} width={width} height={H} gate={gate} fontsReady={ready} language={props.language} style={{ position: 'absolute', top }} />}
       {props.watermark && (
-        <AbsoluteFill style={{ transform: `scale(${k})`, transformOrigin: '0 0', width: DESIGN_W, height: (DESIGN_W * 16) / 9 }}>
+        <AbsoluteFill style={{ transform: `scale(${k})`, transformOrigin: '0 0', width: DESIGN_W, height: height / k }}>
           <Watermark text={props.watermarkText} />
         </AbsoluteFill>
       )}
@@ -107,7 +110,10 @@ export function planDesignVideo(design: DesignDoc, fps: number, hasClip: boolean
 export function DesignVideo(props: DesignRenderProps) {
   setArtOrigin(props.artOrigin);
   const frame = useCurrentFrame();
-  const { width, fps, durationInFrames } = useVideoConfig();
+  const { width, height, fps, durationInFrames } = useVideoConfig();
+  const H = designHeight(props.design);
+  // The video is always 9:16; smaller designs sit in the middle on their page colour.
+  const top = Math.max(0, (height - (width * H) / DESIGN_W) / 2);
   const ready = useDesignFonts(props.design, props.data, true);
   const { scenes } = planDesignVideo(props.design, fps, Boolean(props.aiClipUrl));
   const fade = Math.round(DESIGN_VIDEO.crossfade * fps);
@@ -131,13 +137,13 @@ export function DesignVideo(props: DesignRenderProps) {
             extrapolateRight: 'clamp',
           });
           return (
-            <AbsoluteFill key={s.page} style={{ opacity: s.page === 0 && !props.aiClipUrl ? 1 : opacity }}>
-              <DesignPage page={props.design.pages[s.page]!} data={props.data} width={width} t={local / fps} fontsReady={ready} language={props.language} />
+            <AbsoluteFill key={s.page} style={{ opacity: s.page === 0 && !props.aiClipUrl ? 1 : opacity, background: top > 0 ? props.design.pages[s.page]!.bg.color : undefined }}>
+              <DesignPage style={{ position: 'absolute', top }} page={props.design.pages[s.page]!} data={props.data} width={width} height={H} t={local / fps} fontsReady={ready} language={props.language} />
             </AbsoluteFill>
           );
         })}
       {props.watermark && (
-        <AbsoluteFill style={{ transform: `scale(${k})`, transformOrigin: '0 0', width: DESIGN_W, height: (DESIGN_W * 16) / 9 }}>
+        <AbsoluteFill style={{ transform: `scale(${k})`, transformOrigin: '0 0', width: DESIGN_W, height: height / k }}>
           <Watermark text={props.watermarkText} />
         </AbsoluteFill>
       )}

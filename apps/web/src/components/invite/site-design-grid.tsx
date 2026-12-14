@@ -11,15 +11,21 @@ import { googleFontsHref } from '@/features/site/theme';
 import { cardForSiteDesign, isPremiumSiteDesign } from '@/lib/design-match';
 import { track } from '@/lib/track';
 import { useHydrated } from '@/lib/hooks';
+import { useLazyStylesheet } from '@/lib/lazy-stylesheet';
 import { useL } from '@/lib/use-l';
 
 /** Which output a cinematic design is shown as. Video and website always share the design. */
 export type SiteFormat = 'video' | 'website';
 
-/** Each design's own lettering; the browser only downloads the faces the visible tiles use. */
-export function SiteDesignFonts({ designs }: { designs: readonly SiteDesign[] }) {
-  const href = useMemo(() => googleFontsHref(designs.flatMap((d) => [d.fonts.script, d.fonts.body])), [designs]);
-  return designs.length ? <link rel="stylesheet" href={href} precedence="default" /> : null;
+/**
+ * Each design's own lettering; the browser only downloads the faces the visible tiles use.
+ * Default: a React stylesheet that holds a preview back until its faces load (no swap). `lazy`
+ * (gallery grids): loaded after first paint, so a server-rendered grid never blocks the page.
+ */
+export function SiteDesignFonts({ designs, lazy }: { designs: readonly SiteDesign[]; lazy?: boolean }) {
+  const href = useMemo(() => (designs.length ? googleFontsHref(designs.flatMap((d) => [d.fonts.script, d.fonts.body])) : null), [designs]);
+  useLazyStylesheet(lazy ? href : null);
+  return href && !lazy ? <link rel="stylesheet" href={href} precedence="default" /> : null;
 }
 
 /**

@@ -84,11 +84,11 @@ export default async function OccasionLandingPage({ params }: Props) {
           <nav aria-label={hi ? 'ब्रेडक्रम्ब' : 'Breadcrumb'} className="font-mono text-xs text-ink-soft">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href={hi ? '/hi' : '/'} className="hover:text-ink">{hi ? 'होम' : 'Home'}</Link>
+                <Link href={hi ? '/hi' : '/'} className="tap-pad hover:text-ink">{hi ? 'होम' : 'Home'}</Link>
               </li>
               <li aria-hidden>/</li>
               <li>
-                <Link href="/templates" className="hover:text-ink">{hi ? 'निमंत्रण डिज़ाइन' : 'Invitation designs'}</Link>
+                <Link href="/templates" className="tap-pad hover:text-ink">{hi ? 'निमंत्रण डिज़ाइन' : 'Invitation designs'}</Link>
               </li>
               <li aria-hidden>/</li>
               <li aria-current="page" className="text-ink">{hi ? `${name} निमंत्रण` : `${o.name.en} invitations`}</li>
@@ -176,7 +176,7 @@ export default async function OccasionLandingPage({ params }: Props) {
               <h2 id="designs-h" className="display-md max-w-3xl">
                 {hi ? `${name} निमंत्रण डिज़ाइन` : `${o.name.en} invitation designs`}
               </h2>
-              <Link href={galleryHref} className="group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
+              <Link href={galleryHref} className="tap-pad group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
                 {hi ? `सारे ${name} डिज़ाइन` : `All ${o.name.en.toLowerCase()} designs`}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
@@ -319,7 +319,7 @@ export default async function OccasionLandingPage({ params }: Props) {
               const other = OCCASION_PAGES.find((p) => p.type === r)!;
               return (
                 <li key={r}>
-                  <Link href={localePath(occasionHref(r), hi ? 'hi' : 'en')} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+                  <Link href={localePath(occasionHref(r), hi ? 'hi' : 'en')} className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                     {hi ? `${other.name.hi} निमंत्रण` : `${other.name.en} invitations`}
                   </Link>
                 </li>

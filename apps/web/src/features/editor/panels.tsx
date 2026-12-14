@@ -5,9 +5,12 @@ import { PhotoBgCard } from '@/features/event/photo-bg-settings';
 import { cropFor, rememberFocus, usePhotoPool, type PickImage } from './photo-pool';
 import {
   bindingChoices,
+  BLANK_TEMPLATE_ID,
   buildDesign,
-  DESIGN_H,
   DESIGN_W,
+  designHeight,
+  PREMIUM_ART_ASSETS,
+  type ShapeElement,
   displayText,
   getEventType,
   getLanguage,
@@ -57,7 +60,13 @@ import { useTemplates } from '@/lib/template-hooks';
 import { MY_TEMPLATES_KEY } from './header-actions';
 import { BackgroundPanel } from './background-panel';
 import { Section, Seg, useOnVisible } from './controls';
-import { currentPage, newId, useEditor } from './store';
+import { canvasHeight, currentPage, newId, useEditor } from './store';
+import { BlankStart, CanvasSizePicker, FramesGrid, PaintedArtGrid, PathShapes } from './scratch-panels';
+import { ProMark } from './paid-ui';
+import { QrSettingsCard } from '@/features/event/qr-settings';
+
+/** Height of the open canvas (story, 5:7 card or square). */
+const DESIGN_H_NOW = () => canvasHeight(useEditor.getState());
 import { splitIso, type useEventWriter } from './use-event-data';
 import { controlClass } from '@/components/ui/field';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -110,6 +119,7 @@ function TemplatesPanel({ event, data, close }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      <BlankStart close={close} />
       <p className="text-sm text-ink-soft">
         {L('Your names, date and venue move to the new design. Undo brings your old one back.')}
       </p>
@@ -225,7 +235,12 @@ function MyTemplates({ event, data, close }: Pick<PanelProps, 'event' | 'data' |
               const cur = useEditor.getState().doc;
               useEditor
                 .getState()
-                .replace({ ...t.design, templateId: cur?.templateId ?? t.design.templateId });
+                // Keep the current template for "reset", except across a blank canvas: paid checks
+                // judge a `blank` design on all its content, so the id must follow the design applied.
+                .replace({
+                  ...t.design,
+                  templateId: cur && cur.templateId !== BLANK_TEMPLATE_ID && t.design.templateId !== BLANK_TEMPLATE_ID ? cur.templateId : t.design.templateId,
+                });
               toast.success(L('Using “{name}”', { name: t.name }), {
                 action: { label: L('Undo'), onClick: () => useEditor.getState().undo() },
               });
@@ -336,7 +351,7 @@ function TextPanel({ event, data, close }: PanelProps) {
       id: newId('t'),
       type: 'text',
       x: (DESIGN_W - w) / 2,
-      y: DESIGN_H / 2 - size,
+      y: DESIGN_H_NOW() / 2 - size,
       w,
       h: size * 1.3,
       rot: 0,
@@ -451,7 +466,11 @@ function TextPanel({ event, data, close }: PanelProps) {
 
 // ---------------------------------------------------------------- elements
 
-const CATS: Array<{ v: StickerCategory | 'shapes'; label: string }> = [
+type ElementTab = StickerCategory | 'shapes' | 'frames' | 'painted' | 'qr';
+const CATS: Array<{ v: ElementTab; label: string }> = [
+  { v: 'shapes', label: 'Shapes' },
+  { v: 'frames', label: 'Photo frames' },
+  { v: 'painted', label: 'Painted' },
   { v: 'wedding', label: 'Wedding' },
   { v: 'religious', label: 'Sacred' },
   { v: 'kids', label: 'Kids' },
@@ -459,7 +478,7 @@ const CATS: Array<{ v: StickerCategory | 'shapes'; label: string }> = [
   { v: 'travel', label: 'Travel' },
   { v: 'business', label: 'Party' },
   { v: 'ornament', label: 'Ornaments' },
-  { v: 'shapes', label: 'Shapes' },
+  { v: 'qr', label: 'QR & map' },
 ];
 
 function StickerPreview({ sticker, size }: { sticker: Sticker; size: number }) {
@@ -492,9 +511,9 @@ function StickerPreview({ sticker, size }: { sticker: Sticker; size: number }) {
   );
 }
 
-function ElementsPanel({ close }: PanelProps) {
+function ElementsPanel({ close, pickImage, event }: PanelProps) {
   const L = useL();
-  const [cat, setCat] = useState<StickerCategory | 'shapes'>('wedding');
+  const [cat, setCat] = useState<ElementTab>(() => (useEditor.getState().doc?.templateId === 'blank' ? 'shapes' : 'wedding'));
   const addSticker = (s: Sticker) => {
     const def = ASSETS[s.asset]!;
     const w = s.w;
@@ -504,7 +523,7 @@ function ElementsPanel({ close }: PanelProps) {
       type: 'art',
       asset: s.asset,
       x: (DESIGN_W - w) / 2,
-      y: Math.max(0, (DESIGN_H - h) / 2),
+      y: Math.max(0, (DESIGN_H_NOW() - h) / 2),
       w,
       h,
       rot: 0,
@@ -514,15 +533,15 @@ function ElementsPanel({ close }: PanelProps) {
     } as DesignElement);
     close();
   };
-  const addShape = (shape: 'rect' | 'ellipse' | 'line', o: Record<string, unknown> = {}) => {
-    const w = shape === 'line' ? 600 : 500;
-    const h = shape === 'line' ? 4 : shape === 'ellipse' ? 500 : 340;
+  const addShape = (shape: ShapeElement['shape'], o: Record<string, unknown> = {}) => {
+    const w = (o.w as number | undefined) ?? (shape === 'line' ? 600 : 500);
+    const h = (o.h as number | undefined) ?? (shape === 'line' ? 4 : shape === 'ellipse' ? 500 : 340);
     place({
       id: newId('s'),
       type: 'shape',
       shape,
       x: (DESIGN_W - w) / 2,
-      y: (DESIGN_H - h) / 2,
+      y: (DESIGN_H_NOW() - h) / 2,
       w,
       h,
       rot: 0,
@@ -541,8 +560,18 @@ function ElementsPanel({ close }: PanelProps) {
       <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
         <Seg label={L('Sticker group')} value={cat} onChange={setCat} options={CATS} scroll />
       </div>
-      {cat === 'shapes' ? (
+      {cat === 'frames' ? (
+        <FramesGrid pickImage={pickImage} close={close} />
+      ) : cat === 'painted' ? (
+        <PaintedArtGrid close={close} />
+      ) : cat === 'qr' ? (
+        <div className="flex flex-col gap-3">
+          <QrSettingsCard event={event} />
+          <p className="text-xs text-ink-soft">{L('For the venue, date or names as text that updates everywhere, use Text → Add an event detail.')}</p>
+        </div>
+      ) : cat === 'shapes' ? (
         <div className="grid grid-cols-3 gap-3">
+          <PathShapes add={addShape} />
           {[
             {
               label: 'Panel',
@@ -605,7 +634,8 @@ function ElementsPanel({ close }: PanelProps) {
       ) : (
         <ul className="grid grid-cols-3 gap-2.5">
           {STICKERS.filter((s) => s.category === cat).map((s) => (
-            <li key={s.id}>
+            <li key={s.id} className="relative">
+              {PREMIUM_ART_ASSETS.has(s.asset) && <ProMark className="absolute right-1.5 top-1.5 z-[1]" />}
               <button
                 type="button"
                 onClick={() => addSticker(s)}
@@ -886,6 +916,8 @@ function PagesPanel({ data, event }: PanelProps) {
   if (!doc) return null;
   return (
     <div className="flex flex-col gap-3 p-4">
+      <CanvasSizePicker />
+      <h3 className="kicker mt-1">{L('Pages')}</h3>
       <ul className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
         {doc.pages.map((p, i) => (
           <li key={p.id} className="flex flex-col gap-1.5">
@@ -898,7 +930,7 @@ function PagesPanel({ data, event }: PanelProps) {
               )}
               aria-label={L('Page {n}', { n: i + 1 })}
             >
-              <DesignView page={p} data={data} language={event.language} lazy />
+              <DesignView page={p} data={data} language={event.language} height={designHeight(doc)} lazy />
             </button>
             <div className="flex items-center justify-between text-ink-soft">
               <span className="text-xs font-medium">{i + 1}</span>

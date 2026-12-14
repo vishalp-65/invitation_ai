@@ -791,7 +791,7 @@ function Resources({ showStart = true }: { showStart?: boolean }) {
           </div>
           <Link
             href="/templates"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink"
+            className="tap-pad mt-4 inline-flex items-center gap-1.5 text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink"
           >
             Browse all designs
           </Link>

@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { api, ApiError } from './api';
 import { mayBeSignedIn, setSessionHint } from './session-hint';
 import { track } from './track';
+import { clearAllDrafts } from '@/features/editor/local-drafts';
 
 export const qk = {
   me: ['me'] as const,
@@ -80,6 +81,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSuccess: () => {
+      void clearAllDrafts();
       setSessionHint(false);
       qc.setQueryData(qk.me, null);
       qc.clear();

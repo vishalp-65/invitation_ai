@@ -120,7 +120,7 @@ export function MovieLayout({ doc }: { doc: SiteDoc }) {
                     <span className="opacity-60">{t('Costume', 'पोशाक')}:</span> {f.dressCode}
                   </p>
                 )}
-                <a href={mapHref(f)} target="_blank" rel="noopener" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[var(--inv-accent)]">
+                <a href={mapHref(f)} target="_blank" rel="noopener" className="tap-pad mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[var(--inv-accent)]">
                   <MapPin className="size-4" aria-hidden /> {t('Directions', 'रास्ता')}
                 </a>
               </div>

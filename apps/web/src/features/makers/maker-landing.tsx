@@ -143,7 +143,7 @@ export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; l
               <h2 id="designs-h" className="display-md max-w-3xl">
                 {ui.designsToStart}
               </h2>
-              <Link href="/templates" className="group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
+              <Link href="/templates" className="tap-pad group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
                 {ui.allDesignsShort}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
@@ -242,7 +242,7 @@ export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; l
           <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-lg">
             {others.map((o) => (
               <li key={o.href}>
-                <Link href={o.href} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+                <Link href={o.href} className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                   {o.label}
                 </Link>
               </li>

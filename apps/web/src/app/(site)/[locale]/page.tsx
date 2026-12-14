@@ -128,10 +128,10 @@ export default async function HomePage({ params }: LocaleParams) {
               <div className="lg:col-span-7">
                 <FaqList items={faq} />
                 <p className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-mono text-sm text-ink-soft">
-                  <Link href="/faq" className="underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink">
+                  <Link href="/faq" className="tap-pad underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink">
                     {hi ? 'सारे सवाल देखें' : 'All questions'}
                   </Link>
-                  <Link href="/blog" className="underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink">
+                  <Link href="/blog" className="tap-pad underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink">
                     {hi ? 'निमंत्रण के शब्द और गाइड' : 'Invitation wording & guides'}
                   </Link>
                 </p>

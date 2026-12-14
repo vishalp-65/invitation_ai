@@ -3,7 +3,7 @@ import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
 import { LANGUAGE_CODES } from '../constants/languages.js';
 import { PHOTO_BG_BLENDS, PHOTO_BG_DEFAULT, PHOTO_BG_FADES, PHOTO_BG_POSITIONS, PHOTO_BG_SHAPES } from '../constants/photo-bg.js';
 import { slugSchema, webUrl } from './common.js';
-import { designDocSchema, type DesignDoc } from '../design/schema.js';
+import { designDocSchema, designElementSchema, designPageSchema, pageBackgroundSchema, type DesignDoc } from '../design/schema.js';
 
 const text = (max: number) => z.string().trim().max(max);
 
@@ -169,6 +169,42 @@ export function mergeSettings(current: EventSettings, patch: EventSettingsPatch)
 export const saveDesignSchema = z.object({ design: designDocSchema.nullable() });
 export type SaveDesignInput = z.infer<typeof saveDesignSchema>;
 
+const opId = z.string().min(1).max(40);
+export const designOpSchema = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('meta'), size: designDocSchema.shape.size.nullable().optional(), templateId: z.string().max(64).optional() }),
+  z.object({ op: z.literal('pages'), ids: z.array(opId).min(1).max(8) }),
+  z.object({ op: z.literal('page'), id: opId, bg: pageBackgroundSchema.optional(), order: z.array(opId).max(120).optional(), pro: designPageSchema.shape.pro.nullable().optional() }),
+  z.object({ op: z.literal('put'), page: opId, el: designElementSchema }),
+  z.object({ op: z.literal('del'), page: opId, id: opId }),
+]);
+
+/**
+ * Editor sync: the changes since `base` (the designVersion the editor last saw). A stale base is
+ * refused with 409 and the current version, unless `force` (the host chose "keep mine").
+ * `design` replaces the whole document instead (first save, reset, or after a conflict).
+ */
+export const syncDesignSchema = z
+  .object({
+    base: z.number().int().min(0),
+    ops: z.array(designOpSchema).min(1).max(400).optional(),
+    design: designDocSchema.nullable().optional(),
+    force: z.boolean().optional(),
+  })
+  .refine((v) => (v.ops === undefined) !== (v.design === undefined), 'Send either ops or design')
+  // "Keep mine" replaces the whole document: ops would land on a copy this device never saw.
+  .refine((v) => !(v.force && v.ops), 'Send the whole design with force');
+export type SyncDesignInput = z.infer<typeof syncDesignSchema>;
+export interface SyncDesignResult {
+  version: number;
+  updatedAt: string;
+}
+/** 409 body when the design changed elsewhere since `base`. */
+export interface SyncDesignConflict {
+  conflict: true;
+  version: number;
+  design: DesignDoc | null;
+}
+
 export const updateEventSchema = createEventSchema.omit({ design: true }).partial().extend({
   slug: slugSchema.optional(),
   settings: eventSettingsPatchSchema.optional(),
@@ -196,6 +232,8 @@ export interface EventDto {
   content: EventContent;
   settings: EventSettings;
   design: DesignDoc | null;
+  /** Bumps on every saved design change (editor sync). */
+  designVersion: number;
   functions: EventFunctionDto[];
   features: string[];
   credits: Record<string, number>;

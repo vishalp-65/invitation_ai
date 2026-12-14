@@ -17,6 +17,8 @@ import { ColorPicker, Section, Seg, Slider } from './controls';
 import { currentPage, useEditor } from './store';
 import { controlClass } from '@/components/ui/field';
 import { usePrice } from '@/lib/offers';
+import { BackgroundPresets } from './scratch-panels';
+import { ProMark } from './paid-ui';
 
 /** One-tap prompt starters, tuned for Indian invitations. */
 const STYLES = [
@@ -155,6 +157,10 @@ export function BackgroundPanel({ event, pickImage }: { event: EventDto; pickIma
         <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} className="switch" />
       </label>
 
+      <Section title={L('Backgrounds')}>
+        <BackgroundPresets current={bg} onPick={set} />
+      </Section>
+
       <div className="p-4 pb-1">
         <AiBackground event={event} onImage={setImage} />
       </div>
@@ -220,6 +226,7 @@ export function BackgroundPanel({ event, pickImage }: { event: EventDto; pickIma
         <ColorPicker value={bg.color} onChange={(c) => set({ color: c })} />
       </Section>
       <Section title={L('Blend')}>
+        {bg.gradient !== 'none' && <ProMark className="self-start" />}
         <Seg label={L('Blend')} value={bg.gradient} onChange={(v) => set({ gradient: v, color2: bg.color2 ?? bg.color })} options={[{ v: 'none', label: 'Solid' }, { v: 'radial', label: 'Glow' }, { v: 'linear', label: 'Fade' }]} />
         {bg.gradient === 'linear' && <Slider label={L('Direction')} min={0} max={360} step={5} value={bg.angle ?? 180} suffix="°" onChange={(v) => set({ angle: v })} />}
         {bg.gradient !== 'none' && <ColorPicker value={bg.color2 ?? bg.color} onChange={(c) => set({ color2: c })} />}

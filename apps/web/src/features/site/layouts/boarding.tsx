@@ -105,7 +105,7 @@ export function BoardingLayout({ doc }: { doc: SiteDoc }) {
                 <p className="text-xl font-bold tabular-nums">{fmt.time.format(new Date(f.startsAt))}</p>
               </div>
               <p className="text-sm opacity-75">{fmt.date.format(new Date(f.startsAt))}</p>
-              <a href={mapHref(f)} target="_blank" rel="noopener" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--inv-primary)]">
+              <a href={mapHref(f)} target="_blank" rel="noopener" className="tap-pad mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--inv-primary)]">
                 <MapPin className="size-4" aria-hidden />
                 {t('Gate', 'गेट')}: {f.venueName}
               </a>

@@ -165,7 +165,7 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
           </Link>
           <Link
             href={localePath(group.href, loc)}
-            className="text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+            className="tap-pad text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
           >
             {hi ? group.linkHi : group.linkEn}
           </Link>

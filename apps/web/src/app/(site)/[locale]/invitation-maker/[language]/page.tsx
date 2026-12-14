@@ -127,7 +127,7 @@ export default async function LanguageLandingPage({ params }: Props) {
               <h2 id="designs-h" className="display-md max-w-3xl">
                 Wedding designs for your {name} card
               </h2>
-              <Link href="/templates?type=wedding" className="group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
+              <Link href="/templates?type=wedding" className="tap-pad group inline-flex items-center gap-2 font-mono text-sm text-ink-soft hover:text-ink">
                 All wedding designs
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
@@ -203,7 +203,7 @@ export default async function LanguageLandingPage({ params }: Props) {
           <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-lg">
             {OCCASION_PAGES.slice(0, 6).map((o) => (
               <li key={o.type}>
-                <Link href={occasionHref(o.type)} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+                <Link href={occasionHref(o.type)} className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                   {o.name.en} invitations
                 </Link>
               </li>
@@ -213,7 +213,7 @@ export default async function LanguageLandingPage({ params }: Props) {
           <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-lg">
             {others.map((l) => (
               <li key={l.code}>
-                <Link href={languageHref(l.slug)} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink" lang={l.code}>
+                <Link href={languageHref(l.slug)} className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink" lang={l.code}>
                   {getLanguage(l.code).nativeName}
                 </Link>
               </li>

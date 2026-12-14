@@ -18,7 +18,7 @@ export function Breadcrumbs({ items, className = 'mb-10' }: { items: Crumb[]; cl
                   {c.name}
                 </span>
               ) : (
-                <Link href={c.href} className="hover:text-ink">
+                <Link href={c.href} className="tap-pad hover:text-ink">
                   {c.name}
                 </Link>
               )}

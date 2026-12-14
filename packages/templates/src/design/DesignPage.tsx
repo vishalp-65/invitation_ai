@@ -5,6 +5,7 @@ import {
   resolveArtUrl,
   DESIGN_H,
   DESIGN_W,
+  SHAPE_PATHS,
   detectScript,
   curvedTextPath,
   displayText,
@@ -34,8 +35,10 @@ export interface RenderGate {
 export interface DesignPageProps {
   page: Page;
   data: DesignData | null;
-  /** Rendered width in CSS px (height follows 9:16). */
+  /** Rendered width in CSS px (height follows the design's aspect). */
   width: number;
+  /** The design's canvas height in design px (designHeight(doc)); story 1920 when missing. */
+  height?: number;
   /** Seconds into this page's video scene; undefined = static (final) state. */
   t?: number;
   /** Elements to hide (the editor hides the one being typed into). */
@@ -362,8 +365,13 @@ const Layer = memo(function Layer(props: { el: DesignElement; index: number; tot
       break;
     case 'shape': {
       const fill = el.fill ? withAlpha(el.fill, el.fillOpacity) : 'transparent';
-      body =
-        el.shape === 'line' ? (
+      const path = SHAPE_PATHS[el.shape];
+      body = path ? (
+        // Stretched to the box; the stroke keeps its width (non-scaling) however the box is sized.
+        <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
+          <path d={path} fill={fill} stroke={el.stroke && el.strokeW ? el.stroke : 'none'} strokeWidth={el.strokeW} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+      ) : el.shape === 'line' ? (
           <div style={{ width: '100%', height: '100%', background: el.fill ?? el.stroke ?? '#000', borderRadius: el.h }} />
         ) : (
           <div
@@ -405,7 +413,7 @@ const Layer = memo(function Layer(props: { el: DesignElement; index: number; tot
 });
 
 /** Renders one card page. Pure React (no Remotion hooks) so the editor can use it directly. */
-export const DesignPage = memo(function DesignPage({ page, data, width, t, hidden, placeholders, onMeasure, gate, language, fontsReady = true, className, style }: DesignPageProps) {
+export const DesignPage = memo(function DesignPage({ page, data, width, height: H = DESIGN_H, t, hidden, placeholders, onMeasure, gate, language, fontsReady = true, className, style }: DesignPageProps) {
   const scale = width / DESIGN_W;
   const bg = page.bg;
   const background =
@@ -418,8 +426,8 @@ export const DesignPage = memo(function DesignPage({ page, data, width, t, hidde
   const visible = page.elements.filter((e) => !e.hidden && !hidden?.has(e.id));
 
   return (
-    <div className={className} style={{ position: 'relative', width, height: (width * DESIGN_H) / DESIGN_W, overflow: 'hidden', ...style }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: DESIGN_W, height: DESIGN_H, transform: `scale(${scale})`, transformOrigin: '0 0', background: bg.color }}>
+    <div className={className} style={{ position: 'relative', width, height: (width * H) / DESIGN_W, overflow: 'hidden', ...style }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: DESIGN_W, height: H, transform: `scale(${scale})`, transformOrigin: '0 0', background: bg.color }}>
         <div style={{ position: 'absolute', inset: 0, background, transform: `scale(${zoom})` }} />
         {bg.image && (
           <img
@@ -442,17 +450,17 @@ export const DesignPage = memo(function DesignPage({ page, data, width, t, hidde
         {bg.overlay && (bg.overlayOpacity ?? 0) > 0 && <div style={{ position: 'absolute', inset: 0, background: bg.overlay, opacity: bg.overlayOpacity }} />}
         {bg.pattern !== 'none' && (
           <div style={{ position: 'absolute', inset: 0 }}>
-            <Pattern pattern={bg.pattern} color={bg.patternColor ?? '#C9973F'} accent={bg.patternAccent ?? bg.patternColor ?? '#C9973F'} opacity={bg.patternOpacity} width={DESIGN_W} height={DESIGN_H} seed={page.id} />
+            <Pattern pattern={bg.pattern} color={bg.patternColor ?? '#C9973F'} accent={bg.patternAccent ?? bg.patternColor ?? '#C9973F'} opacity={bg.patternOpacity} width={DESIGN_W} height={H} seed={page.id} />
           </div>
         )}
         {/* The host's background photo sits on the paper, under every layer. */}
         {data?.photoBg && data.photoBg.page === page.id && (
-          <PhotoBackdrop spec={data.photoBg.spec} src={data.photoBg.src} tones={photoTones(bg.color2 ?? darkTone(bg.color), bg.color)} canvasAspect={DESIGN_H / DESIGN_W} zoom={zoom} ink={coverInk(page)} />
+          <PhotoBackdrop spec={data.photoBg.spec} src={data.photoBg.src} tones={photoTones(bg.color2 ?? darkTone(bg.color), bg.color)} canvasAspect={H / DESIGN_W} zoom={zoom} ink={coverInk(page)} />
         )}
         {visible.map((el, i) => (
           <Layer key={el.id} el={el} index={i} total={visible.length} data={data} t={t} language={language} gate={gate} placeholders={placeholders} onMeasure={onMeasure} fontsReady={fontsReady} />
         ))}
-        {data?.qr && data.qr.page === page.id && <QrTile qr={data.qr} t={t} />}
+        {data?.qr && data.qr.page === page.id && <QrTile qr={data.qr} t={t} canvasH={H} />}
       </div>
     </div>
   );
@@ -472,13 +480,13 @@ function darkTone(hex: string) {
 const QR_SIZE = 176;
 
 /** Small white tile with the QR code and a one-line caption, in a corner of the card. */
-function QrTile({ qr, t }: { qr: NonNullable<DesignData['qr']>; t?: number }) {
+function QrTile({ qr, t, canvasH }: { qr: NonNullable<DesignData['qr']>; t?: number; canvasH: number }) {
   const pad = 14;
   const w = QR_SIZE + pad * 2;
   const h = QR_SIZE + pad * 2 + 34;
   const inset = 44;
   const x = qr.corner.endsWith('l') ? inset : DESIGN_W - w - inset;
-  const y = qr.corner.startsWith('t') ? inset : DESIGN_H - h - inset;
+  const y = qr.corner.startsWith('t') ? inset : canvasH - h - inset;
   const p = t === undefined ? 1 : Math.max(0, Math.min(1, (t - 1.6) / 0.6));
   return (
     <div

@@ -42,7 +42,7 @@ export function PlaylistLayout({ doc }: { doc: SiteDoc }) {
             <h1 className="truncate text-[1.7rem] font-bold leading-tight">{k.text('pl.title')}</h1>
             <p className="truncate text-base opacity-75">{L.title}</p>
           </div>
-          <a href="#rsvp" aria-label={k.text('pl.save')} className="shrink-0 text-[var(--inv-primary)]">
+          <a href="#rsvp" aria-label={k.text('pl.save')} className="hit relative shrink-0 text-[var(--inv-primary)]">
             <Heart className="size-7 fill-current" />
           </a>
         </div>

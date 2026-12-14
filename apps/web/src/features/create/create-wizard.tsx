@@ -1,6 +1,6 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, EVENT_TYPE_IDS, getEventType, getSiteDesign, LANGUAGES, templateSupportsEvent, type EventDto, type EventTypeId, type LanguageCode } from '@cardai/shared';
+import { blankDesign, BUILTIN_TEMPLATES, EVENT_TYPE_IDS, getEventType, getSiteDesign, LANGUAGES, templateSupportsEvent, type EventDto, type EventTypeId, type LanguageCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Check, Pencil, Plus, RefreshCw, X } from 'lucide-react';
 import Link from 'next/link';
@@ -236,6 +236,8 @@ function Wizard() {
           community: d.community,
           templateId: d.templateId,
           siteDesign: d.siteDesign,
+          // Design from scratch: an empty canvas; the template still sets the website's look.
+          ...(d.blankSize ? { design: blankDesign(d.blankSize) } : {}),
           // Festival / holiday greeting card: no RSVP or venue asks on the card, site and messages.
           ...(d.greeting ? { settings: { greeting: true } } : {}),
           title,
@@ -257,7 +259,10 @@ function Wizard() {
       await api('/renders', { method: 'POST', json: { eventId: event.id, format: 'image', auto: true } }).catch(() => undefined);
       // Keep the event details: the next design for this event opens straight on the design step.
       d.keepDetails({ id: event.id, title: event.title });
-      router.push(`/dashboard/events/${event.id}?created=1`);
+      if (d.blankSize) {
+        d.set({ blankSize: undefined });
+        router.push(`/editor/${event.id}`);
+      } else router.push(`/dashboard/events/${event.id}?created=1`);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('createFailed'));
       setCreating(false);
@@ -267,6 +272,13 @@ function Wizard() {
   /** The same invitation in the newly picked design (card, and the video + website if one was picked). */
   async function changeDesign(target: { id: string; title: string }) {
     const d = useDraft.getState();
+    // From scratch on that invitation: the editor swaps in an empty canvas, its old design one Undo away.
+    if (d.blankSize) {
+      const size = d.blankSize;
+      d.keepDetails(target);
+      router.push(`/editor/${target.id}?blank=${size}`);
+      return;
+    }
     try {
       await api<EventDto>(`/events/${target.id}`, { method: 'PATCH', json: { templateId: d.templateId, ...(d.siteDesign ? { siteDesign: d.siteDesign } : {}) } });
       track('design_changed', { templateId: d.templateId, props: { type: d.type } });

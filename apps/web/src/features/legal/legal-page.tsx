@@ -87,10 +87,10 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
                   <h2 id="toc-h" className="font-mono text-xs text-ink-soft">
                     On this page
                   </h2>
-                  <ol className="mt-4 space-y-2 text-sm">
+                  <ol className="mt-4 space-y-2 text-sm touch:space-y-0">
                     {d.sections.map((s) => (
                       <li key={s.id}>
-                        <a href={`#${s.id}`} className="hover:underline hover:underline-offset-4">
+                        <a href={`#${s.id}`} className="hover:underline hover:underline-offset-4 touch:flex touch:min-h-10 touch:items-center">
                           {s.h2}
                         </a>
                       </li>
@@ -99,16 +99,16 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
                 </nav>
               )}
               <h2 className="font-mono text-xs text-ink-soft">More from {BRAND.name}</h2>
-              <ul className="mt-4 space-y-2 text-sm">
+              <ul className="mt-4 space-y-2 text-sm touch:space-y-0">
                 {LEGAL_SLUGS.filter((x) => x !== slug).map((x) => (
                   <li key={x}>
-                    <Link href={legalHref(x)} className="hover:underline hover:underline-offset-4">
+                    <Link href={legalHref(x)} className="hover:underline hover:underline-offset-4 touch:flex touch:min-h-10 touch:items-center">
                       {LINK_LABEL[x]}
                     </Link>
                   </li>
                 ))}
                 <li>
-                  <Link href="/faq" className="hover:underline hover:underline-offset-4">
+                  <Link href="/faq" className="hover:underline hover:underline-offset-4 touch:flex touch:min-h-10 touch:items-center">
                     FAQ
                   </Link>
                 </li>

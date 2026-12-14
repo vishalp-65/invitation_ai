@@ -41,7 +41,7 @@ export function MenuLayout({ doc }: { doc: SiteDoc }) {
               <p className="mt-2 text-[1.05rem]">
                 {fmt.date.format(new Date(f.startsAt))} · {fmt.time.format(new Date(f.startsAt))}
               </p>
-              <a href={mapHref(f)} target="_blank" rel="noopener" className="text-[1.05rem] italic underline decoration-[var(--inv-accent)] underline-offset-4">
+              <a href={mapHref(f)} target="_blank" rel="noopener" className="tap-pad text-[1.05rem] italic underline decoration-[var(--inv-accent)] underline-offset-4">
                 {f.venueName}
               </a>
               {f.dressCode && (

@@ -73,7 +73,7 @@ export default async function BlogPostPage({ params }: Props) {
         <article className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <header className="lg:col-span-9">
             <p className="font-mono text-xs text-ink-soft">
-              <Link href="/blog" className="hover:text-ink">
+              <Link href="/blog" className="tap-pad hover:text-ink">
                 {p.category}
               </Link>{' '}
               · {p.readMinutes} min read
@@ -90,10 +90,10 @@ export default async function BlogPostPage({ params }: Props) {
           {toc.length > 2 && (
             <nav aria-label="On this page" className="lg:sticky lg:top-28 lg:order-2 lg:col-span-3 lg:self-start">
               <p className="font-mono text-xs text-ink-soft">On this page</p>
-              <ol className="mt-4 flex flex-col gap-2 border-l border-hairline pl-4 text-sm">
+              <ol className="mt-4 flex flex-col gap-2 border-l border-hairline pl-4 text-sm touch:gap-0">
                 {toc.map((h) => (
                   <li key={h.id}>
-                    <a href={`#${h.id}`} className="text-ink-soft hover:text-ink">
+                    <a href={`#${h.id}`} className="text-ink-soft hover:text-ink touch:flex touch:min-h-10 touch:items-center">
                       {h.text}
                     </a>
                   </li>
@@ -137,13 +137,13 @@ export default async function BlogPostPage({ params }: Props) {
             <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-lg">
               {occasions.map((o) => (
                 <li key={o.type}>
-                  <Link href={occasionHref(o.type)} className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+                  <Link href={occasionHref(o.type)} className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                     {o.name.en} invitations
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href="/templates" className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
+                <Link href="/templates" className="tap-pad underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                   All invitation designs
                 </Link>
               </li>

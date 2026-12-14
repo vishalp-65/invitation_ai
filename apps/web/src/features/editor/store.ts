@@ -1,6 +1,20 @@
 'use client';
 
-import { DESIGN_H, DESIGN_W, type DesignDoc, type DesignElement, type DesignPage, type PageBackground } from '@cardai/shared';
+import {
+  backgroundPaidKeys,
+  designHeight,
+  DESIGN_W,
+  elementPaidKeys,
+  FREE_DESIGN,
+  retag,
+  touchedKeys,
+  type DesignDoc,
+  type DesignElement,
+  type DesignPage,
+  type DesignSize,
+  type PageBackground,
+  type PaidAllowance,
+} from '@cardai/shared';
 import { create } from 'zustand';
 
 const HISTORY_LIMIT = 80;
@@ -28,6 +42,11 @@ interface EditorState {
   future: DesignDoc[];
   /** Bumps on every change that should be saved. */
   version: number;
+  /**
+   * What the design's starting template uses for free (the same check the API makes before a paid
+   * download); null = blank canvas or unknown template, undefined = not worked out yet.
+   */
+  paidAllowance?: PaidAllowance | null;
   /** Snapshot taken at the start of a gesture (drag, pinch, slider) so it undoes as one step. */
   gesture: DesignDoc | null;
   /** View: zoom relative to fit, pan offset in screen px. Not part of the document. */
@@ -59,6 +78,8 @@ interface EditorState {
   edit: (id: string | null) => void;
   setPage: (i: number) => void;
   setBackground: (bg: Partial<PageBackground>, allPages: boolean) => void;
+  /** Change the canvas size (story / 5:7 card / square); layers keep their place from the top. */
+  setSize: (size: DesignSize) => void;
   addPage: (mode: 'blank' | 'duplicate') => void;
   deletePage: (i: number) => void;
   movePage: (i: number, dir: -1 | 1) => void;
@@ -78,6 +99,26 @@ interface EditorState {
 }
 
 export const newId = (prefix = 'u') => `${prefix}${Math.random().toString(36).slice(2, 9)}`;
+
+/** Canvas height in design px of the open document. */
+export const canvasHeight = (s: Pick<EditorState, 'doc'>) => designHeight(s.doc);
+
+/**
+ * A layer after a patch, with its paid tags brought up to date: only the paid things this patch
+ * touched are re-judged, so a template's own glow never turns into a paid effect (see paid.ts).
+ */
+function patched(e: DesignElement, patch: ElementPatch): DesignElement {
+  const next = { ...e, ...patch, auto: false } as DesignElement;
+  const touched = touchedKeys(patch);
+  if (!touched.size) return next;
+  const pro = retag(e.pro, elementPaidKeys(next), touched);
+  return { ...next, pro } as DesignElement;
+}
+
+/** A layer the user just added: everything paid on it counts. */
+export function tagNew(el: DesignElement): DesignElement {
+  return { ...el, pro: retag(undefined, elementPaidKeys(el), 'all') } as DesignElement;
+}
 
 function mapPage(doc: DesignDoc, index: number, fn: (p: DesignPage) => DesignPage): DesignDoc {
   return { ...doc, pages: doc.pages.map((p, i) => (i === index ? fn(p) : p)) };
@@ -198,13 +239,13 @@ export const useEditor = create<EditorState>()((set, get) => {
       if (!doc) return;
       const next = mapPage(doc, page, (p) => ({
         ...p,
-        elements: p.elements.map((e) => (e.id === id ? ({ ...e, ...patch, auto: false } as DesignElement) : e)),
+        elements: p.elements.map((e) => (e.id === id ? patched(e, patch) : e)),
       }));
       commit(next, opts?.history ?? true);
     },
-    updateMany: (patches) => patchPage((els) => els.map((e) => (patches[e.id] ? ({ ...e, ...patches[e.id], auto: false } as DesignElement) : e))),
+    updateMany: (patches) => patchPage((els) => els.map((e) => (patches[e.id] ? patched(e, patches[e.id]!) : e))),
 
-    add: (el) => patchPage((els) => [...els, el], sel([el.id])),
+    add: (el) => patchPage((els) => [...els, tagNew(el)], sel([el.id])),
     remove: (id) => get().removeMany([id]),
     removeMany: (ids) => {
       const kill = new Set(ids);
@@ -288,7 +329,18 @@ export const useEditor = create<EditorState>()((set, get) => {
     setBackground: (bg, allPages) => {
       const { doc, page } = get();
       if (!doc) return;
-      commit({ ...doc, pages: doc.pages.map((p, i) => (allPages || i === page ? { ...p, bg: { ...p.bg, ...bg } } : p)) });
+      const touched = touchedKeys(bg);
+      const nextBg = (old: PageBackground): PageBackground => {
+        const merged = { ...old, ...bg };
+        return touched.size ? { ...merged, pro: retag(old.pro, backgroundPaidKeys(merged), touched) } : merged;
+      };
+      commit({ ...doc, pages: doc.pages.map((p, i) => (allPages || i === page ? { ...p, bg: nextBg(p.bg) } : p)) });
+    },
+
+    setSize: (size) => {
+      const { doc } = get();
+      if (!doc || (doc.size ?? 'story') === size) return;
+      commit({ ...doc, size }, true, { zoom: 1, pan: { x: 0, y: 0 } });
     },
 
     addPage: (mode) => {
@@ -300,6 +352,9 @@ export const useEditor = create<EditorState>()((set, get) => {
           ? { ...cur, id: newId('p'), elements: cloneAll(cur.elements, 0).map((e, i) => ({ ...e, locked: cur.elements[i]!.locked })) }
           : // A blank page keeps the frame and background so it matches the rest of the card.
             { id: newId('p'), bg: cur.bg, elements: cur.elements.filter((e) => e.locked).map((e) => ({ ...e, id: newId() })) };
+      // Pages past the free count are a paid extra.
+      if (doc.pages.length >= FREE_DESIGN.pages) fresh.pro = ['page'];
+      else delete fresh.pro;
       const pages = [...doc.pages];
       pages.splice(page + 1, 0, fresh);
       commit({ ...doc, pages }, true, { page: page + 1, ...NONE });
@@ -350,7 +405,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       const els = selectedElements({ ...get(), selection: ids }).filter((e) => !e.locked);
       if (!els.length) return;
       // One layer aligns to the page; several align to their shared bounds.
-      const ref = els.length === 1 ? { x: 0, y: 0, w: DESIGN_W, h: DESIGN_H } : unionBounds(els);
+      const ref = els.length === 1 ? { x: 0, y: 0, w: DESIGN_W, h: canvasHeight(get()) } : unionBounds(els);
       const patches: Record<string, ElementPatch> = {};
       for (const el of els) {
         const b = bounds(el);

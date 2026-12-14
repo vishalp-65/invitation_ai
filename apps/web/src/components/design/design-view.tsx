@@ -43,19 +43,21 @@ interface Props {
   style?: CSSProperties;
   /** Mount only when scrolled near (galleries). */
   lazy?: boolean;
+  /** The design's canvas height (designHeight(doc)); story 1920 when missing. */
+  height?: number;
 }
 
 /** Static, responsive render of one card page (gallery, previews, website). */
-export function DesignView({ page, data, language, className, style, lazy = false }: Props) {
+export function DesignView({ page, data, language, className, style, lazy = false, height = 1920 }: Props) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const near = useNearViewport(ref, { enabled: lazy, rootMargin: '400px' });
   const pages = useMemo(() => [page], [page]);
   const fontsReady = useBrowserDesignFonts(near ? pages : [], data);
 
   return (
-    <div ref={ref} className={className} style={{ aspectRatio: '9 / 16', position: 'relative', ...style }}>
+    <div ref={ref} className={className} style={{ aspectRatio: `1080 / ${height}`, position: 'relative', ...style }}>
       {near && width > 0 ? (
-        <DesignPage page={page} data={data} width={width} language={language} fontsReady={fontsReady} style={{ opacity: fontsReady ? 1 : 0.0, transition: 'opacity .35s var(--ease-apple)' }} />
+        <DesignPage page={page} data={data} width={width} height={height} language={language} fontsReady={fontsReady} style={{ opacity: fontsReady ? 1 : 0.0, transition: 'opacity .35s var(--ease-apple)' }} />
       ) : null}
       {!fontsReady && <div className="skeleton absolute inset-0" />}
     </div>

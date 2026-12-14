@@ -231,7 +231,9 @@
     "nudgeSiteFull": "{max} people opened your website. New guests now see only names, date and venue. Upgrade to open it for everyone.",
     "nudgeOpened": "{n} people have opened your invitation. Get the HD card and video without the watermark.",
     "nudgeCta": "See options",
-    "nudgeDismiss": "Hide this"
+    "nudgeDismiss": "Hide this",
+    "premiumDesign": "Your card uses premium items (stickers, fonts, effects or more than 2 photos or pages). The image, PDF and video of it need to be unlocked for this invitation.",
+    "premiumDesignUnlock": "See unlock options"
   },
   "edit": {
     "saved": "Saved",
@@ -884,7 +886,9 @@
     "targetAsk": "Update it or make a new one?",
     "targetAskBody": "You already have an invitation with these details: “{title}”. Updating it keeps its link, guests and replies.",
     "targetNewFull": "Make a new invitation",
-    "reuseFailed": "Could not load that invitation's details."
+    "reuseFailed": "Could not load that invitation's details.",
+    "scratchTitle": "Design from scratch",
+    "scratchSub": "An empty canvas: your own background, text, fonts, photos and stickers."
   },
   "picker": {
     "chooseDate": "Choose a date",

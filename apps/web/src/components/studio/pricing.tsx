@@ -150,7 +150,7 @@ export function StudioPricing({ hi, plans }: { hi: boolean; plans: PricedProduct
               </span>
             ))}
           </div>
-          <Link href="/pricing" className="text-sm underline underline-offset-4 transition-colors hover:text-ink">
+          <Link href="/pricing" className="tap-pad text-sm underline underline-offset-4 transition-colors hover:text-ink">
             {hi ? 'सभी प्लान की तुलना करें' : 'Compare all plans'}
           </Link>
         </div>

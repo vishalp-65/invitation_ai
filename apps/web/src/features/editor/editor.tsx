@@ -2,7 +2,7 @@
 
 import { useL } from '@/lib/use-l';
 import { useTranslations } from 'next-intl';
-import { bindingInfo, buildDesign, coverPageIndex, displayText, type DesignData, type DesignDoc, type DesignPage as Page, type EventDto, type TextElement } from '@cardai/shared';
+import { bindingInfo, buildDesign, DESIGN_SIZE_IDS, type DesignSize, coverPageIndex, displayText, type DesignData, type DesignDoc, type DesignPage as Page, type EventDto, type TextElement } from '@cardai/shared';
 import { clsx } from 'clsx';
 import {
   Check,
@@ -44,7 +44,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { tip } from '@/components/ui/tooltip';
 import { useEventMedia } from '@/features/event/use-event-props';
 import { api, ApiError } from '@/lib/api';
-import { qk, useEvent, useMe } from '@/lib/hooks';
+import { useEvent, useMe } from '@/lib/hooks';
 import { useTemplate, useTemplates } from '@/lib/template-hooks';
 import { ThemeToggle } from '@/lib/theme';
 import { uploadPhoto } from '@/lib/upload';
@@ -57,6 +57,10 @@ import { ToolPanel, type ToolId } from './panels';
 import { ShortcutsDialog } from './shortcuts';
 import { currentPage, useEditor, ZOOM_MAX, ZOOM_MIN, zoomBy, zoomTo } from './store';
 import { onCoverPage, splitIso, useDesignData, useEventWriter } from './use-event-data';
+import { useDesignSync, type SyncState } from './use-design-sync';
+import { usePaidAllowance } from './use-paid-allowance';
+import { ConflictDialog, PaidBadge } from './paid-ui';
+import { startBlank } from './scratch-panels';
 import { track } from '@/lib/track';
 
 /** Admin-only: never downloaded for regular users. */
@@ -77,7 +81,6 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: LucideIcon; hint: string }
   { id: 'layers', label: 'Layers', icon: Layers, hint: 'Show, hide and lock layers' },
 ];
 
-type SaveState = 'saved' | 'saving' | 'pending' | 'error';
 type Layout = 'wide' | 'medium' | 'narrow';
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const EMPTY_PAGES: Page[] = [];
@@ -85,78 +88,6 @@ const EMPTY_PAGES: Page[] = [];
 // Shared chrome classes (studio theme: square, hairline, mono labels).
 const iconBtn = 'grid size-9 place-items-center border border-transparent text-ink-soft transition-colors hover:border-ink/15 hover:text-ink disabled:pointer-events-none disabled:opacity-30';
 const pillLine = 'press flex h-9 items-center gap-1.5 rounded-full border border-ink/15 px-4 text-sm transition-colors hover:border-ink/40 hover:bg-ink/[0.04]';
-
-/**
- * Debounced autosave of the design document, with save-on-hide and retry. It listens to the store
- * outside React, so edits (and every drag frame) don't re-render the editor shell.
- */
-function useAutosave(eventId: string | undefined) {
-  const [state, setState] = useState<SaveState>('saved');
-  const qc = useQueryClient();
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inflight = useRef<Promise<void> | null>(null);
-
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const doc = useEditor.getState().doc;
-    if (!eventId || !doc) return;
-    // Serialise saves so an older document can never land after a newer one.
-    if (inflight.current) await inflight.current.catch(() => undefined);
-    setState('saving');
-    const run = api(`/events/${eventId}/design`, { method: 'PUT', json: { design: doc } })
-      .then(() => {
-        qc.setQueryData<EventDto>(qk.event(eventId), (cur) => (cur ? { ...cur, design: doc } : cur));
-        setState(useEditor.getState().doc === doc ? 'saved' : 'pending');
-      })
-      .catch((e: unknown) => {
-        setState('error');
-        throw e;
-      })
-      .finally(() => {
-        if (inflight.current === run) inflight.current = null;
-      });
-    inflight.current = run;
-    await run;
-  }, [eventId, qc]);
-
-  useEffect(
-    () =>
-      useEditor.subscribe((s, prev) => {
-        if (s.version === prev.version || s.version === 0) return;
-        setState((cur) => (cur === 'saving' ? cur : 'pending'));
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => void flush().catch(() => undefined), 800);
-      }),
-    [flush],
-  );
-
-  // Leaving the editor inside the app (Back, Done, links) must not drop the last edit:
-  // `flush` reads the document synchronously, before the store is cleared on unmount.
-  useEffect(
-    () => () => {
-      if (timer.current) void flush().catch(() => undefined);
-    },
-    [flush],
-  );
-
-  // Save right away when the tab is hidden (phone lock, app switch).
-  useEffect(() => {
-    const onHide = () => document.visibilityState === 'hidden' && timer.current && void flush().catch(() => undefined);
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, [flush]);
-
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (state === 'pending' || state === 'saving' || state === 'error') e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [state]);
-
-  return { state, flush };
-}
 
 /** Canvas + the fonts it needs. Owns the document subscription, so only this subtree redraws while dragging. */
 function CanvasHost({ data, language, onEditText, onCommitText }: { data: DesignData | null; language: string; onEditText: (el: TextElement) => void; onCommitText: (el: TextElement, v: string) => void }) {
@@ -326,7 +257,8 @@ export function Editor({ eventId }: { eventId: string }) {
   const selKey = useEditor((s) => s.selection.join(','));
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const { state: saveState, flush } = useAutosave(event?.id);
+  const sync = useDesignSync(event);
+  const { state: saveState, flush } = sync;
   // wide: inline panels · medium: rail + floating panels · narrow (phones): bottom bar + sheets
   const wide = useMediaQuery('(min-width: 1280px)');
   const medium = useMediaQuery('(min-width: 768px)');
@@ -345,17 +277,30 @@ export function Editor({ eventId }: { eventId: string }) {
   const loadedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!event || !data || loadedFor.current === event.id) return;
+    // `?blank=<size>` (create flow, "design from scratch" on an existing invitation): start on an
+    // empty canvas, with the old design one Undo away.
+    const afterOpen = () => {
+      const size = new URLSearchParams(window.location.search).get('blank');
+      if (!size || !(DESIGN_SIZE_IDS as readonly string[]).includes(size)) return;
+      window.history.replaceState(null, '', window.location.pathname);
+      startBlank(size as DesignSize, L);
+    };
     if (event.design) {
       loadedFor.current = event.id;
-      useEditor.getState().load(event.design);
+      void sync.open(event.design, event).then(afterOpen);
       return;
     }
     const template = eventTemplate ?? (templateMissing ? templates?.[0] : undefined);
     if (!template) return;
     loadedFor.current = event.id;
-    useEditor.getState().load(buildDesign({ template, data, language: event.language, eventType: event.type, community: event.community }));
+    void sync.open(buildDesign({ template, data, language: event.language, eventType: event.type, community: event.community }), event).then(afterOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync.open is stable per event
   }, [event, data, eventTemplate, templateMissing, templates]);
-  useEffect(() => () => useEditor.setState({ doc: null, past: [], future: [], selected: null, selection: [], editing: null, version: 0, zoom: 1, pan: { x: 0, y: 0 } }), []);
+  useEffect(() => () => useEditor.setState({ doc: null, past: [], future: [], selected: null, selection: [], editing: null, version: 0, zoom: 1, pan: { x: 0, y: 0 }, paidAllowance: undefined }), []);
+  // The Premium badge and unlock prompts judge the design the way the API will (against the template it started from).
+  const docTemplateId = useEditor((s) => s.doc?.templateId);
+  const paidAllowance = usePaidAllowance(event, docTemplateId);
+  useEffect(() => useEditor.setState({ paidAllowance }), [paidAllowance]);
 
   // On tablets a new selection closes the floating tool panel (the inspector takes its place).
   useEffect(() => {
@@ -523,6 +468,7 @@ export function Editor({ eventId }: { eventId: string }) {
             {L(event.title)}
           </p>
           <SaveBadge state={saveState} writing={writer.saving} onRetry={() => void save()} />
+          <PaidBadge features={event.features} onUnlock={() => setDownload(true)} />
         </div>
         <div className="flex items-center border border-ink/10">
           <button type="button" onClick={() => useEditor.getState().undo()} disabled={!canUndo} className={clsx(iconBtn, 'hover:border-transparent hover:bg-ink/[0.05]')} {...tip(te('undo'), `${MOD}Z`)}>
@@ -604,6 +550,7 @@ export function Editor({ eventId }: { eventId: string }) {
       {layout === 'narrow' && <NarrowChrome ctx={ctx} tool={tool} setTool={setTool} panel={panelBody} onPreview={() => setPreview(true)} />}
 
       <DateDialog event={event} index={dateFor} onClose={() => setDateFor(null)} onSave={(i, d, t) => writer.setFunctionDate(i, d, t)} />
+      <ConflictDialog conflict={sync.conflict} onResolve={(c) => void sync.resolve(c).catch(() => toast.error(te('couldNotSave')))} />
       <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
       <DownloadDialog open={download} onClose={() => setDownload(false)} event={event} flush={flush} />
       <SaveTemplateDialog open={saveTpl} onClose={() => setSaveTpl(false)} event={event} />
@@ -631,9 +578,22 @@ function BarButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; l
   );
 }
 
-function SaveBadge({ state, writing, onRetry }: { state: SaveState; writing: boolean; onRetry: () => void }) {
+function SaveBadge({ state, writing, onRetry }: { state: SyncState; writing: boolean; onRetry: () => void }) {
   const te = useTranslations('editor');
+  const L = useL();
   const busy = state === 'saving' || state === 'pending' || writing;
+  if (state === 'offline')
+    return (
+      <p className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-ink-soft" aria-live="polite" {...tip(L('Your changes are kept on this device and will sync when you are back online.'))}>
+        <CloudOff className="size-3" /> {L('Saved on this device')}
+      </p>
+    );
+  if (state === 'conflict')
+    return (
+      <p className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-sindoor" aria-live="polite">
+        <CloudOff className="size-3" /> {L('Changed on another device')}
+      </p>
+    );
   if (state === 'error')
     return (
       <button type="button" onClick={onRetry} className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-sindoor" aria-live="polite">

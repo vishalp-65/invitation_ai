@@ -515,7 +515,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
               </div>
             ) : (
               <>
-                <SiteDesignFonts designs={siteDesigns.slice(0, shown)} />
+                <SiteDesignFonts lazy designs={siteDesigns.slice(0, shown)} />
                 <ul className="template-grid mt-5">
                   {siteDesigns.slice(0, shown).map((d) => (
                     <SiteDesignTile key={d.id} design={d} format={format} onOpen={(x) => setPreviewId(x.id)} href={siteHref} eventType={occasion || occasionOfPack(d.id) || undefined} />

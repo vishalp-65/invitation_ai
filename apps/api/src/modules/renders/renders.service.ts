@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, ne, renders, sql, type Database } from '@cardai/db';
-import { FREE_IMAGE_FORMATS, FREE_PLAN, FREE_VIDEO_FORMATS, isPreviewRender, QUEUES, VIDEO_FORMATS, type CreateRenderInput, type RenderDto, type RenderJobData } from '@cardai/shared';
+import { OUTPUT_FEATURE, PAID_KEY_LABELS, FREE_IMAGE_FORMATS, FREE_PLAN, FREE_VIDEO_FORMATS, isPreviewRender, QUEUES, VIDEO_FORMATS, type CreateRenderInput, type RenderDto, type RenderJobData } from '@cardai/shared';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Queue } from 'bullmq';
@@ -36,6 +36,22 @@ export class RendersService {
       throw new ForbiddenException({ message: 'Print-ready PDF is a paid feature', details: { feature: 'print_pdf' } });
     }
     const isVideo = VIDEO_FORMATS.has(input.format);
+    // A design with paid things in it (premium stickers, fonts, effects, a 3rd photo or page) can be
+    // previewed for free, but a real file of it has to be bought for this invitation.
+    const output = input.format === 'video' ? 'video' : input.format === 'image' || input.format === 'pdf' ? input.format : null;
+    if (output && !input.auto && user.role !== 'admin') {
+      const need = OUTPUT_FEATURE[output];
+      if (!features.has(need)) {
+        // Judged on the server against the starting template; the client's tags don't count.
+        const paid = await this.events.designPaidUses(event);
+        if (paid.paid) {
+          throw new ForbiddenException({
+            message: `Your design uses ${paid.keys.map((k) => PAID_KEY_LABELS[k].toLowerCase()).join(', ')}. Unlock this ${output === 'video' ? 'video' : 'card'} to download it.`,
+            details: { feature: need, paidKeys: paid.keys },
+          });
+        }
+      }
+    }
     if (isVideo && user.role !== 'admin') await this.flags.require('video_render', 'Video rendering is paused for a short while. Your card and website still work.');
     // `auto` (made by the app, not asked for) = a low-quality watermarked preview for the app
     // only. It has its own hash, so sharing / downloading always renders the full-quality file.

@@ -1,6 +1,6 @@
 'use client';
 
-import { buildDesign, type EventDto } from '@cardai/shared';
+import { buildDesign, designHeight, type EventDto } from '@cardai/shared';
 import { Brush } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -91,12 +91,12 @@ export function EventDesignPreview({
           render={(p) =>
             trying || photoUrls ? (
               <DemoGuard marked={marked} className="overflow-hidden rounded-xl">
-                <DesignView page={p} data={data} language={event.language} />
+                <DesignView page={p} data={data} language={event.language} height={designHeight(doc)} />
               </DemoGuard>
             ) : (
               <Link href={`/editor/${event.id}`} className="group relative block overflow-hidden rounded-xl" aria-label={t('editTheCard')} draggable={false}>
                 <DemoGuard marked={marked}>
-                  <DesignView page={p} data={data} language={event.language} />
+                  <DesignView page={p} data={data} language={event.language} height={designHeight(doc)} />
                 </DemoGuard>
                 {/* Touch screens can't hover: a small always-on pill. Mouse screens: a bar on hover. */}
                 <span className="absolute left-3 top-3 flex h-9 items-center gap-1.5 rounded-full bg-surface/95 px-3 text-sm font-medium text-ink can-hover:inset-x-3 can-hover:bottom-3 can-hover:top-auto can-hover:h-11 can-hover:justify-center can-hover:rounded-lg can-hover:opacity-0 can-hover:transition-opacity can-hover:group-hover:opacity-100 can-hover:group-focus-visible:opacity-100">

@@ -80,7 +80,7 @@ export function NewspaperLayout({ doc }: { doc: SiteDoc }) {
                       <span className="text-sm opacity-70">{fmt.time.format(new Date(f.startsAt))}</span>
                     </td>
                     <td className="py-2">
-                      <a href={mapHref(f)} target="_blank" rel="noopener" className="underline decoration-dotted underline-offset-4">
+                      <a href={mapHref(f)} target="_blank" rel="noopener" className="tap-pad underline decoration-dotted underline-offset-4">
                         {f.venueName}
                       </a>
                     </td>
@@ -92,7 +92,7 @@ export function NewspaperLayout({ doc }: { doc: SiteDoc }) {
           <aside className="inv-np-classified border-2 border-current p-4">
             <p className="text-center text-xs font-bold uppercase tracking-[0.3em]">{t('Classifieds', 'वर्गीकृत')}</p>
             <p className="mt-2 text-[0.98rem] leading-snug">{k.text('np.classified')}</p>
-            <a href="#rsvp" className="mt-3 block border-t border-current/40 pt-2 text-center text-sm font-bold uppercase tracking-wider text-[var(--inv-accent)]">
+            <a href="#rsvp" className="mt-3 block border-t border-current/40 pt-2 pb-1 text-center touch:pt-3 touch:pb-2 text-sm font-bold uppercase tracking-wider text-[var(--inv-accent)]">
               {t('Reply via RSVP →', 'RSVP से जवाब दें →')}
             </a>
             <div className="mt-4 aspect-[4/3] overflow-hidden grayscale">

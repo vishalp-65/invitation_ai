@@ -148,7 +148,7 @@ export function StudioSiteDeck({ hi }: { hi: boolean }) {
           </Link>
           <Link
             href="/templates?format=website"
-            className="text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+            className="tap-pad text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
           >
             {hi ? 'सभी वेबसाइट डिज़ाइन देखें' : 'See all website designs'}
           </Link>

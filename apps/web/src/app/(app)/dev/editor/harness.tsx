@@ -1,6 +1,6 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, eventSettingsSchema, type EventDto } from '@cardai/shared';
+import { applyDesignOps, blankDesign, BUILTIN_TEMPLATES, DESIGN_SIZE_IDS, eventSettingsSchema, type DesignSize, type EventDto, type SyncDesignInput } from '@cardai/shared';
 import { Editor } from '@/features/editor/editor';
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -29,6 +29,7 @@ const EVENT: EventDto = {
   },
   settings: eventSettingsSchema.parse({}),
   design: null,
+  designVersion: 0,
   functions: [{ id: 'f1', sortOrder: 0, name: 'Wedding', startsAt: '2026-12-11T20:00:00+05:30', venueName: 'Rambagh Palace, Jaipur', venueAddress: 'Bhawani Singh Road, Jaipur' }],
   features: [],
   credits: {},
@@ -58,6 +59,10 @@ function installStub() {
     EVENT.settings = { ...EVENT.settings, photoAssetIds: ['p1'] };
     PHOTO_URL = `data:image/svg+xml;utf8,${encodeURIComponent(portrait)}`;
   }
+  // `?canvas=portrait|square|story`: a saved design that was started from an empty canvas. (`?blank=` is the
+  // editor's own "start from scratch" link: it swaps the loaded design for an empty one, with Undo.)
+  const blank = q.get('canvas') as DesignSize | null;
+  if (blank && DESIGN_SIZE_IDS.includes(blank)) Object.assign(EVENT, { design: blankDesign(blank), designVersion: 1 });
   if (q.get('type') === 'birthday') {
     Object.assign(EVENT, { type: 'birthday', title: 'Juliana — Birthday' });
     EVENT.content = { ...EVENT.content, headline: 'You are invited to', primaryNames: ['Juliana Silva'], primaryDetails: [], message: '18th Birthday Party' };
@@ -72,6 +77,15 @@ function installStub() {
     await new Promise((r) => setTimeout(r, 120));
     if (path === `/api/events/${ID}` && method === 'GET') return json(EVENT);
     if (path === `/api/events/${ID}/design` && method === 'PUT') return json({ ok: true });
+    if (path === `/api/events/${ID}/design` && method === 'PATCH') {
+      // Same rules as the API: stale base = 409 with the current copy; ops apply to the stored design.
+      const body = JSON.parse(String(init?.body ?? '{}')) as SyncDesignInput;
+      (window as { __syncLog?: unknown[] }).__syncLog?.push(body);
+      if (body.base !== EVENT.designVersion && !body.force) return json({ statusCode: 409, message: 'Changed elsewhere', details: { conflict: true, version: EVENT.designVersion, design: EVENT.design } }, 409);
+      EVENT.design = body.ops ? applyDesignOps(EVENT.design!, body.ops as never) : (body.design ?? null);
+      EVENT.designVersion += 1;
+      return json({ version: EVENT.designVersion, updatedAt: new Date().toISOString() });
+    }
     if (path === `/api/events/${ID}/media`) return json({ items: PHOTO_URL ? [{ id: 'p1', url: PHOTO_URL, kind: 'photo', contentType: 'image/png', width: 900, height: 1200, createdAt: new Date().toISOString() }] : [] });
     if (path.startsWith('/api/templates')) return json({ items: BUILTIN_TEMPLATES });
     if (path === `/api/ai/quota/${ID}`) return json({ background: { used: aiUsed, included: 3, credits: packCredits, remaining: 3 - aiUsed + packCredits, upgraded: false }, configured: true });

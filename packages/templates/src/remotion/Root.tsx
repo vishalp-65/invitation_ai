@@ -1,4 +1,4 @@
-import { BRAND, BUILTIN_TEMPLATES, buildDesign, designDataFrom, planVideoScenes, PREVIEW_QUALITY, type InviteProps } from '@cardai/shared';
+import { BRAND, BUILTIN_TEMPLATES, buildDesign, designDataFrom, designHeight, DESIGN_W, planVideoScenes, PREVIEW_QUALITY, type InviteProps } from '@cardai/shared';
 import type { ComponentType } from 'react';
 import { Composition, Still } from 'remotion';
 import { COMPOSITIONS } from '../compositions';
@@ -85,7 +85,12 @@ export function RemotionRoot() {
         width={COMPOSITIONS.designCard.width}
         height={COMPOSITIONS.designCard.height}
         defaultProps={designDefaults}
-        calculateMetadata={({ props }) => previewSize(props, COMPOSITIONS.designCard)}
+        calculateMetadata={({ props }) => {
+          // Card stills take the design's own aspect (story, 5:7 card or square).
+          const p = props as unknown as DesignRenderProps;
+          const full = { width: COMPOSITIONS.designCard.width, height: Math.round((COMPOSITIONS.designCard.width * designHeight(p.design)) / DESIGN_W) };
+          return { ...full, ...previewSize(props, full) };
+        }}
       />
       <Still id={COMPOSITIONS.designCardPrint.id} component={DCard} width={COMPOSITIONS.designCardPrint.width} height={COMPOSITIONS.designCardPrint.height} defaultProps={designDefaults} />
       <Composition

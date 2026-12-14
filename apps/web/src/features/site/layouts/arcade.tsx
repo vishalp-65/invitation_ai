@@ -48,7 +48,7 @@ export function ArcadeLayout({ doc }: { doc: SiteDoc }) {
         </div>
         <h1 className="inv-pixel mt-8 text-[clamp(1.1rem,6vw,2rem)] leading-[1.5] text-[#FFD84A] [text-shadow:4px_4px_0_#E8336D]">{L.title}</h1>
         <p className="mt-3 text-sm opacity-80">{c.hostLine || L.occasion}</p>
-        <a href="#levels" className="inv-pixel inv-ar-blink mt-10 text-sm">
+        <a href="#levels" className="tap-pad inv-pixel inv-ar-blink mt-10 text-sm">
           ▶ {k.text('ar.start')}
         </a>
       </header>

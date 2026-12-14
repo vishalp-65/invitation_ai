@@ -6,6 +6,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { DesignPoster } from '@/components/invite/design-poster';
 import GlassyCarousel, { type GlassyCarouselItem } from '@/components/ui/glassy-coverflow-carousel';
 import { googleFontsHref } from '@/features/site/theme';
+import { useLazyStylesheet } from '@/lib/lazy-stylesheet';
 import { useDesignVisibility } from '@/lib/offers';
 import { designHref } from '@/lib/links';
 import { occasionForSiteDesign } from '@/lib/design-match';
@@ -138,10 +139,11 @@ export function VideoDesignCoverflow({ hi, className }: { hi: boolean; className
   );
   // Each design's own lettering; the browser only downloads the faces the visible cards use.
   const fonts = useMemo(() => googleFontsHref(designs.flatMap((d) => [d.fonts.script, d.fonts.body])), [designs]);
+  // Far below the fold: loaded after first paint, never as a render-blocking <link>.
+  useLazyStylesheet(fonts);
 
   return (
     <>
-      <link rel="stylesheet" href={fonts} precedence="default" />
       <GlassyCarousel
         items={items}
         layout="poster"

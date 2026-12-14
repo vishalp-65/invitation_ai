@@ -144,7 +144,7 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
                 <div className="min-w-0 flex-1 px-4 py-3">
                   <p className="font-semibold">{f.name}</p>
                   <p className="text-sm opacity-70">{fmt.time.format(new Date(f.startsAt))}</p>
-                  <a href={mapHref(f)} target="_blank" rel="noopener" className="mt-0.5 flex items-center gap-1 truncate text-sm text-[var(--inv-primary)]">
+                  <a href={mapHref(f)} target="_blank" rel="noopener" className="mt-0.5 flex items-center gap-1 truncate text-sm touch:min-h-10 text-[var(--inv-primary)]">
                     <MapPin className="size-3.5 shrink-0" aria-hidden /> {f.venueName}
                   </a>
                 </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useL } from '@/lib/use-l';
-import { DESIGN_H, DESIGN_W, displayText, type DesignData, type DesignElement, type TextElement } from '@cardai/shared';
+import { designHeight, DESIGN_W, displayText, type DesignData, type DesignElement, type TextElement } from '@cardai/shared';
 import { DesignPage, fontStack } from '@cardai/templates';
 import { clsx } from 'clsx';
 import { Copy, Group, Lock, PencilLine, RotateCw, Trash2, Ungroup } from 'lucide-react';
@@ -68,8 +68,9 @@ const BAR = 56;
 /** Keep at least a strip of the card on screen while panning. */
 function clampPan(p: { x: number; y: number }, scale: number, size: { w: number; h: number }) {
   const keep = 80;
+  const H = designHeight(useEditor.getState().doc);
   const mx = Math.max(0, (DESIGN_W * scale + size.w) / 2 - keep);
-  const my = Math.max(0, (DESIGN_H * scale + size.h) / 2 - keep);
+  const my = Math.max(0, (H * scale + size.h) / 2 - keep);
   return { x: Math.max(-mx, Math.min(mx, p.x)), y: Math.max(-my, Math.min(my, p.y)) };
 }
 
@@ -84,6 +85,8 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
   const zoom = useEditor((s) => s.zoom);
   const pan = useEditor((s) => s.pan);
   const page = currentPage({ doc, page: pageIdx });
+  /** Canvas height in design px (story, 5:7 card or square). */
+  const H = designHeight(doc);
 
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -95,15 +98,15 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
     return () => ro.disconnect();
   }, []);
   const pad = size.w < 640 ? 24 : 56;
-  const fit = Math.max(0.05, Math.min((size.w - pad) / DESIGN_W, (size.h - pad - BAR) / DESIGN_H));
+  const fit = Math.max(0.05, Math.min((size.w - pad) / DESIGN_W, (size.h - pad - BAR) / H));
   const scale = fit * zoom;
   const cw = DESIGN_W * scale;
-  const ch = DESIGN_H * scale;
+  const ch = H * scale;
   const stageLeft = (size.w - cw) / 2 + pan.x;
   const stageTop = (size.h - BAR - ch) / 2 + pan.y;
   // Latest layout for native (non-React) listeners.
-  const view = useRef({ fit, size });
-  view.current = { fit, size };
+  const view = useRef({ fit, size, H });
+  view.current = { fit, size, H };
 
   // Measured heights of auto-height text (selection boxes must match what's drawn).
   const measured = useRef(new Map<string, number>());
@@ -144,16 +147,16 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
 
   /** Zoom to `z`, keeping the box-relative screen point (px, py) still. */
   const zoomAt = useCallback((z: number, px: number, py: number) => {
-    const { fit: f, size: sz } = view.current;
+    const { fit: f, size: sz, H: CH } = view.current;
     const s = useEditor.getState();
     const nz = clampZoom(z);
     const sc = f * s.zoom;
     const nsc = f * nz;
     const l = (sz.w - DESIGN_W * sc) / 2 + s.pan.x;
-    const t = (sz.h - BAR - DESIGN_H * sc) / 2 + s.pan.y;
+    const t = (sz.h - BAR - CH * sc) / 2 + s.pan.y;
     const nl = px - ((px - l) / sc) * nsc;
     const nt = py - ((py - t) / sc) * nsc;
-    s.setView(nz, clampPan({ x: nl - (sz.w - DESIGN_W * nsc) / 2, y: nt - (sz.h - BAR - DESIGN_H * nsc) / 2 }, nsc, sz));
+    s.setView(nz, clampPan({ x: nl - (sz.w - DESIGN_W * nsc) / 2, y: nt - (sz.h - BAR - CH * nsc) / 2 }, nsc, sz));
   }, []);
 
   // Wheel: Ctrl/⌘ (and trackpad pinch, which reports ctrlKey) zooms at the cursor; plain wheel pans when zoomed in.
@@ -220,7 +223,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
       return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
     });
     // Full-page layers (borders, arches, frames) are the last resort: prefer the piece under the pointer.
-    const big = (el: DesignElement) => el.w * el.h > DESIGN_W * DESIGN_H * 0.6;
+    const big = (el: DesignElement) => el.w * el.h > DESIGN_W * H * 0.6;
     const hit = hits.find((el) => !big(el)) ?? hits[0];
     if (hit) useEditor.getState().select(hit.id);
     return Boolean(hit);
@@ -281,9 +284,37 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
     st.begin();
   }
 
+  // Touch: long-press opens the layer menu (iOS never fires contextmenu), double-tap crops a photo.
+  const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const lastTap = useRef<{ id: string; t: number } | null>(null);
+  const cancelLongPress = () => {
+    if (longPress.current) clearTimeout(longPress.current.timer);
+    longPress.current = null;
+  };
+  useEffect(() => () => cancelLongPress(), []);
+
   function pressElement(e: RPointerEvent, el: DesignElement) {
     if (e.button !== 0) return;
     const st = useEditor.getState();
+    if (e.pointerType !== 'mouse' && pointers.current.size === 0) {
+      cancelLongPress();
+      const { clientX: x, clientY: y } = e;
+      longPress.current = {
+        x,
+        y,
+        timer: setTimeout(() => {
+          longPress.current = null;
+          const g = gesture.current;
+          if (g && g.moved) return;
+          // Drop the drag that started and show the menu where the finger is.
+          gesture.current = null;
+          pointers.current.clear();
+          useEditor.getState().end();
+          navigator.vibrate?.(12);
+          setMenu({ x, y, id: el.id });
+        }, 480),
+      };
+    }
     // Shift / Ctrl / ⌘ click: add to or remove from the selection.
     if (e.shiftKey || e.metaKey || e.ctrlKey) {
       e.stopPropagation();
@@ -303,9 +334,9 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
     const gy: number[] = [];
     if (off) return { x: b.x, y: b.y, gx, gy };
     const t = SNAP / scale;
-    const others = (currentPage(st)?.elements ?? []).filter((o) => !exclude.has(o.id) && !o.hidden && !(o.w >= DESIGN_W * 0.9 && o.h >= DESIGN_H * 0.7));
+    const others = (currentPage(st)?.elements ?? []).filter((o) => !exclude.has(o.id) && !o.hidden && !(o.w >= DESIGN_W * 0.9 && o.h >= H * 0.7));
     const xs = [0, DESIGN_W / 2, DESIGN_W, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])];
-    const ys = [0, DESIGN_H / 2, DESIGN_H, ...others.flatMap((o) => [o.y, o.y + heightOf(o) / 2, o.y + heightOf(o)])];
+    const ys = [0, H / 2, H, ...others.flatMap((o) => [o.y, o.y + heightOf(o) / 2, o.y + heightOf(o)])];
     const snap1 = (pos: number, len: number, lines: number[], out: number[]) => {
       for (const [o, line] of [0, len / 2, len].flatMap((k) => lines.map((l) => [k, l] as const))) {
         if (Math.abs(pos + o - line) < t) {
@@ -346,6 +377,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
 
   function onPointerMove(e: RPointerEvent) {
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (longPress.current && (Math.hypot(e.clientX - longPress.current.x, e.clientY - longPress.current.y) > 8 || pointers.current.size > 1)) cancelLongPress();
     if (viewG.current) return moveView(e, viewG.current);
     const m = marqueeRef.current;
     if (m) {
@@ -481,6 +513,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
   useEffect(() => () => cancelAnimationFrame(moveFrame.current), []);
 
   function onPointerUp(e: RPointerEvent) {
+    cancelLongPress();
     // Land the last movement before finishing the gesture.
     flushMove();
     pointers.current.delete(e.pointerId);
@@ -534,6 +567,14 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
     }
     // Tap on an already-selected text layer → edit it (like Canva).
     if (g.kind === 'move' && !g.moved && g.wasSelected && g.el.type === 'text' && !g.el.locked) onEditText(g.el);
+    // Double-tap a photo (touch): crop it right on the card.
+    if (g.kind === 'move' && !g.moved && e.pointerType !== 'mouse' && g.el.type === 'image' && !g.el.locked) {
+      const now = performance.now();
+      if (lastTap.current?.id === g.el.id && now - lastTap.current.t < 320) {
+        lastTap.current = null;
+        setCropId(g.el.id);
+      } else lastTap.current = { id: g.el.id, t: now };
+    }
   }
 
   const st = useEditor.getState;
@@ -668,7 +709,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
     >
       {size.w > 0 && (
         <div data-stage className="absolute ring-1 ring-black/10" style={{ width: cw, height: ch, left: stageLeft, top: stageTop }}>
-          <DesignPage page={page} data={data} width={cw} hidden={hidden} placeholders onMeasure={onMeasure} language={language} fontsReady={fontsReady} />
+          <DesignPage page={page} data={data} width={cw} height={H} hidden={hidden} placeholders onMeasure={onMeasure} language={language} fontsReady={fontsReady} />
 
           {/* Interaction layer */}
           <div data-stage-bg className="absolute inset-0">

@@ -14,7 +14,7 @@ export function AltLanguageLink({ path, locale, className = '' }: { path: string
       href={localePath(path, toHi ? 'hi' : 'en')}
       hrefLang={toHi ? 'hi' : 'en'}
       lang={toHi ? 'hi' : 'en'}
-      className={`font-mono text-xs text-ink-soft underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink ${className}`}
+      className={`tap-pad font-mono text-xs text-ink-soft underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink ${className}`}
     >
       {toHi ? 'हिन्दी में पढ़ें' : 'Read in English'}
     </Link>

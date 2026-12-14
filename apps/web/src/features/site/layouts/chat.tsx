@@ -154,7 +154,7 @@ export function ChatLayout({ doc }: { doc: SiteDoc }) {
                 <span className="block font-semibold">{fmt.date.format(new Date(f.startsAt))}</span>
                 <span className="block text-sm">🕖 {fmt.time.format(new Date(f.startsAt))}</span>
                 <span className="block text-sm">📍 {[f.venueName, f.venueAddress].filter(Boolean).join(', ')}</span>
-                <a href={mapHref(f)} target="_blank" rel="noopener" className="mt-1 block text-sm font-medium text-[#027EB5]">
+                <a href={mapHref(f)} target="_blank" rel="noopener" className="tap-pad mt-1 block text-sm font-medium text-[#027EB5]">
                   {t('Open directions', 'रास्ता देखें')}
                 </a>
               </Bubble>

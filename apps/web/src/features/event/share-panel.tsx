@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { EventPhotos } from './event-photos';
+import { useDesignPaidUses } from '@/features/editor/use-paid-allowance';
 import { QrSettingsCard } from './qr-settings';
 import { PhotoBgForEvent } from './photo-bg-settings';
 import { useEffect, useRef, useState } from 'react';
@@ -84,6 +85,10 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
 
   // Free plan: how many of the account's watermarked images / videos are used (paid invitations skip it).
   const paid = event.features.includes('image_hd') && event.features.includes('video_hd');
+  const designPaid = useDesignPaidUses(event, event.design);
+  // The card uses premium stickers, fonts, effects or extra photos/pages: say so before Share, not after.
+  // Judged like the API (against the template the design started from), not the editor's tags.
+  const premiumLocked = !paid && designPaid.paid;
   const usage = useQuery({
     queryKey: ['free-usage'],
     queryFn: () =>
@@ -212,6 +217,17 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
           {t('hubTitle')}
         </h2>
         <p className="mt-1 text-sm text-ink-soft">{t('hubBody')}</p>
+        {premiumLocked && (
+          <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
+            <Crown className="mt-px size-3.5 shrink-0 text-gold-deep" aria-hidden />
+            <span>
+              {t('premiumDesign')}{' '}
+              <button type="button" onClick={onUpgrade} className="font-semibold text-ink underline underline-offset-4">
+                {t('premiumDesignUnlock')}
+              </button>
+            </span>
+          </p>
+        )}
         {usage.data && (
           <p className="mt-2 text-xs text-ink-soft">
             {t('freeUsage', {

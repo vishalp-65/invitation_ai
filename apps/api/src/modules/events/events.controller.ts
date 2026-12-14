@@ -1,4 +1,4 @@
-import { createEventSchema, saveDesignSchema, updateEventSchema, type CreateEventInput, type SaveDesignInput, type UpdateEventInput } from '@cardai/shared';
+import { createEventSchema, saveDesignSchema, syncDesignSchema, updateEventSchema, type CreateEventInput, type SaveDesignInput, type SyncDesignInput, type UpdateEventInput } from '@cardai/shared';
 import { Controller, Delete, Get, Patch, Post, Put } from '@nestjs/common';
 import { CurrentUser, RateLimit, type AuthUser } from '../../common/auth.decorators.js';
 import { UuidParam, ZBody } from '../../common/zod.js';
@@ -38,6 +38,13 @@ export class EventsController {
   @RateLimit({ limit: 600, windowSec: 3600 })
   saveDesign(@CurrentUser() user: AuthUser, @UuidParam('id') id: string, @ZBody(saveDesignSchema) body: SaveDesignInput) {
     return this.events.saveDesign(user, id, body.design);
+  }
+
+  /** Editor sync: batched changes since `base` (see syncDesignSchema). */
+  @Patch(':id/design')
+  @RateLimit({ limit: 1200, windowSec: 3600 })
+  syncDesign(@CurrentUser() user: AuthUser, @UuidParam('id') id: string, @ZBody(syncDesignSchema) body: SyncDesignInput) {
+    return this.events.syncDesign(user, id, body);
   }
 
   @Post(':id/publish')

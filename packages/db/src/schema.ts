@@ -166,6 +166,8 @@ export const events = pgTable(
     settings: jsonb().$type<EventSettings>().notNull(),
     /** Layered card design from the editor (null = auto-built from the template). */
     design: jsonb().$type<DesignDoc>(),
+    /** Bumps on every saved design change (editor sync conflict check). */
+    designVersion: integer().notNull().default(0),
     /** Invitation website document (null = occasion default). */
     site: jsonb().$type<SiteDoc>(),
     /** scrypt hash for password-protected sites (Royale). */

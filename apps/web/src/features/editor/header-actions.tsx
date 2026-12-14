@@ -2,10 +2,12 @@
 
 import { useL } from '@/lib/use-l';
 import { useTranslations } from 'next-intl';
-import { formatINR, type EventDto, type RenderDto, type UserTemplateDto } from '@cardai/shared';
+import { designPaidUses, formatINR, PAID_KEY_LABELS, type EventDto, type RenderDto, type UserTemplateDto } from '@cardai/shared';
+import { buy } from '@/lib/checkout';
+import { qk } from '@/lib/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { BookmarkPlus, Check, Download, FileImage, FileText, Keyboard, Loader2, Lock, MoreHorizontal, Play, Printer, RotateCcw, Store } from 'lucide-react';
+import { BookmarkPlus, Check, Crown, Download, FileImage, FileText, Keyboard, Loader2, Lock, MoreHorizontal, Play, Printer, RotateCcw, Store } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -91,6 +93,24 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
   const [render, setRender] = useState<RenderDto | null>(null);
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
+  const qc = useQueryClient();
+  // Premium design without an HD card: the free download is refused, so offer the unlock first.
+  const paidKeys = useEditor((s) => designPaidUses(s.doc, s.paidAllowance).keys.join(','));
+  const needsUnlock = Boolean(paidKeys) && !event.features.includes('image_hd') && format !== 'print_pdf';
+  const [buying, setBuying] = useState(false);
+  async function unlock() {
+    setBuying(true);
+    try {
+      if (await buy(event.id, 'card')) {
+        await qc.invalidateQueries({ queryKey: qk.event(event.id) });
+        toast.success(te('ready'));
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBuying(false);
+    }
+  }
 
   useEffect(() => {
     if (open) return;
@@ -165,6 +185,23 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
           </div>
         )}
 
+        {needsUnlock && !done && (
+          <div className="flex flex-col gap-2 rounded-lg border border-gold/40 bg-gold/[0.06] p-3">
+            <p className="flex items-center gap-1.5 font-medium">
+              <Crown className="size-4 text-gold-deep" /> Your design uses premium items
+            </p>
+            <ul className="text-sm text-ink-soft">
+              {paidKeys.split(',').map((k) => (
+                <li key={k}>· {PAID_KEY_LABELS[k as keyof typeof PAID_KEY_LABELS]}</li>
+              ))}
+            </ul>
+            <p className="text-sm text-ink-soft">Unlock the HD card for this invitation to download it as an image or PDF, without the watermark. Or remove the premium items to download for free.</p>
+            <button type="button" onClick={unlock} disabled={buying} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-on-primary hover:bg-primary-hover disabled:opacity-60">
+              {buying ? <Loader2 className="size-4 animate-spin" /> : <Crown className="size-4" />} Unlock HD card · {formatINR(cardPrice)}
+            </button>
+          </div>
+        )}
+
         {busy && render && (
           <div aria-live="polite">
             <div className="h-2 overflow-hidden rounded-full bg-mist">
@@ -205,7 +242,7 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
         )}
 
         {!done && (
-          <button type="button" onClick={start} disabled={busy} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60">
+          <button type="button" onClick={start} disabled={busy || needsUnlock} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
             {busy ? te('preparing') : te('download')}
           </button>
