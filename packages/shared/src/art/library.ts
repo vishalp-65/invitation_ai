@@ -45,9 +45,13 @@ export const ART_IDS = [
   // sample photos (fictional people) for previews and thumbnails
   'sample-couple',
   'sample-couple-2',
+  'sample-couple-3',
+  'sample-couple-4',
+  'sample-couple-5',
   'sample-bride',
   'sample-groom',
   'sample-family',
+  'sample-graduate',
 ] as const;
 export type ArtId = (typeof ART_IDS)[number];
 
@@ -86,10 +90,32 @@ export const ART_SIZE: Record<ArtId, readonly [number, number]> = {
   'mask-arch': [821, 1100],
   'sample-couple': [896, 1200],
   'sample-couple-2': [896, 1200],
+  'sample-couple-3': [896, 1200],
+  'sample-couple-4': [896, 1200],
+  'sample-couple-5': [896, 1200],
   'sample-bride': [1024, 1024],
   'sample-groom': [1024, 1024],
   'sample-family': [1200, 896],
+  'sample-graduate': [896, 1200],
 };
+
+/** Sample couple photos (fictional people), rotated across design previews and thumbnails. */
+export const SAMPLE_COUPLES = ['sample-couple', 'sample-couple-2', 'sample-couple-3', 'sample-couple-4', 'sample-couple-5'] as const satisfies readonly ArtId[];
+
+/**
+ * Two sample couple photos for a design preview, picked from its id so each design keeps the
+ * same couple across renders while neighbours in a gallery show different ones.
+ */
+export function sampleCouplesFor(seed: string): [ArtId, ArtId] {
+  // FNV-1a with a final avalanche, so ids that differ by one word still spread across the pool.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x45d9f3b);
+  h = (h ^ (h >>> 16)) >>> 0;
+  const n = SAMPLE_COUPLES.length;
+  return [SAMPLE_COUPLES[h % n]!, SAMPLE_COUPLES[(h + 1) % n]!];
+}
 
 /** Height / width of an art file. */
 export const artAspect = (id: ArtId) => ART_SIZE[id][1] / ART_SIZE[id][0];

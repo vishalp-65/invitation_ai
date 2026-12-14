@@ -3,6 +3,7 @@
 import {
   artAspect,
   artSrc,
+  sampleCouplesFor,
   getPhotoLook,
   isPaintedMask,
   layerBox,
@@ -304,7 +305,7 @@ export function LookThumb({ lookId, photo }: { lookId: PhotoLookId; photo?: stri
   const b = photoBlock(p, 1, p.frame ? artAspect(p.frame.art) : 1, p.crown ? artAspect(p.crown.art) : 1);
   const scale = Math.min((p.frame ? 0.62 : 0.6) / b.w, 0.6 / b.h / (pageW / pageH));
   const bw = b.w * scale;
-  const src = photo ?? artSrc('sample-couple');
+  const src = photo ?? artSrc(sampleCouplesFor(lookId)[0]);
   const at = (r: { x: number; y: number; w: number; h: number }): CSSProperties => ({ position: 'absolute', left: pct(r.x / b.w), top: pct(r.y / b.h), width: pct(r.w / b.w), height: pct(r.h / b.h) });
   const shot = (box: { x: number; y: number; w: number; h: number }, key: string, ring?: string) => (
     <div key={key} style={{ ...at(box), ...maskStyle(p.mask), overflow: 'hidden', boxShadow: ring && !isPaintedMask(p.mask) ? `0 0 0 1.5px ${ring}` : undefined }}>

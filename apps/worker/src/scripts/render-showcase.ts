@@ -6,7 +6,7 @@
  *   npm run showcase -w @cardai/worker
  *   npm run showcase -w @cardai/worker -- id1,id2 --out=DIR --lang=hi   (review renders)
  */
-import { BRAND, BUILTIN_TEMPLATES, getPhotoLook, buildDesign, COMPOSITION_IDS, coverPageIndex, faithOf, resolveInvocation, sampleInviteProps, templateSampleLanguage, type DesignData, type TemplateDefinition } from '@cardai/shared';
+import { BRAND, BUILTIN_TEMPLATES, getPhotoLook, buildDesign, COMPOSITION_IDS, coverPageIndex, faithOf, resolveInvocation, sampleCouplesFor, sampleInviteProps, templateSampleLanguage, type DesignData, type TemplateDefinition } from '@cardai/shared';
 import { renderStill, selectComposition } from '@remotion/renderer';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -29,6 +29,17 @@ const outArg = process.argv.find((a) => a.startsWith('--out='))?.slice(6);
 const langArg = process.argv.find((a) => a.startsWith('--lang='))?.slice(7) as 'en' | 'hi' | undefined;
 /** Where the painted art is served (a running web app): `--art=http://localhost:3100`. */
 const artOrigin = (process.argv.find((a) => a.startsWith('--art='))?.slice(6) ?? process.env.APP_URL ?? 'http://localhost:3100').replace(/\/+$/, '');
+/** Occasions whose sample photo is a family rather than a couple. */
+const FAMILY_OCCASIONS = new Set<string>(['reunion', 'family-trip', 'kitty-party', 'bhai-dooj']);
+const GRADUATION = new Set<string>(['graduation']);
+
+// Without the art server every photo frame renders empty (and silently), so check it first.
+const probe = await fetch(`${artOrigin}/art/sample-couple.webp`, { method: 'HEAD' }).catch(() => null);
+if (!probe?.ok) {
+  log.error(`Art not reachable at ${artOrigin}/art (status ${probe?.status ?? 'no response'}). Start the web app or pass --art=http://localhost:3100.`);
+  process.exit(1);
+}
+
 const runtime = new RemotionRuntime(log);
 await mkdir(outDir, { recursive: true });
 const serveUrl = await runtime.getServeUrl();
@@ -46,9 +57,15 @@ for (const t of list) {
   const faith = faithOf(sample.eventType, t.communities[0]);
   const invocation = resolveInvocation(content.invocation, { eventType: sample.eventType, faith, language, community: t.communities[0] });
   const data: DesignData = { content: { ...content, invocation }, functions: sample.functions, mainFunction: sample.mainFunction, salutation: null, photos: [], rsvpBy: allPages ? 'Kindly RSVP by 1 December' : null };
-  // Painted photo designs are shown with sample couple photos (fictional people).
-  // Photo-frame designs (painted looks, and new photo cards) show the sample couple photos.
-  if (getPhotoLook(t.design) || (t.tags.includes('photo') && t.tags.includes('new'))) data.photos = [`${artOrigin}/art/sample-couple.webp`, `${artOrigin}/art/sample-couple-2.webp`];
+  // Photo-frame designs (painted looks, and new photo cards) show sample photos of fictional
+  // people: each design its own couple pair from the pool, so the gallery isn't one couple
+  // everywhere; family occasions the family photo; graduations a graduate.
+  if (getPhotoLook(t.design) || (t.tags.includes('photo') && t.tags.includes('new'))) {
+    const allOf = (set: ReadonlySet<string>) => t.eventTypes !== 'all' && t.eventTypes.every((e) => set.has(e));
+    const couples = sampleCouplesFor(t.id);
+    const lead = allOf(GRADUATION) ? 'sample-graduate' : allOf(FAMILY_OCCASIONS) ? 'sample-family' : null;
+    data.photos = (lead ? [lead, couples[0]] : couples).map((a) => `${artOrigin}/art/${a}.webp`);
+  }
   const design = buildDesign({ template: t, data, language, eventType: sample.eventType, community: t.communities[0] });
   const dir = outArg ? `${outArg.replace(/[/\\]$/, '')}/` : outDir;
   const pages = allPages ? design.pages.map((p, n) => ({ n, file: `${dir}${t.id}-${n + 1}-${p.id}.jpg` })) : [{ n: coverPageIndex(design), file: `${dir}${t.id}.jpg` }];

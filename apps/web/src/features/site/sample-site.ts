@@ -1,4 +1,4 @@
-import { artSrc, BUILTIN_TEMPLATES, defaultSiteDoc, type PublicSiteDto, type SiteBranding } from '@cardai/shared';
+import { artSrc, sampleCouplesFor, BUILTIN_TEMPLATES, defaultSiteDoc, type PublicSiteDto, type SiteBranding } from '@cardai/shared';
 
 /**
  * A sample wedding (names, functions, family, gifts…) for showing a cinematic design as a full
@@ -17,7 +17,8 @@ const GROOM = '00000000-0000-4000-8000-0000000000b2';
  * `photos`: how many sample couple photos the event has (0 shows the empty frames).
  * `brandingParam`: free bar / Premium footer / Royale none.
  */
-export function sampleSiteData(photos = 2, brandingParam: SiteBranding = 'none'): PublicSiteDto {
+export function sampleSiteData(photos = 2, brandingParam: SiteBranding = 'none', seed?: string): PublicSiteDto {
+  const couples = seed ? sampleCouplesFor(seed) : (['sample-couple', 'sample-couple-2'] as const);
   const template = BUILTIN_TEMPLATES[0]!;
   const doc = defaultSiteDoc({ eventType: 'wedding', community: 'hindu-north', primaryNames: ['Abhishek', 'Kanika'] });
   return {
@@ -50,7 +51,7 @@ export function sampleSiteData(photos = 2, brandingParam: SiteBranding = 'none')
       { id: '00000000-0000-4000-8000-0000000000a4', sortOrder: 3, name: 'Wedding', startsAt: IN(42, 18), venueName: 'Rambagh Palace', venueAddress: 'Bhawani Singh Rd, Rambagh, Jaipur, Rajasthan 302005' },
     ],
     media: {
-      photos: [artSrc('sample-couple'), artSrc('sample-couple-2'), artSrc('sample-family')].slice(0, photos),
+      photos: [artSrc(couples[0]), artSrc(couples[1]), artSrc('sample-family')].slice(0, photos),
       gallery: [],
       backgroundUrl: null,
       musicUrl: null,
