@@ -307,7 +307,7 @@ function TemplateTile({
               aria-label={v.family?.variant ?? v.name}
               aria-pressed={k === i}
               onClick={() => setI(k)}
-              className="size-5 rounded-full border-2 border-white touch:size-7 shadow-[0_0_0_1px_var(--color-line)] aria-pressed:shadow-[0_0_0_2px_var(--color-ink)]"
+              className="hit relative size-5 rounded-full border-2 border-white touch:size-7 shadow-[0_0_0_1px_var(--color-line)] aria-pressed:shadow-[0_0_0_2px_var(--color-ink)]"
               style={{
                 background: `linear-gradient(135deg, ${v.theme.palette.background} 55%, ${v.theme.palette.primary} 55%)`,
               }}
@@ -430,7 +430,7 @@ function TextPanel({ event, data, close }: PanelProps) {
             <button
               key={b.bind}
               type="button"
-              className="rounded-lg border border-ink/10 bg-ink/[0.02] px-3 py-1.5 text-sm hover:border-ink/40"
+              className="rounded-lg border border-ink/10 bg-ink/[0.02] px-3 py-1.5 text-sm hover:border-ink/40 touch:py-2.5"
               onClick={() =>
                 add(
                   displayText({ text: '', bind: b.bind }, data),
@@ -868,7 +868,7 @@ function DetailsPanel({ event, data, writer }: PanelProps) {
       )}
       <a
         href={`/dashboard/events/${event.id}?tab=edit`}
-        className="text-sm font-medium underline underline-offset-4"
+        className="text-sm font-medium underline underline-offset-4 touch:py-2.5"
       >
         {L('All functions, family names and wording')}
       </a>

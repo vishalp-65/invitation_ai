@@ -832,6 +832,14 @@
 .switch:checked::after {
   transform: translateX(16px);
 }
+/* On touch screens a switch takes taps from a 46x44 area around it (::after is the knob). */
+@media (pointer: coarse) {
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
+  }
+}
 
 /* Selected tool / option: a soft tint of the brand colour (navy in light, gold in dark) instead of a solid block. */
 @utility tint-primary {

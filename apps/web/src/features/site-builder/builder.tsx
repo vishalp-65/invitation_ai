@@ -613,7 +613,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
           </Button>
         </div>
         <div className="flex items-center gap-0.5 rounded-full border border-ink/10 p-0.5" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface">
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface touch:h-9 touch:px-3.5">
             <MousePointer2 className="size-3.5" aria-hidden /> <span className="max-sm:hidden">Edit</span>
           </button>
           <button
@@ -623,7 +623,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               setEditing(false);
               setCanvasSel(null);
             }}
-            className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface"
+            className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface touch:h-9 touch:px-3.5"
           >
             <Eye className="size-3.5" aria-hidden /> <span className="max-sm:hidden">Preview</span>
           </button>
@@ -667,7 +667,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               .filter(Boolean)
               .join(' · ')}
           </p>
-          <Button size="xs" variant="primary" onClick={onUpgrade} className="shrink-0">
+          <Button size="xs" variant="primary" onClick={onUpgrade} className="hit relative shrink-0">
             Upgrade
           </Button>
         </div>

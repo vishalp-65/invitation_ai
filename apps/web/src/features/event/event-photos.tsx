@@ -294,7 +294,7 @@ export function EventPhotos({
             type="button"
             onClick={() => setLibrary((o) => !o)}
             aria-expanded={library}
-            className="flex w-full items-center justify-between text-sm font-medium"
+            className="flex w-full items-center justify-between text-sm font-medium touch:min-h-10"
           >
             {L('Library')} · {unused.length}
             <ChevronDown
@@ -377,7 +377,7 @@ function PhotoButton({
       aria-label={label}
       data-tip={label}
       className={clsx(
-        'grid size-7 place-items-center rounded-[6px] bg-white/90 text-neutral-800 hover:bg-white disabled:opacity-50',
+        'hit relative grid size-7 place-items-center rounded-[6px] bg-white/90 text-neutral-800 hover:bg-white disabled:opacity-50',
         className,
       )}
     >

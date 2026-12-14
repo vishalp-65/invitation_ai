@@ -178,7 +178,7 @@ function EditText({ el, ctx }: { el: TextElement; ctx: InspectorCtx }) {
       {info && (
         <button
           type="button"
-          className="flex items-center gap-1.5 self-start text-sm font-medium text-ink-soft underline-offset-4 hover:underline"
+          className="flex items-center gap-1.5 self-start text-sm font-medium text-ink-soft underline-offset-4 hover:underline touch:min-h-10"
           onClick={() => up(el.id, { bind: undefined, text: shown } as Partial<TextElement>)}
         >
           <Link2Off className="size-4" /> {L('Unlink and type your own')}

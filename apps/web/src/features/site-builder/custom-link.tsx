@@ -141,7 +141,7 @@ export function CustomLink({
             href={liveUrl}
             target="_blank"
             rel="noopener"
-            className="min-w-0 flex-1 truncate text-[15px] font-semibold underline-offset-4 hover:underline"
+            className="min-w-0 flex-1 truncate text-[15px] font-semibold underline-offset-4 hover:underline touch:py-2.5"
           >
             {liveUrl.replace(/^https?:\/\//, '')}
           </a>

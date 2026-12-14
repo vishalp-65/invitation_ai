@@ -87,7 +87,7 @@ export function SectionsList({
               <button
                 type="button"
                 aria-label={`Drag to reorder ${s.title || SECTION_INFO[s.type].label}`}
-                className="grid h-10 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-ink-soft hover:bg-ink/[0.05] active:cursor-grabbing"
+                className="grid h-10 w-7 shrink-0 cursor-grab touch-none touch:w-9 place-items-center rounded-lg text-ink-soft hover:bg-ink/[0.05] active:cursor-grabbing"
                 onPointerDown={(e) => startDrag(e, id)}
                 onPointerMove={moveDrag}
                 onPointerUp={endDrag}

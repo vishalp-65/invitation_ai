@@ -107,7 +107,7 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
               type="button"
               onClick={() => setPrompt(s.prompt)}
               aria-pressed={prompt === s.prompt}
-              className="h-8 shrink-0 rounded-lg border border-ink/10 bg-ink/[0.02] px-3 text-xs font-medium transition-colors hover:border-ink/40 aria-pressed:border-primary aria-pressed:tint-primary"
+              className="h-8 shrink-0 rounded-lg border border-ink/10 bg-ink/[0.02] px-3 text-xs font-medium touch:h-10 transition-colors hover:border-ink/40 aria-pressed:border-primary aria-pressed:tint-primary"
             >
               {L(s.label)}
             </button>
@@ -195,7 +195,7 @@ export function BackgroundPanel({ event, pickImage }: { event: EventDto; pickIma
             <Slider label={L('Blur')} min={0} max={30} value={bg.imageBlur ?? 0} onChange={(v) => set({ imageBlur: v })} />
             <Slider label={L('Colour wash')} min={0} max={90} value={Math.round((bg.overlayOpacity ?? 0) * 100)} suffix="%" onChange={(v) => set({ overlayOpacity: v / 100, overlay: bg.overlay ?? '#000000' })} />
             {(bg.overlayOpacity ?? 0) > 0 && <ColorPicker value={bg.overlay ?? '#000000'} onChange={(c) => set({ overlay: c })} />}
-            <button type="button" onClick={() => set({ image: null })} className="flex items-center gap-1.5 self-start text-sm font-medium text-sindoor">
+            <button type="button" onClick={() => set({ image: null })} className="flex items-center gap-1.5 self-start text-sm font-medium text-sindoor touch:min-h-10">
               <Trash2 className="size-4" /> {L('Remove image')}
             </button>
           </div>

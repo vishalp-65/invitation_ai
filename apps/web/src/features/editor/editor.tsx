@@ -259,7 +259,7 @@ function NarrowChrome({ ctx, tool, setTool, panel, onPreview }: { ctx: Inspector
             full ? 'max-h-[82dvh]' : 'max-h-[46dvh]',
           )}
         >
-          <button type="button" onClick={() => setFull((f) => !f)} className="flex w-full justify-center pb-1 pt-2.5" aria-label={full ? te('shrinkPanel') : te('expandPanel')}>
+          <button type="button" onClick={() => setFull((f) => !f)} className="flex w-full justify-center pb-1 pt-2.5 touch:pb-3 touch:pt-4" aria-label={full ? te('shrinkPanel') : te('expandPanel')}>
             <span className="block h-1 w-10 rounded-full bg-ink/20" aria-hidden />
           </button>
           <PanelHead label={label} onClose={() => (active ? setSection(null) : setTool(null))}>
