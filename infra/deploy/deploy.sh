@@ -19,12 +19,26 @@ dc() { docker compose -f docker-compose.prod.yml --env-file .env --env-file .dep
 [ -f .deploy.env ] && cp .deploy.env .deploy.prev.env
 printf 'REGISTRY_IMAGE_API=%s\nREGISTRY_IMAGE_WORKER=%s\n' "$PREFIX-api:$TAG" "$PREFIX-worker:$TAG" > .deploy.env
 
-# Forward-only migrations run with the new image (DATABASE_URL_DIRECT if set) before anything is swapped
-if ! dc pull --quiet api worker || ! dc run --rm --no-deps api node packages/db/dist/migrate.js; then
-  echo "Pull or migration failed; the running containers were not touched"
+abort() {
+  echo "$1; the running containers were not touched"
   [ -f .deploy.prev.env ] && cp .deploy.prev.env .deploy.env
   exit 1
-fi
+}
+
+# GHCR drops a connection now and then (EOF, timeout), so a failed pull is retried; finished layers are kept
+pull_images() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    dc pull --quiet api worker && return 0
+    [ "$attempt" -eq 5 ] && return 1
+    echo "Pull attempt $attempt of 5 failed; retrying in $((attempt * 5))s"
+    sleep $((attempt * 5))
+  done
+}
+pull_images || abort "Image pull failed"
+
+# Forward-only migrations run once, with the new image (DATABASE_URL_DIRECT if set), before anything is swapped
+dc run --rm --no-deps api node packages/db/dist/migrate.js || abort "Migration failed"
 dc up -d --remove-orphans api worker
 
 for _ in $(seq 1 40); do
