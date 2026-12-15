@@ -1,6 +1,6 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, getEventType, SHOWCASE, templateSampleLanguage, templateSupportsEvent, type Community, type DesignSize, type EventDto, type ScanField, type EventContent, type EventTypeId, type LanguageCode, type WordingTone } from '@cardai/shared';
+import { BUILTIN_TEMPLATES, DEFAULT_TIME_ZONE, getEventType, isoToWall, SHOWCASE, templateSampleLanguage, templateSupportsEvent, type Community, type DesignSize, type EventDto, type ScanField, type EventContent, type EventTypeId, type LanguageCode, type WordingTone } from '@cardai/shared';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -39,6 +39,8 @@ export interface Draft {
   /** True while the wording is our auto-filled default (safe to regenerate). */
   contentIsDefault: boolean;
   functions: DraftFunction[];
+  /** Time zone of the venue; unset = India. The dates and times above are the clock there. */
+  timezone?: string;
   /** The occasion the functions were set up for; a different occasion starts them afresh. */
   fnType?: EventTypeId;
   templateId: string;
@@ -124,6 +126,7 @@ const initial = (type: EventTypeId = 'wedding'): Draft => ({
   content: { headline: '', primaryNames: [], primaryDetails: [], familyLines: [] },
   contentIsDefault: true,
   functions: getEventType(type).defaultFunctions.slice(0, 3).map((n) => emptyFunction(n)),
+  timezone: undefined, // explicit, so reset() goes back to India
   templateId: SHOWCASE.defaultTemplate,
   siteDesign: undefined, // explicit, so reset() clears an earlier pick
   designChosen: false,
@@ -215,7 +218,8 @@ export const useDraft = create<DraftStore>()(
             parentage: [details[0] ?? '', details[1] ?? ''],
             content: ev.content,
             contentIsDefault: false,
-            functions: ev.functions.map((f) => ({ key: key(), name: f.name, ...fromIso(f.startsAt), venueName: f.venueName, venueAddress: f.venueAddress ?? '', mapUrl: f.mapUrl ?? '', venueLater: !f.venueName })),
+            functions: ev.functions.map((f) => ({ key: key(), name: f.name, ...isoToWall(f.startsAt, ev.settings.timezone), venueName: f.venueName, venueAddress: f.venueAddress ?? '', mapUrl: f.mapUrl ?? '', venueLater: !f.venueName })),
+            timezone: ev.settings.timezone,
             fnType: ev.type,
             templateId: ev.templateId,
             siteDesign: undefined,
@@ -243,17 +247,9 @@ export function useDraftHydrated(): boolean {
 }
 
 /** The details an invitation is made of: when these change, it is a different invitation. */
-export function detailsKey(d: Pick<Draft, 'type' | 'names' | 'functions'>): string {
-  return JSON.stringify([d.type, d.names, d.functions.map((f) => [f.name, f.date, f.time, f.venueName])]);
+export function detailsKey(d: Pick<Draft, 'type' | 'names' | 'functions' | 'timezone'>): string {
+  // India is left out, so keys saved before there was a time zone still match.
+  const zone = d.timezone && d.timezone !== DEFAULT_TIME_ZONE ? [d.timezone] : [];
+  return JSON.stringify([d.type, d.names, d.functions.map((f) => [f.name, f.date, f.time, f.venueName]), ...zone]);
 }
 
-/** An ISO time as the wizard's date + time fields, in India time (how the wizard saves them). */
-export function fromIso(iso: string): { date: string; time: string } {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
-  const p = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
-  return { date: `${p('year')}-${p('month')}-${p('day')}`, time: `${p('hour')}:${p('minute')}` };
-}
-
-export function toIso(date: string, time: string) {
-  return `${date}T${time || '18:00'}:00+05:30`;
-}

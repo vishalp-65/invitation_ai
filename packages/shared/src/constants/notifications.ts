@@ -258,6 +258,8 @@ export interface InvitationReportItem {
   title: string;
   /** ISO date of the next (or last) function, if any. */
   eventDate: string | null;
+  /** The event's own zone, so the report names the right day. */
+  timezone: string;
   daysToEvent: number | null;
   periodViews: number;
   totalViews: number;

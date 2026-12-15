@@ -1,6 +1,6 @@
 'use client';
 
-import { getEventType, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
+import { getEventType, wallDaysUntil, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Brush, CalendarDays, ChartColumn, Check, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, Palette, PartyPopper, Pencil, Printer, Send, Trash2, Users, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -62,13 +62,6 @@ const TAB_ALIASES: Record<string, TabId> = { rsvp: 'guests' };
 /** What counts as "fully upgraded" for the header's Upgrade button. */
 const UPGRADED = ['image_hd', 'video_hd', 'website_premium'];
 
-const dayMs = 86_400_000;
-/** Whole calendar days from today to `iso` (negative once passed). */
-const daysTo = (iso: string) => {
-  const a = new Date(iso);
-  const b = new Date();
-  return Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() - new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime()) / dayMs);
-};
 type TabId = (typeof TABS)[number]['id'];
 
 function EventWorkspace() {
@@ -277,7 +270,7 @@ function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeo
   const type = getEventType(event.type);
   const live = event.status === 'published';
   const first = [...event.functions].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-  const days = first ? daysTo(first.startsAt) : null;
+  const days = first ? wallDaysUntil(first.startsAt, event.settings.timezone) : null;
   const tShare = useTranslations('share');
   // The same link as the Share tab (short or custom link when there is one).
   const site = useQuery({ queryKey: qk.site(event.id), queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`), enabled: live });
@@ -348,7 +341,7 @@ function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeo
             {first && (
               <li className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-4" aria-hidden />
-                {new Date(first.startsAt).toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'long' })}
+                {new Date(first.startsAt).toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'long', timeZone: event.settings.timezone })}
                 {event.functions.length > 1 && `, ${t('firstOf', { name: first.name, n: event.functions.length })}`}
               </li>
             )}

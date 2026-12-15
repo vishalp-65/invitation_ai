@@ -4,8 +4,11 @@ import {
   ceremonyPack,
   ceremonyStart,
   ceremonyText,
+  DEFAULT_TIME_ZONE,
   findCeremony,
   functionIcon,
+  isoToWall,
+  wallToIso,
   type Ceremony,
   type EventContent,
   type EventDto,
@@ -21,9 +24,9 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { DatePicker, todayYmd } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
+import { TimeZoneField } from '@/components/ui/time-zone-field';
 import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
-import { splitIso } from '@/features/editor/use-event-data';
 
 interface FnDraft {
   key: string;
@@ -55,9 +58,6 @@ const ICON_EMOJI: Record<string, string> = {
   flower: '🌸',
 };
 
-/** "2026-12-14" + "19:00" → ISO in IST. */
-const toIso = (date: string, time: string) => `${date}T${time || '18:00'}:00+05:30`;
-
 const lines = (s: string) =>
   s
     .split('\n')
@@ -66,7 +66,7 @@ const lines = (s: string) =>
 
 function fromEvent(e: EventDto): FnDraft[] {
   return e.functions.map((f) => {
-    const { date, time } = splitIso(f.startsAt);
+    const { date, time } = isoToWall(f.startsAt, e.settings.timezone);
     return {
       key: f.id,
       id: f.id,
@@ -98,12 +98,16 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
     const r = event.content.rsvpContacts ?? [];
     return [0, 1, 2].map((i) => ({ name: r[i]?.name ?? '', phone: r[i]?.phone ?? '' }));
   });
+  const [timezone, setTimezone] = useState(event.settings.timezone);
   const [rsvpBy, setRsvpBy] = useState(
-    event.settings.rsvpDeadline ? splitIso(event.settings.rsvpDeadline).date : '',
+    event.settings.rsvpDeadline
+      ? isoToWall(event.settings.rsvpDeadline, event.settings.timezone).date
+      : '',
   );
 
   useEffect(() => {
     setFns(fromEvent(event));
+    setTimezone(event.settings.timezone);
     setC(event.content);
   }, [event]);
 
@@ -143,7 +147,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
     const main = fns.find((f) => f.venueName.trim()) ?? fns[0];
     const room = 12 - fns.length;
     const added: FnDraft[] = list.slice(0, Math.max(0, room)).map((c, i) => {
-      const { date, time } = splitIso(ceremonyStart(c, weddingDay));
+      const { date, time } = isoToWall(ceremonyStart(c, weddingDay), DEFAULT_TIME_ZONE);
       return {
         key: `new-${Date.now()}-${i}`,
         name: ceremonyText(c.name, event.language),
@@ -168,7 +172,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
     const functions: Array<EventFunctionInput> = fns.map((f) => ({
       ...(f.id ? { id: f.id } : {}),
       name: f.name.trim(),
-      startsAt: toIso(f.date, f.time),
+      startsAt: wallToIso(f.date, f.time, timezone),
       venueName: f.venueName.trim(),
       venueAddress: f.venueAddress.trim() || undefined,
       dressCode: f.dressCode.trim() || undefined,
@@ -194,7 +198,11 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
     save.mutate({
       functions,
       content,
-      settings: { rsvpDeadline: rsvpBy ? toIso(rsvpBy, '23:59') : null },
+      // Sent together with the times: the typed clock time stays, in the chosen zone.
+      settings: {
+        timezone,
+        rsvpDeadline: rsvpBy ? wallToIso(rsvpBy, '23:59', timezone) : null,
+      },
     });
   }
 
@@ -320,6 +328,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
             </li>
           ))}
         </ol>
+        <TimeZoneField value={timezone} onChange={setTimezone} />
         <Button
           variant="outline"
           size="sm"

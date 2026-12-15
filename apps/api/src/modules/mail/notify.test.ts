@@ -47,6 +47,15 @@ describe('notification personalisation', () => {
   });
 });
 
+describe('event date in mails', () => {
+  // 6:30 pm on the 20th in New York, already the 21st in India.
+  const eventAt = new Date('2026-12-20T23:30:00Z');
+  it('is the day where the event is', () => {
+    expect(notify.vars(member, { eventId: 'e1', eventTitle: 'T', eventAt, timezone: 'America/New_York' }).eventDate).toBe('20 Dec 2026');
+    expect(notify.vars(member, { eventId: 'e1', eventTitle: 'T', eventAt, timezone: 'Asia/Kolkata' }).eventDate).toBe('21 Dec 2026');
+  });
+});
+
 describe('automation time', () => {
   it('gives every day of a week the same key (Monday)', () => {
     expect(weekKey('2026-12-07')).toBe('2026-12-07');

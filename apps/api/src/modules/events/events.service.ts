@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, eventFunctions, eventMembers, events, guests, inArray, isNotNull, isNull, ne, or, sql, users, type Database } from '@cardai/db';
 import {
   applyDesign,
+  DEFAULT_TIME_ZONE,
   defaultSiteDoc,
   getSiteDesign,
   eventSettingsSchema,
@@ -196,6 +197,7 @@ export class EventsService {
         // Dashboard summary: first function date, guest list size and replies.
         // The outer id is written out in full: Drizzle renders `${events.id}` unqualified inside a subquery.
         firstStartsAt: sql<Date | null>`(select min(${eventFunctions.startsAt}) from ${eventFunctions} where ${eventFunctions.eventId} = ${OUTER_EVENT_ID})`.mapWith(eventFunctions.startsAt),
+        timezone: sql<string>`coalesce(${events.settings} ->> 'timezone', ${DEFAULT_TIME_ZONE})`,
         guestCount: sql<number>`(select count(*)::int from ${guests} where ${guests.eventId} = ${OUTER_EVENT_ID})`,
         // Listed guests who opened their personal link.
         openedCount: sql<number>`(select count(*)::int from ${guests} where ${guests.eventId} = ${OUTER_EVENT_ID} and ${guests.viewCount} > 0)`,

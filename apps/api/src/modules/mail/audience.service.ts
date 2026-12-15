@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, isNotNull, isNull, or, sql, users, type Database, type SQL } from '@cardai/db';
 import {
+  DEFAULT_TIME_ZONE,
   notificationConsent,
   type AudiencePreviewDto,
   type NotificationChannel,
@@ -241,7 +242,7 @@ export class AudienceService {
     const rows = (
       await this.db.execute(sql`
         with ev as (
-          select e.id, e.user_id, e.title, e.view_count, e.visitor_count,
+          select e.id, e.user_id, e.title, coalesce(e.settings ->> 'timezone', ${DEFAULT_TIME_ZONE}) as timezone, e.view_count, e.visitor_count,
             (select min(f.starts_at) from event_functions f where f.event_id = e.id and f.starts_at >= now() - interval '1 day') as next_at,
             (select max(f.starts_at) from event_functions f where f.event_id = e.id) as last_at
           from events e
@@ -249,7 +250,7 @@ export class AudienceService {
             and e.deleted_at is null and e.suspended_at is null
             and ${onlyEventId ? sql`e.id = ${onlyEventId}` : sql`e.status = 'published'`}
         )
-        select ev.id, ev.user_id, ev.title, ev.view_count::int as total_views, ev.visitor_count::int as visitors,
+        select ev.id, ev.user_id, ev.title, ev.timezone, ev.view_count::int as total_views, ev.visitor_count::int as visitors,
           coalesce(ev.next_at, ev.last_at) as event_at,
           coalesce((select sum(d.views) from invitation_daily d
                     where d.event_id = ev.id and d.day > ((now() at time zone 'Asia/Kolkata')::date - ${days}::int)), 0)::int as period_views,
@@ -281,6 +282,7 @@ export class AudienceService {
       total_views: number;
       visitors: number;
       event_at: string | Date | null;
+      timezone: string;
       period_views: number;
       guests: number;
       guests_opened: number;
@@ -299,6 +301,7 @@ export class AudienceService {
         eventId: r.id,
         title: r.title,
         eventDate: at?.toISOString() ?? null,
+        timezone: r.timezone,
         daysToEvent: at ? Math.ceil((at.getTime() - today) / 86_400_000) : null,
         periodViews: Number(r.period_views),
         totalViews: Number(r.total_views),

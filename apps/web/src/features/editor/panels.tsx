@@ -16,6 +16,7 @@ import {
   getLanguage,
   coverPageIndex,
   groupByFamily,
+  isoToWall,
   type DesignData,
   type DesignElement,
   type EventDto,
@@ -68,7 +69,7 @@ import { QrSettingsCard } from '@/features/event/qr-settings';
 
 /** Height of the open canvas (story, 5:7 card or square). */
 const DESIGN_H_NOW = () => canvasHeight(useEditor.getState());
-import { splitIso, type useEventWriter } from './use-event-data';
+import type { useEventWriter } from './use-event-data';
 import { controlClass } from '@/components/ui/field';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
@@ -827,7 +828,7 @@ function DetailsPanel({ event, data, writer }: PanelProps) {
   const people = getEventType(event.type).primaryPeople;
   const main = data?.mainFunction ?? 0;
   const fn = event.functions[main];
-  const when = fn ? splitIso(fn.startsAt) : { date: '', time: '' };
+  const when = fn ? isoToWall(fn.startsAt, event.settings.timezone) : { date: '', time: '' };
   const [names, setNames] = useState<[string, string]>([
     event.content.primaryNames[0] ?? '',
     event.content.primaryNames[1] ?? '',

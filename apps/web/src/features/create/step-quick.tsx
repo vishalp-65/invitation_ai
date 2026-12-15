@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Chip, Field, Input, Select } from '@/components/ui/field';
 import { DatePicker, todayYmd, useRelativeDays } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
+import { TimeZoneField } from '@/components/ui/time-zone-field';
 import { useRequireLogin } from '@/features/auth/use-require-login';
 import { api, ApiError } from '@/lib/api';
 import { defaultWording } from './default-wording';
@@ -202,6 +203,8 @@ export function StepQuick({
     </Field>
   );
 
+  const timeZone = <TimeZoneField value={d.timezone} onChange={(timezone) => d.set({ timezone })} />;
+
   let n = 0;
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
@@ -251,10 +254,12 @@ export function StepQuick({
             sub={t('functionsFound', { n: d.functions.length })}
           >
             <FunctionList hi={hi} showErrors={showErrors} check={check} />
+            <div className="mt-4">{timeZone}</div>
           </Section>
         ) : d.functions.length > 1 ? (
           <Section n={++n} done={d.functions.every((f) => f.date && f.venueName.trim())} icon={<CalendarDays className="size-4" />} title={t('functions')} sub={t('functionsSub')}>
             <FunctionList hi={hi} showErrors={showErrors} check={check} addButton={false} />
+            <div className="mt-4">{timeZone}</div>
             <FunctionChips names={suggestions} onAdd={addFunction} />
           </Section>
         ) : (
@@ -265,6 +270,7 @@ export function StepQuick({
                   {(id, desc) => <DatePicker id={id} aria-describedby={desc} aria-invalid={Boolean(err(!fn.date))} min={todayYmd()} value={fn.date} onChange={(v) => d.updateFunction(fn.key, { date: v })} />}
                 </Field>
                 <Field label={t('time')}>{(id) => <TimePicker id={id} value={fn.time} onChange={(v) => d.updateFunction(fn.key, { time: v })} />}</Field>
+                {!greet && <div className="sm:col-span-2">{timeZone}</div>}
                 {/* A greeting card has no venue: just the day. */}
                 {!greet && (
                   <>

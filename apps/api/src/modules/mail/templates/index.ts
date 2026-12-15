@@ -1,5 +1,6 @@
 import {
   BRAND,
+  DEFAULT_TIME_ZONE,
   formatINR,
   NOTIFICATION_TYPE_INFO,
   notificationConsent,
@@ -106,13 +107,12 @@ const n = (v: number, locale: MailLocale) => new Intl.NumberFormat(locale === 'h
 /** One block group per invitation: big numbers, guest-link progress, replies and a link to the guest list. */
 function reportBlocks(items: InvitationReportItem[], days: number, r: R) {
   const { t, subheading, para, stats, progress, details, button, divider, url, ctx } = r;
-  const fmtDay = new Intl.DateTimeFormat(ctx.locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
   const out = [];
   items.forEach((it, i) => {
     if (i > 0) out.push(divider());
     out.push(subheading(it.title));
     if (it.eventDate) {
-      const when = fmtDay.format(new Date(it.eventDate));
+      const when = new Intl.DateTimeFormat(ctx.locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: it.timezone }).format(new Date(it.eventDate));
       const d = it.daysToEvent;
       const rel =
         d == null ? '' : d > 1 ? t(` · ${d} days to go`, ` · ${d} दिन बाकी`) : d === 1 ? t(' · tomorrow', ' · कल') : d === 0 ? t(' · today', ' · आज') : t(' · event over', ' · कार्यक्रम हो चुका');
@@ -182,6 +182,7 @@ const SAMPLE_REPORT: InvitationReportItem[] = [
     eventId: '00000000-0000-4000-8000-000000000000',
     title: 'Priya weds Arjun',
     eventDate: new Date(Date.now() + 12 * 86_400_000).toISOString(),
+    timezone: DEFAULT_TIME_ZONE,
     daysToEvent: 12,
     periodViews: 184,
     totalViews: 612,

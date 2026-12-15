@@ -1,6 +1,6 @@
 'use client';
 
-import { blankDesign, BUILTIN_TEMPLATES, EVENT_TYPE_IDS, getEventType, getSiteDesign, LANGUAGES, templateSupportsEvent, type EventDto, type EventTypeId, type LanguageCode } from '@cardai/shared';
+import { blankDesign, BUILTIN_TEMPLATES, DEFAULT_TIME_ZONE, EVENT_TYPE_IDS, getEventType, getSiteDesign, LANGUAGES, templateSupportsEvent, wallToIso, type EventDto, type EventTypeId, type LanguageCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Check, Pencil, Plus, RefreshCw, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -20,7 +20,7 @@ import { api, ApiError } from '@/lib/api';
 import { track } from '@/lib/track';
 import { findTemplate } from '@/lib/template-hooks';
 import { defaultWording } from './default-wording';
-import { detailsKey, toIso, useDraft, useDraftHydrated } from './draft-store';
+import { detailsKey, useDraft, useDraftHydrated } from './draft-store';
 import { WizardSkeleton } from '@/components/ui/skeletons';
 import { DraftPreview, DraftThumb } from './draft-preview';
 import { StepOccasion } from './step-occasion';
@@ -249,6 +249,7 @@ function Wizard() {
       return;
     }
     setCreating(true);
+    const timezone = d.timezone ?? DEFAULT_TIME_ZONE;
     if (target && choice === 'update') return changeDesign(target);
     try {
       const title = d.names.filter(Boolean).join(' & ') || getEventType(d.type).label;
@@ -263,12 +264,12 @@ function Wizard() {
           // Design from scratch: an empty canvas; the template still sets the website's look.
           ...(d.blankSize ? { design: blankDesign(d.blankSize) } : {}),
           // Festival / holiday greeting card: no RSVP or venue asks on the card, site and messages.
-          ...(d.greeting ? { settings: { greeting: true } } : {}),
+          settings: { timezone, ...(d.greeting ? { greeting: true } : {}) },
           title,
           content: { ...d.content, primaryNames: d.names.filter(Boolean).slice(0, 2), primaryDetails: d.parentage.filter(Boolean) },
           functions: d.functions.map((f) => ({
             name: f.name,
-            startsAt: toIso(f.date, f.time),
+            startsAt: wallToIso(f.date, f.time, timezone),
             venueName: f.venueName,
             venueAddress: f.venueAddress || undefined,
             mapUrl: f.mapUrl || undefined,

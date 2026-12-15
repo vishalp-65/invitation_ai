@@ -39,6 +39,8 @@ export interface EventContext {
   eventId: string;
   eventTitle: string;
   eventAt: Date | null;
+  /** The event's own zone, so the mail names the right day. */
+  timezone: string;
 }
 
 export interface BatchOptions {
@@ -52,7 +54,7 @@ export interface BatchOptions {
 }
 
 const DAY = 86_400_000;
-const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const eventDay = (at: Date, timeZone: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at);
 
 /**
  * Turns one admin message into personalised mails: `{{variables}}`, the recipient's language for
@@ -88,7 +90,7 @@ export class NotifyService {
       invitationCount: m.invitationCount,
       latestInvitation: m.latestInvitation,
       eventTitle: ev?.eventTitle ?? m.latestInvitation,
-      eventDate: ev?.eventAt ? dateFmt.format(ev.eventAt) : null,
+      eventDate: ev?.eventAt ? eventDay(ev.eventAt, ev.timezone) : null,
       daysToEvent: daysTo,
       eventLink: ev ? `${base}/dashboard/events/${ev.eventId}` : `${base}/dashboard`,
       appUrl: base,

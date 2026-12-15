@@ -61,8 +61,9 @@ export class OpsService implements OnApplicationBootstrap {
       }
       await this.queue.upsertJobScheduler('ops-check', { every: 10 * 60_000 }, { name: 'check', data: { type: 'check' }, opts: { attempts: 1 } });
       await this.queue.upsertJobScheduler('ops-digest', { pattern: '0 8 * * *', tz: 'Asia/Kolkata' }, { name: 'digest', data: { type: 'digest' }, opts: { attempts: 2 } });
-      // Guest follow-ups at a polite hour: on the hour, 9 am to 8 pm India time.
-      await this.queue.upsertJobScheduler('ops-followups', { pattern: '0 9-20 * * *', tz: 'Asia/Kolkata' }, { name: 'followups', data: { type: 'followups' }, opts: { attempts: 1 } });
+      // Guest follow-ups: every hour, as events are in many time zones; FollowUpsService keeps to
+      // 9 am to 8 pm where each event is.
+      await this.queue.upsertJobScheduler('ops-followups', { pattern: '0 * * * *', tz: 'Asia/Kolkata' }, { name: 'followups', data: { type: 'followups' }, opts: { attempts: 1 } });
       await this.queue.upsertJobScheduler('ops-nightly', { pattern: '30 0 * * *', tz: 'Asia/Kolkata' }, { name: 'nightly', data: { type: 'nightly' }, opts: { attempts: 2 } });
     } catch (err) {
       this.logger.warn(`Could not schedule ops jobs: ${(err as Error).message}`);

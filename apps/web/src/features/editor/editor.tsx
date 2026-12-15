@@ -2,7 +2,7 @@
 
 import { useL } from '@/lib/use-l';
 import { useTranslations } from 'next-intl';
-import { bindingInfo, buildDesign, DESIGN_SIZE_IDS, type DesignSize, coverPageIndex, displayText, type DesignData, type DesignDoc, type DesignPage as Page, type EventDto, type TextElement } from '@cardai/shared';
+import { bindingInfo, buildDesign, DESIGN_SIZE_IDS, type DesignSize, coverPageIndex, displayText, isoToWall, type DesignData, type DesignDoc, type DesignPage as Page, type EventDto, type TextElement } from '@cardai/shared';
 import { clsx } from 'clsx';
 import {
   Check,
@@ -57,7 +57,7 @@ import { DownloadDialog, MoreMenu, SaveTemplateDialog } from './header-actions';
 import { ToolPanel, type ToolId } from './panels';
 import { ShortcutsDialog } from './shortcuts';
 import { currentPage, useEditor, ZOOM_MAX, ZOOM_MIN, zoomBy, zoomTo } from './store';
-import { onCoverPage, splitIso, useDesignData, useEventWriter } from './use-event-data';
+import { onCoverPage, useDesignData, useEventWriter } from './use-event-data';
 import { useDesignSync, type SyncState } from './use-design-sync';
 import { usePaidAllowance } from './use-paid-allowance';
 import { ConflictDialog } from '@/components/ui/conflict-dialog';
@@ -691,12 +691,12 @@ function CanvasBar({ count, index, compact }: { count: number; index: number; co
 function DateDialog({ event, index, onClose, onSave }: { event: EventDto; index: number | null; onClose: () => void; onSave: (i: number, date: string, time: string) => void }) {
   const te = useTranslations('editor');
   const fn = index !== null ? event.functions[index] : undefined;
-  const init = fn ? splitIso(fn.startsAt) : { date: '', time: '' };
+  const init = fn ? isoToWall(fn.startsAt, event.settings.timezone) : { date: '', time: '' };
   const [v, setV] = useState(init);
   const [key, setKey] = useState<string | null>(null);
   if (fn && key !== `${index}|${fn.startsAt}`) {
     setKey(`${index}|${fn.startsAt}`);
-    setV(splitIso(fn.startsAt));
+    setV(isoToWall(fn.startsAt, event.settings.timezone));
   }
   return (
     <Dialog open={index !== null} onClose={onClose} title={fn ? te('dateTitle', { name: fn.name }) : te('dateTitlePlain')}>

@@ -60,7 +60,7 @@ function stepsFor(e: EventSummary): Step[] {
 export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) {
   const type = getEventType(e.type);
   const [output, setOutput] = useState<Output>('card');
-  const d = upcoming ? daysUntil(e.firstStartsAt!) : null;
+  const d = upcoming ? daysUntil(e.firstStartsAt!, e.timezone) : null;
   const steps = stepsFor(e);
   const doneCount = steps.filter((s) => s.done).length;
   const nextIdx = steps.findIndex((s) => !s.done);
@@ -86,7 +86,7 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
             </h2>
             <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
               <CalendarDays className="size-4" aria-hidden />
-              {e.firstStartsAt ? longDate(e.firstStartsAt) : 'No date yet'}, {type.label.split(' / ')[0]}
+              {e.firstStartsAt ? longDate(e.firstStartsAt, e.timezone) : 'No date yet'}, {type.label.split(' / ')[0]}
             </p>
           </div>
           {d !== null && (

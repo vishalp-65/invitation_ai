@@ -1,6 +1,6 @@
 'use client';
 
-import { getEventType } from '@cardai/shared';
+import { DEFAULT_TIME_ZONE, getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { Check, Eye, Link2, Loader2, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +18,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
   const [output, setOutput] = useState<Output>('card');
   const { remove, deleting } = useDeleteInvitation();
   const td = useTranslations('deleteInvite');
-  const days = e.firstStartsAt ? daysUntil(e.firstStartsAt) : null;
+  const days = e.firstStartsAt ? daysUntil(e.firstStartsAt, e.timezone) : null;
 
   const copy = async () => {
     try {
@@ -63,7 +63,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
               days >= 0 && days <= 7 ? 'bg-primary text-on-primary' : 'bg-surface/90 text-ink-soft',
             )}
           >
-            {countdown(e.firstStartsAt!)}
+            {countdown(e.firstStartsAt!, e.timezone)}
           </span>
         )}
         {/* Quick actions: always visible on touch, on hover with a mouse. */}
@@ -116,6 +116,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
             ? new Date(e.firstStartsAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',
+                timeZone: e.timezone ?? DEFAULT_TIME_ZONE,
               })
             : type.label.split(' / ')[0]}
           , {langName(e.language)}

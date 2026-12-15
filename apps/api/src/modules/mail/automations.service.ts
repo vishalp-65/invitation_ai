@@ -14,6 +14,7 @@ import {
   type SQL,
 } from '@cardai/db';
 import {
+  DEFAULT_TIME_ZONE,
   notificationConsent,
   QUEUES,
   type AudienceSpec,
@@ -453,7 +454,7 @@ export class AutomationsService implements OnApplicationBootstrap {
           : sql`(select max(coalesce(f.ends_at, f.starts_at)) from event_functions f where f.event_id = ${events.id})`;
         const period = sql`'e:' || ${events.id}::text`;
         const rows = await this.db
-          .select({ userId: users.id, eventId: events.id, title: events.title, at: sql<string | Date>`${at}`, period: sql<string>`${period}` })
+          .select({ userId: users.id, eventId: events.id, title: events.title, timezone: sql<string>`coalesce(${events.settings} ->> 'timezone', ${DEFAULT_TIME_ZONE})`, at: sql<string | Date>`${at}`, period: sql<string>`${period}` })
           .from(events)
           .innerJoin(users, eq(users.id, events.userId))
           .where(
@@ -471,7 +472,7 @@ export class AutomationsService implements OnApplicationBootstrap {
         return rows.map((r) => ({
           userId: r.userId,
           period: String(r.period),
-          event: { eventId: r.eventId, eventTitle: r.title, eventAt: r.at ? new Date(r.at) : null },
+          event: { eventId: r.eventId, eventTitle: r.title, eventAt: r.at ? new Date(r.at) : null, timezone: r.timezone },
         }));
       }
     }

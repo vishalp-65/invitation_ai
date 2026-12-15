@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND, coverPageIndex, designDataFrom, photoBgFor, qrLabel, qrSettingsOf, qrTargetUrl, venueMapsUrl, writeBinding, type DesignData, type DesignDoc, type EventDto, type EventFunctionInput } from '@cardai/shared';
+import { BRAND, coverPageIndex, designDataFrom, photoBgFor, qrLabel, qrSettingsOf, qrTargetUrl, venueMapsUrl, wallToIso, writeBinding, type DesignData, type DesignDoc, type EventDto, type EventFunctionInput } from '@cardai/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
@@ -81,12 +81,6 @@ const fnInput = (f: EventDto['functions'][number]): EventFunctionInput & { id: s
   notes: f.notes,
 });
 
-/** "2026-12-14T19:00:00+05:30" → { date: "2026-12-14", time: "19:00" } in IST. */
-export function splitIso(iso: string): { date: string; time: string } {
-  const d = new Date(new Date(iso).getTime() + 330 * 60_000);
-  return { date: d.toISOString().slice(0, 10), time: d.toISOString().slice(11, 16) };
-}
-
 /** Saves edits made on the card back to the event, so website, RSVP and reminders stay in sync. */
 export function useEventWriter(event: EventDto | undefined) {
   const qc = useQueryClient();
@@ -137,7 +131,7 @@ export function useEventWriter(event: EventDto | undefined) {
     },
     setFunctionDate(index: number, date: string, time: string) {
       if (!event) return;
-      const startsAt = `${date}T${time || '18:00'}:00+05:30`;
+      const startsAt = wallToIso(date, time, event.settings.timezone);
       patch.mutate({ functions: event.functions.map((f, i) => (i === index ? { ...fnInput(f), startsAt } : fnInput(f))) });
     },
     setContent(content: EventDto['content']) {

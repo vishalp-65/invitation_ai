@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { COMMUNITIES, EVENT_TYPE_IDS } from '../constants/event-types.js';
 import { LANGUAGE_CODES } from '../constants/languages.js';
 import { PHOTO_BG_BLENDS, PHOTO_BG_DEFAULT, PHOTO_BG_FADES, PHOTO_BG_POSITIONS, PHOTO_BG_SHAPES } from '../constants/photo-bg.js';
+import { DEFAULT_TIME_ZONE, isTimeZone } from '../constants/time-zones.js';
 import { slugSchema, webUrl } from './common.js';
 import { designDocSchema, designElementSchema, designPageSchema, pageBackgroundSchema, type DesignDoc } from '../design/schema.js';
 
@@ -46,6 +47,9 @@ export const eventFunctionInputSchema = z.object({
   notes: text(300).optional(),
 });
 export type EventFunctionInput = z.infer<typeof eventFunctionInputSchema>;
+
+/** IANA zone of the venue: every event time is shown, and turned into a real instant, in it. */
+const timeZone = z.string().max(64).refine(isTimeZone, 'Unknown time zone');
 
 /** Automatic follow-ups. `auto` sends through WhatsApp Business (paid plan); otherwise they wait in the host's send queue. */
 export const followUpsSchema = z.object({
@@ -93,7 +97,7 @@ export const photoBgSchema = z.object({
 });
 
 export const eventSettingsSchema = z.object({
-  timezone: z.string().default('Asia/Kolkata'),
+  timezone: timeZone.default(DEFAULT_TIME_ZONE),
   rsvpEnabled: z.boolean().default(true),
   rsvpDeadline: z.iso.datetime({ offset: true }).optional(),
   askMealPreference: z.boolean().default(false),
@@ -136,7 +140,7 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
  * values), omitted = unchanged, `null` = clear the field.
  */
 export const eventSettingsPatchSchema = z.object({
-  timezone: z.string().optional(),
+  timezone: timeZone.optional(),
   rsvpEnabled: z.boolean().optional(),
   rsvpDeadline: z.iso.datetime({ offset: true }).nullable().optional(),
   askMealPreference: z.boolean().optional(),

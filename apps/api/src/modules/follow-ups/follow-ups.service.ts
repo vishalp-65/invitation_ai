@@ -1,5 +1,5 @@
 import { and, entitlements, eq, events, guests, isNotNull, rsvps, sql, type Database } from '@cardai/db';
-import { followUpsSchema, type FollowUps, type NudgeKind } from '@cardai/shared';
+import { DEFAULT_TIME_ZONE, followUpsSchema, isoToWall, type FollowUps, type NudgeKind } from '@cardai/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DB } from '../../infra/infra.module.js';
 import type { EventRow, FunctionRow } from '../events/events.service.js';
@@ -11,11 +11,17 @@ import { ENV, type Env } from '../../config/env.js';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-/** Per run (hourly, 9 am–8 pm India time): keeps one run short and spreads sends out. */
+/** Per run (hourly; each event only 9 am–8 pm in its own time zone): keeps one run short and spreads sends out. */
 const MAX_PER_EVENT = 200;
 const MAX_PER_RUN = 2000;
 
 type GuestRow = typeof guests.$inferSelect;
+
+/** Messages go out 9 am to 8 pm where the event is (most of its guests are there too). */
+export function isPoliteHour(now: number, timeZone: string): boolean {
+  const hour = Number(isoToWall(now, timeZone).time.slice(0, 2));
+  return hour >= 9 && hour <= 20;
+}
 
 /** Which follow-up (if any) is due for a guest right now. Pure, so it is unit tested. */
 export function dueNudge(
@@ -82,6 +88,7 @@ export class FollowUpsService {
     let failed = 0;
     for (const { e } of list) {
       if (sent >= MAX_PER_RUN) break;
+      if (!isPoliteHour(now, e.settings.timezone ?? DEFAULT_TIME_ZONE)) continue;
       const r = await this.runEvent(e, now, MAX_PER_RUN - sent).catch((err: Error) => {
         this.logger.warn(`follow-ups for ${e.id} failed: ${err.message}`);
         return { sent: 0, failed: 1 };

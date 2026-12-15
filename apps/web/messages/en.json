@@ -1079,5 +1079,11 @@
     "seeGuests": "See guest list",
     "seeReplies": "See replies",
     "toShare": "Go to Share & download"
+  },
+  "timeZone": {
+    "label": "Time zone",
+    "change": "Change",
+    "others": "Other countries",
+    "hint": "Choose where the event takes place. The times you typed stay the same; the countdown, reminders and calendar entries follow this time zone."
   }
 }

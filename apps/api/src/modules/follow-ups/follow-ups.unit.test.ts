@@ -2,7 +2,7 @@ import { followUpsSchema } from '@cardai/shared';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../infra/infra.module.js', () => ({ DB: Symbol('DB'), DB_READ: Symbol('DB_READ'), REDIS: Symbol('REDIS'), STORAGE: Symbol('STORAGE'), OPENROUTER: Symbol('OPENROUTER') }));
-const { dueNudge } = await import('./follow-ups.service.js');
+const { dueNudge, isPoliteHour } = await import('./follow-ups.service.js');
 
 const DAY = 86_400_000;
 const now = Date.UTC(2026, 11, 1, 6);
@@ -17,6 +17,19 @@ const guest = (o: Partial<Parameters<typeof dueNudge>[0]> = {}) => ({
   ...o,
 });
 const ctx = { now, answered: false, rsvpEnabled: true };
+
+describe('isPoliteHour', () => {
+  it('is 9 am to 8 pm where the event is', () => {
+    const india = 'Asia/Kolkata', newYork = 'America/New_York';
+    expect(isPoliteHour(Date.parse('2026-12-01T09:00:00+05:30'), india)).toBe(true);
+    expect(isPoliteHour(Date.parse('2026-12-01T20:00:00+05:30'), india)).toBe(true);
+    expect(isPoliteHour(Date.parse('2026-12-01T21:00:00+05:30'), india)).toBe(false);
+    expect(isPoliteHour(Date.parse('2026-12-01T08:00:00+05:30'), india)).toBe(false);
+    // Noon in India is the middle of the night in New York.
+    expect(isPoliteHour(Date.parse('2026-12-01T12:00:00+05:30'), newYork)).toBe(false);
+    expect(isPoliteHour(Date.parse('2026-12-01T12:00:00-05:00'), newYork)).toBe(true);
+  });
+});
 
 describe('dueNudge', () => {
   it('never nudges someone who was never sent the invite', () => {
