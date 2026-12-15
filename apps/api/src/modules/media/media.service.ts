@@ -186,7 +186,7 @@ export class MediaService {
 
   /**
    * The owner's asset. Admins may only look (`need: 'view'`), never change or reuse a customer's
-   * file: a plain admin JWT carries no MFA proof or scope, so it must not be a write key.
+   * file: a plain admin JWT carries no DB re-check or scope, so it must not be a write key.
    */
   async getOwnedAsset(user: AuthUser, assetId: string, need: 'view' | 'edit' = 'edit'): Promise<AssetRow> {
     const [asset] = await this.db.select().from(mediaAssets).where(eq(mediaAssets.id, assetId));

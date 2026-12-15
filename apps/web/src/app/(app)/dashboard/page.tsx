@@ -177,7 +177,7 @@ export default function DashboardPage() {
         >
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
-              <div className="skeleton aspect-[4/5] rounded-none" />
+              <div className="skeleton aspect-[9/16] rounded-none" />
               <div className="flex flex-col gap-2 p-4">
                 <div className="skeleton h-4 w-3/4" />
                 <div className="skeleton h-3 w-1/2" />
@@ -210,8 +210,8 @@ export default function DashboardPage() {
 
       {shown.length > 0 && (
         <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
-          {shown.map((e, i) => (
-            <InviteCard key={e.id} e={e} eager={i < 4} />
+          {shown.map((e) => (
+            <InviteCard key={e.id} e={e} />
           ))}
           {filter === 'all' && !q && (
             <li>

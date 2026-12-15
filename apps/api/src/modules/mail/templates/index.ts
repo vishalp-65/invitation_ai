@@ -744,27 +744,6 @@ export const TEMPLATES = {
         ],
       }),
   }),
-  'admin.otp': define<{ code: string; ttlMinutes: number; device: string }>({
-    label: 'Admin sign-in check',
-    group: 'Admin',
-    category: 'auth',
-    sample: { code: '615204', ttlMinutes: 10, device: 'Chrome on Windows' },
-    render: (p, { layout, kicker, heading, para, codeBox, notice, ctx }) =>
-      layout({
-        appUrl: ctx.appUrl,
-        subject: `${p.code} is your ${BRAND.name} admin console code`,
-        preheader: `Someone is opening the admin console. The code expires in ${p.ttlMinutes} minutes.`,
-        reason: `You are receiving this because your account has admin access to ${BRAND.name}.`,
-        blocks: [
-          kicker('Admin console'),
-          heading('Confirm it is you'),
-          para(`Enter this code to open the admin console on ${p.device}. You will not be asked again on this device for 12 hours.`),
-          codeBox(p.code),
-          notice('If you did not just try to open the admin console, someone else is signed in to your account. Sign out every device from Settings, secure your email and tell the other admins.', 'Not you?'),
-        ],
-      }),
-  }),
-
   'admin.alert': define<{ title: string; detail: string; severity: 'warn' | 'critical'; actions: string[] }>({
     label: 'Admin alert',
     group: 'Admin',

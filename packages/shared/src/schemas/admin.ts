@@ -318,7 +318,6 @@ export const ADMIN_SCOPE_LABEL: Record<AdminScope, string> = {
 
 export const adminScopesSchema = z.object({ scopes: z.array(z.enum(ADMIN_SCOPES)).min(1).max(ADMIN_SCOPES.length) });
 
-export const adminMfaVerifySchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
 // ---------- Money ----------
 

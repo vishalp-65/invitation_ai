@@ -12,7 +12,7 @@ export function PageSkeleton({ variant = 'list' }: { variant?: 'list' | 'grid' |
       {variant === 'grid' && (
         <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="skeleton aspect-[4/5]" />
+            <div key={i} className="skeleton aspect-[9/16]" />
           ))}
         </div>
       )}

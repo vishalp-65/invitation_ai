@@ -6,6 +6,7 @@ import { QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
+import { useL } from '@/lib/use-l';
 
 const CORNER_LABEL: Record<QrCorner, string> = {
   tl: 'Top left',
@@ -19,6 +20,7 @@ const CORNER_LABEL: Record<QrCorner, string> = {
  * directions or the invitation website) and which corner it sits in.
  */
 export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?: () => void }) {
+  const L = useL();
   const qc = useQueryClient();
   const qr = qrSettingsOf(event.settings);
   const save = useMutation({
@@ -46,18 +48,19 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
       <div className="flex items-start gap-3">
         <QrCode className="mt-0.5 size-5 shrink-0" aria-hidden />
         <div className="min-w-0">
-          <h3 className="font-semibold">QR code in the corner</h3>
+          <h3 className="font-semibold">{L('QR code in the corner')}</h3>
           <p className="mt-0.5 text-sm text-ink-soft">
-            Guests scan it for directions, even from a printed card or a forwarded image.
+            {L('Guests scan it for directions, even from a printed card or a forwarded image.')}
           </p>
         </div>
       </div>
 
       <fieldset className="mt-4">
         <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
-          Show on
+          {L('Show on')}
         </legend>
-        <div className="grid grid-cols-3 gap-2">
+        {/* As many per row as fit: side panels are narrow, and translated labels longer. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
           {(
             [
               ['image', 'Card image'],
@@ -67,9 +70,9 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
           ).map(([key, label]) => (
             <label
               key={key}
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-[8px] border border-ink/10 px-3 py-2.5 text-sm"
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-ink/10 px-3 py-2.5 text-sm"
             >
-              {label}
+              <span className="min-w-0">{L(label)}</span>
               <input
                 type="checkbox"
                 role="switch"
@@ -84,9 +87,9 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
 
       <fieldset className="mt-4">
         <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
-          Opens
+          {L('Opens')}
         </legend>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2" role="radiogroup" aria-label={L('Opens')}>
           {(
             [
               ['map', 'Venue directions', 'Google Maps to the main venue'],
@@ -101,8 +104,8 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
               onClick={() => set({ target: value })}
               className="rounded-[8px] border border-ink/10 px-3 py-2.5 text-left text-sm aria-checked:tint-primary aria-checked:border-transparent"
             >
-              <span className="block font-medium">{label}</span>
-              <span className="block text-xs text-ink-soft">{hint}</span>
+              <span className="block font-medium">{L(label)}</span>
+              <span className="block text-xs text-ink-soft">{L(hint)}</span>
             </button>
           ))}
         </div>
@@ -110,12 +113,12 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
 
       <fieldset className="mt-4">
         <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
-          Corner on the card and video
+          {L('Corner on the card and video')}
         </legend>
         <div
           className="grid w-28 grid-cols-2 gap-1.5 rounded-[8px] border border-ink/10 p-1.5"
           role="radiogroup"
-          aria-label="Corner"
+          aria-label={L('Corner on the card and video')}
         >
           {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
             <button
@@ -123,8 +126,8 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
               type="button"
               role="radio"
               aria-checked={qr.corner === c}
-              aria-label={CORNER_LABEL[c]}
-              data-tip={CORNER_LABEL[c]}
+              aria-label={L(CORNER_LABEL[c])}
+              data-tip={L(CORNER_LABEL[c])}
               onClick={() => set({ corner: c })}
               className={`grid h-9 rounded-[6px] border border-ink/10 aria-checked:tint-primary ${c.startsWith('t') ? 'items-start' : 'items-end'} ${c.endsWith('l') ? 'justify-items-start' : 'justify-items-end'} p-1`}
             >

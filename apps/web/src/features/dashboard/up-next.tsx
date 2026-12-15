@@ -4,10 +4,11 @@ import { getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowRight, CalendarDays, Check, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { Legend, ProgressBar, REPLY_COLORS, RingChart, statLabel } from '@/components/ui/stats';
 import { type EventSummary, daysUntil, longDate, whatsappShare } from './event-summary';
-import { Thumb } from './thumb';
+import { type Output, OutputSwitch, Thumb } from './thumb';
 
 // ---------------------------------------------------------------- Up next
 
@@ -58,6 +59,7 @@ function stepsFor(e: EventSummary): Step[] {
  */
 export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) {
   const type = getEventType(e.type);
+  const [output, setOutput] = useState<Output>('card');
   const d = upcoming ? daysUntil(e.firstStartsAt!) : null;
   const steps = stepsFor(e);
   const doneCount = steps.filter((s) => s.done).length;
@@ -68,9 +70,9 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
       aria-label={upcoming ? 'Up next' : 'Continue your invitation'}
       className="mt-6 grid overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface md:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_minmax(0,22rem)] xl:grid-rows-[auto_1fr]"
     >
-      <div className="relative hidden min-h-64 overflow-clip border-r border-ink/10 bg-primary/[0.06] md:row-span-2 md:block">
-        {/* The card is portrait: fit it whole inside the panel (the img's width attr otherwise beats inset-x and it spills over). */}
-        <Thumb e={e} sizes="200px" fit="contain" className="absolute inset-0 size-full p-4" />
+      <div className="hidden flex-col justify-center border-r border-ink/10 bg-primary/[0.06] p-4 md:row-span-2 md:flex">
+        <Thumb e={e} output={output} className="rounded-t-[var(--radius-control)]" />
+        <OutputSwitch value={output} onChange={setOutput} title={e.title} className="overflow-clip rounded-b-[var(--radius-control)] border border-t-0 border-ink/10 bg-surface" />
       </div>
       <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-6 md:pb-0">
         <div className="flex items-start justify-between gap-4 sm:gap-6">

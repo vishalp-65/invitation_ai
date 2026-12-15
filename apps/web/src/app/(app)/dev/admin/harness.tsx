@@ -46,7 +46,6 @@ const RENDERED = { subject: 'Sample email', html: '<div style="font-family:sans-
 
 /** Sample answers by API path. Anything not listed fails, which shows that page's error state. */
 const DATA: Array<[RegExp, unknown]> = [
-  [/^\/admin\/mfa$/, { required: false, verified: true }],
   [/^\/admin\/users$/, {
     total: 64, pageSize: 25,
     items: NAMES.map((name, i) => ({ id: `u${i}`, name, email: mail(i), phone: null, role: (['user', 'user', 'designer', 'admin', 'agent', 'user'] as const)[i], avatarUrl: null, createdAt: iso(-i * 9 - 1), lastSeenAt: i === 4 ? null : iso(-i), disabledAt: i === 5 ? iso(-2) : null, google: i % 2 === 0, events: 4 - (i % 4), orders: i % 3, spentPaise: (i % 3) * 119900, activeSeconds30: i === 4 ? 0 : 5400 - i * 700, hasNote: i === 1 })),

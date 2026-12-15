@@ -191,7 +191,8 @@ export function EventPhotos({
       </div>
 
       {isError && !media && ids.length > 0 && <LoadError className="mt-3 !py-8" onRetry={refetch} />}
-      <ul className="mt-3 grid grid-cols-3 gap-2">
+      {/* Never narrower than the three buttons on a photo. */}
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2">
         {!media && !isError && ids.map((id) => <li key={id} className="skeleton aspect-[3/4] rounded-[8px]" aria-hidden />)}
         {photos.map((p, i) => (
           <li

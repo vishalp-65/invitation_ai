@@ -2,7 +2,7 @@
 
 import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Brush, CalendarDays, Check, CopyPlus, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Eye, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, PartyPopper, Pencil, Printer, Send, Trash2, Users, X } from 'lucide-react';
+import { Brush, CalendarDays, ChartColumn, Check, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, Palette, PartyPopper, Pencil, Printer, Send, Trash2, Users, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -26,6 +26,8 @@ const panelLoading = () => <PageSkeleton variant="form" />;
 const EventDesignPreview = dynamic(() => import('@/features/event/design-preview').then((m) => m.EventDesignPreview), {
   loading: () => <div className="skeleton aspect-[9/16] w-full rounded-xl" />,
 });
+const OverviewPanel = dynamic(() => import('@/features/event/overview-panel').then((m) => m.OverviewPanel), { loading: panelLoading });
+const DesignPanel = dynamic(() => import('@/features/event/design-panel').then((m) => m.DesignPanel), { loading: panelLoading });
 const SharePanel = dynamic(() => import('@/features/event/share-panel').then((m) => m.SharePanel), { loading: panelLoading });
 const EditPanel = dynamic(() => import('@/features/event/edit-panel').then((m) => m.EditPanel), { loading: panelLoading });
 const GuestsPanel = dynamic(() => import('@/features/event/guests-panel').then((m) => m.GuestsPanel), { loading: panelLoading });
@@ -37,13 +39,15 @@ const FamilyPanel = dynamic(() => import('@/features/event/family-panel').then((
 
 /**
  * `edit`: hidden from co-hosts who may only manage guests or view.
- * Only three tabs are always shown (Share, Guests, Details). The rest open from the place they
- * belong: Print from the card tile, Shagun from the website tile, Co-hosts and Upgrade from the
- * header. While one of those is open it shows as a fourth tab with a close button.
+ * One tab per question: how is it doing (Overview), send it (Share), who is coming (Guests), how it
+ * looks (Design), what it says (Details). Print, Shagun and Co-hosts open from "More tools" on the
+ * Overview, Upgrade from the header; while open, each shows as an extra tab with a close button.
  */
 const TABS = [
+  { id: 'overview', label: 'Overview', icon: ChartColumn, edit: false },
   { id: 'share', label: 'Share & download', icon: Send, edit: false },
   { id: 'guests', label: 'Guests', icon: Users, edit: false },
+  { id: 'design', label: 'Design', icon: Palette, edit: true },
   { id: 'edit', label: 'Details', icon: Pencil, edit: true },
   { id: 'gifts', label: 'Shagun', icon: Gift, edit: false },
   { id: 'family', label: 'Co-hosts', icon: HeartHandshake, edit: false },
@@ -51,7 +55,7 @@ const TABS = [
   { id: 'print', label: 'Print', icon: Printer, edit: true },
 ] as const;
 
-const PRIMARY_TABS = new Set<string>(['share', 'guests', 'edit']);
+const PRIMARY_TABS = new Set<string>(['overview', 'share', 'guests', 'design', 'edit']);
 /** Old links (emails, the WhatsApp bot) still say ?tab=rsvp: replies now live inside Guests. */
 const TAB_ALIASES: Record<string, TabId> = { rsvp: 'guests' };
 /** What counts as "fully upgraded" for the header's Upgrade button. */
@@ -73,7 +77,7 @@ function EventWorkspace() {
   const { data: event, isLoading, error, refetch } = useEvent(id);
   const askedTab = search.get('tab') ?? '';
   const initialTab = TAB_ALIASES[askedTab] ?? TABS.find((t) => t.id === askedTab)?.id;
-  const [tab, setTab] = useState<TabId>(search.get('upgrade') ? 'upgrade' : (initialTab ?? 'share'));
+  const [tab, setTab] = useState<TabId | undefined>(search.get('upgrade') ? 'upgrade' : initialTab);
   /** Guests tab: the list, or replies & headcount (?tab=rsvp opens the replies). */
   const [guestView, setGuestView] = useState<'list' | 'replies'>(askedTab === 'rsvp' ? 'replies' : 'list');
   const [mode, setMode] = useState<'card' | 'video'>('card');
@@ -88,12 +92,24 @@ function EventWorkspace() {
   // With the invitation already on screen, a failed background refresh changes nothing.
   if (!event) return <InvitationLoadError error={error} onRetry={refetch} />;
 
+  // No tab asked for: a live invitation opens on its numbers, a new or unpublished one on sharing.
+  // Decided once, so publishing from the Share tab does not move the host elsewhere.
+  if (!tab) setTab(justCreated || event.status !== 'published' ? 'share' : 'overview');
+
   const canEdit = event.access === 'owner' || event.access === 'editor';
   const tabs = TABS.filter((t) => canEdit || !t.edit);
-  const current = tabs.some((t) => t.id === tab) ? tab : 'share';
+  const current = tabs.find((t) => t.id === tab)?.id ?? 'overview';
 
-  const open = (id: TabId) => {
+  /** The tab is kept in the address, so a refresh or the back button returns to it. */
+  const select = (id: TabId) => {
     setTab(id);
+    const q = new URLSearchParams(window.location.search);
+    q.set('tab', id);
+    if (id !== 'upgrade') q.delete('upgrade');
+    window.history.replaceState(null, '', `?${q}`);
+  };
+  const open = (id: TabId) => {
+    select(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const goUpgrade = () => {
@@ -118,7 +134,6 @@ function EventWorkspace() {
         <div className="min-w-0">
           <EventHeader
             event={event}
-            onFamily={tabs.some((tb) => tb.id === 'family') ? () => open('family') : undefined}
             onUpgrade={canEdit && !UPGRADED.every((f) => event.features.includes(f)) ? goUpgrade : undefined}
           />
 
@@ -131,7 +146,7 @@ function EventWorkspace() {
                   type="button"
                   role="tab"
                   aria-selected={current === tb.id}
-                  onClick={() => setTab(tb.id)}
+                  onClick={() => select(tb.id)}
                   className="inline-flex h-12 shrink-0 items-center gap-2 border-b-2 border-transparent text-sm text-ink-soft transition-colors hover:text-ink aria-selected:border-primary aria-selected:text-ink"
                 >
                   <tb.icon className="size-[0.95rem] max-[420px]:hidden" strokeWidth={1.6} aria-hidden />
@@ -144,7 +159,7 @@ function EventWorkspace() {
                   {t(`tabs.${contextTab.id}`)}
                   <button
                     type="button"
-                    onClick={() => setTab('share')}
+                    onClick={() => select('overview')}
                     className="hit -mr-1 grid size-6 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.06] hover:text-ink"
                     aria-label={t('closeTab')}
                   >
@@ -156,6 +171,17 @@ function EventWorkspace() {
           </div>
 
           <div key={current} className="mt-6 animate-fade-up" role="tabpanel">
+            {current === 'overview' && (
+              <OverviewPanel
+                event={event}
+                onOpen={(to) => {
+                  if (to === 'guests' || to === 'replies') setGuestView(to === 'replies' ? 'replies' : 'list');
+                  open(to === 'replies' ? 'guests' : to);
+                }}
+                report={event.access === 'owner' && event.status === 'published' ? <EmailReportButton eventId={event.id} /> : undefined}
+              />
+            )}
+            {current === 'design' && <DesignPanel event={event} onUpgrade={goUpgrade} />}
             {current === 'share' && <SharePanel event={event} onUpgrade={goUpgrade} onOpen={(id) => open(id)} />}
             {current === 'edit' && <EditPanel event={event} onUpgrade={goUpgrade} trying={trying} onTry={setTrying} />}
             {current === 'guests' && (
@@ -190,7 +216,7 @@ function EventWorkspace() {
             {current === 'print' && <PrintPanel event={event} onUpgrade={goUpgrade} />}
           </div>
 
-          {event.access === 'owner' && <DeleteInvitation event={event} />}
+          {event.access === 'owner' && current === 'edit' && <DeleteInvitation event={event} />}
         </div>
 
         {/* Phones: preview is collapsed behind a button so the tools come first and Remotion
@@ -232,7 +258,7 @@ function EventWorkspace() {
 }
 
 /** Summary of the invitation: what, when, where, and the main actions. */
-function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<ReturnType<typeof useEvent>['data']>; onFamily?: () => void; onUpgrade?: () => void }) {
+function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeof useEvent>['data']>; onUpgrade?: () => void }) {
   const t = useTranslations('event');
   const dateLocale = getLanguage(useLocale()).locale;
   const type = getEventType(event.type);
@@ -325,15 +351,6 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
                 {days === 0 ? t('today') : days === 1 ? t('dayToGoN1') : t('daysToGoN', { n: days })}
               </li>
             )}
-            <li className="inline-flex items-center gap-1.5 tabular-nums">
-              <Eye className="size-4" aria-hidden />
-              {t('views', { count: event.viewCount.toLocaleString('en-IN') })}
-            </li>
-            {event.access === 'owner' && live && (
-              <li>
-                <EmailReportButton eventId={event.id} />
-              </li>
-            )}
           </ul>
         </div>
         {days !== null && days >= 0 && (
@@ -362,25 +379,11 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
             </Link>
           </>
         )}
-        {/* Family helps run a wedding: invite them to manage guests or edit, from here. */}
-        {onFamily && (
-          <button type="button" onClick={onFamily} className={buttonClass('line', 'md', 'press')}>
-            <HeartHandshake className="size-4" aria-hidden />
-            {t('familyButton')}
-          </button>
-        )}
         {onUpgrade && (
           <button type="button" onClick={onUpgrade} className={buttonClass('line', 'md', 'press')}>
             <Crown className="size-4 text-gold" aria-hidden />
             {t('tabs.upgrade')}
           </button>
-        )}
-        {/* The next function or occasion (reception, mundan): same names, family and venues, occasion asked again. */}
-        {event.access === 'owner' && (
-          <Link href={`/create?from=${event.id}`} className={buttonClass('line', 'md', 'press col-span-2')}>
-            <CopyPlus className="size-4" aria-hidden />
-            {t('reuseDetails')}
-          </Link>
         )}
       </div>
     </section>

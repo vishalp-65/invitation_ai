@@ -2,44 +2,65 @@
 
 import { getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
-import Image from 'next/image';
-import { useState } from 'react';
+import { Film, Globe, Image as ImageIcon } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useRef } from 'react';
+import { useNearViewport } from '@/lib/observe';
 import type { EventSummary } from './event-summary';
 
-// ---------------------------------------------------------------- Card
+export type Output = 'card' | 'video' | 'site';
 
-export function Thumb({
-  e,
-  sizes,
-  className,
-  eager,
-  fit = 'cover',
-}: {
-  e: EventSummary;
-  sizes: string;
-  className?: string;
-  eager?: boolean;
-  fit?: 'cover' | 'contain';
-}) {
-  const [broken, setBroken] = useState(false);
-  const builtIn = !e.templateId.startsWith('adm-');
-  return builtIn && !broken ? (
-    <Image
-      src={`/showcase/${e.templateId}.jpg`}
-      alt=""
-      width={432}
-      height={768}
-      sizes={sizes}
-      loading={eager ? 'eager' : undefined}
-      onError={() => setBroken(true)}
-      className={clsx(fit === 'contain' ? 'object-contain' : 'object-cover object-top', className)}
-    />
-  ) : (
-    <div
-      className={clsx('grid aspect-[9/16] place-items-center bg-mist text-4xl', className)}
-      aria-hidden
-    >
-      {getEventType(e.type).emoji}
+// The drawing code (all card art) follows the page, so the list and its buttons can be used first.
+const InvitationCover = dynamic(() => import('./cover').then((m) => m.InvitationCover), {
+  ssr: false,
+  loading: () => <div className="skeleton size-full !rounded-none" />,
+});
+
+/** The host's own invitation, whole (9:16), with their names. Loads once it is near the screen. */
+export function Thumb({ e, output = 'card', className }: { e: EventSummary; output?: Output; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(ref, { rootMargin: '300px' });
+  return (
+    <div ref={ref} aria-hidden className={clsx('aspect-[9/16] w-full overflow-hidden bg-mist', className)}>
+      {near ? (
+        <InvitationCover
+          eventId={e.id}
+          output={output}
+          fallback={<div className="grid size-full place-items-center text-4xl">{getEventType(e.type).emoji}</div>}
+        />
+      ) : (
+        <div className="skeleton size-full !rounded-none" />
+      )}
+    </div>
+  );
+}
+
+const OUTPUTS = [
+  ['card', 'Card', ImageIcon],
+  ['video', 'Video', Film],
+  ['site', 'Website', Globe],
+] as const;
+
+/** Which of the invitation's three outputs its picture shows. */
+export function OutputSwitch({ value, onChange, title, className }: { value: Output; onChange: (o: Output) => void; title: string; className?: string }) {
+  return (
+    <div role="group" aria-label={`Preview of ${title}`} className={clsx('grid grid-cols-3', className)}>
+      {OUTPUTS.map(([id, label, Icon]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          aria-label={label}
+          data-tip={label}
+          onClick={() => onChange(id)}
+          className={clsx(
+            'grid h-9 place-items-center transition-colors',
+            value === id ? 'bg-primary/10 text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+          )}
+        >
+          <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+        </button>
+      ))}
     </div>
   );
 }

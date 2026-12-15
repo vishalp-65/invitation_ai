@@ -109,7 +109,7 @@ ssh root@<droplet-ip> bash /root/noyta-deploy/bootstrap.sh
 - `DATABASE_URL`: Neon's **pooled** string. `DATABASE_URL_DIRECT`: the direct one, used for migrations.
 - `REDIS_PASSWORD`: a long random value (`openssl rand -hex 24`). Redis runs as a container beside the API and worker, and the compose file builds `REDIS_URL` from this password, so any `REDIS_URL` in `.env` is ignored. It uses AOF persistence on the `redis-data` volume, `noeviction`, and a 256 MB cap (`REDIS_MAXMEMORY`). Back up the volume nightly if you want queued jobs to survive a lost droplet.
 - `RESEND_API_KEY` with `EMAIL_PROVIDER=resend`, plus the Spaces, Razorpay, OpenRouter, Google and WhatsApp values.
-- Leave `COOKIE_DOMAIN` empty (session cookies are host-only) and leave `ADMIN_MFA` on.
+- Leave `COOKIE_DOMAIN` empty (session cookies are host-only).
 
 The JWT secrets, `CLIENT_IP_SECRET` and the WhatsApp verify token are already generated. `CLIENT_IP_SECRET` must also go into Vercel (step 5). Worker/API limits come from the compose file; leave them commented unless you need to override. Then:
 
@@ -330,7 +330,7 @@ $dc run --rm --no-deps api node apps/api/dist/scripts/clean-album-photos.js --ap
 | API exits at boot with `Invalid environment configuration` | A required key is missing in `/opt/noyta/.env` (the log lists which) |
 | `Missing production configuration: ...` | `OPENROUTER_API_KEY` is required in production; with `RAZORPAY_KEY_ID` set, `RAZORPAY_WEBHOOK_SECRET` is too |
 | Checkout says "Payments are not available yet" | No Razorpay keys in `/opt/noyta/.env`: the API runs with payments switched off. Add all three keys and restart |
-| `EMAIL_PROVIDER=console is not allowed` / `ADMIN_MFA=false is not allowed` | Set `EMAIL_PROVIDER=resend`; leave `ADMIN_MFA` empty or `true` |
+| `EMAIL_PROVIDER=console is not allowed` | Set `EMAIL_PROVIDER=resend` |
 | Upload fails with 403 `SignatureDoesNotMatch` | Wrong Spaces region/endpoint, or the bucket name is included in `S3_ENDPOINT` (it must be just `https://blr1.digitaloceanspaces.com`) |
 | Upload blocked by CORS | Bucket CORS is missing `https://noyta.in` |
 | Uploaded image gives 403 when opened | `S3_PUBLIC_READ_ACL` is not `true` |

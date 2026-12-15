@@ -97,11 +97,6 @@ const envSchema = z.object({
     .optional()
     .transform((v) => (v ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)),
 
-  /** Admins confirm a 6-digit email code once per device every 12 h. Default: on in production. */
-  ADMIN_MFA: z
-    .string()
-    .optional()
-    .transform((v) => (v === undefined || v === '' ? undefined : v === 'true' || v === '1')),
   /** Raw analytics events are kept this many months (whole monthly partitions are dropped). */
   ANALYTICS_RETENTION_MONTHS: z.coerce.number().int().min(3).max(60).default(13),
   /** Alert when AI spend in 24 h passes this (USD). */
@@ -178,7 +173,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (env.EMAIL_PROVIDER === 'console') throw new Error('EMAIL_PROVIDER=console is not allowed in production');
     // Without it every per-IP limit (sign-in, codes, site passwords) can be dodged with a fake X-Forwarded-For.
     if (!env.CLIENT_IP_SECRET) throw new Error('CLIENT_IP_SECRET is required in production (set the same value on Vercel first, see docs/DEPLOYMENT.md)');
-    if (env.ADMIN_MFA === false) throw new Error('ADMIN_MFA=false is not allowed in production');
   }
   return env;
 }

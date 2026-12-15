@@ -47,7 +47,7 @@ function stableStringify(value: unknown): string {
 
 /**
  * Sub-key for one purpose (HKDF-SHA256), so a master secret is never used directly by two
- * features: OTP hashes, admin MFA cookies and JWTs can't be confused with each other.
+ * features: OTP hashes and JWTs can't be confused with each other.
  */
 export const deriveKey = (secret: string, purpose: string): Buffer =>
   Buffer.from(hkdfSync('sha256', secret, 'noyta', purpose, 32));

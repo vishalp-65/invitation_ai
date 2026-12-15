@@ -22,10 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { EventPhotos } from './event-photos';
 import { useDesignPaidUses } from '@/features/editor/use-paid-allowance';
-import { QrSettingsCard } from './qr-settings';
-import { PhotoBgForEvent } from './photo-bg-settings';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -231,6 +228,39 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
         canPay={event.access === 'owner' || event.access === 'editor'}
         onUpgrade={onUpgrade}
       />
+      {/* ---------------- The link ---------------- */}
+      <Panel title={t('siteTitle')} description={live ? t('siteLive') : t('siteDraft')}>
+        {live ? (
+          <div>
+            <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/[0.03] p-1.5 pl-3.5">
+              <Globe className="size-4 shrink-0 text-ink-soft" aria-hidden />
+              <span
+                className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium"
+                title={siteUrl}
+              >
+                {siteUrl.replace(/^https?:\/\//, '')}
+              </span>
+              <Button size="sm" variant="line" onClick={copy} aria-label={t('copyLink')}>
+                {copied ? <Check className="size-4 text-leaf" /> : <Copy className="size-4" />}
+                <span className="max-sm:hidden">{copied ? t('copied') : t('copy')}</span>
+              </Button>
+              {/* The page as guests see it. Sending it on WhatsApp sits in the page header. */}
+              <ButtonLink size="sm" href={siteUrl} target="_blank" rel="noopener" variant="line" aria-label={t('open')}>
+                <ExternalLink className="size-4" aria-hidden />
+                <span className="max-sm:hidden">{t('open')}</span>
+              </ButtonLink>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-xl border border-dashed border-ink/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <StatusPill tone="muted">{t('notPublished')}</StatusPill>
+            <Button onClick={() => void publish()} loading={publishing}>
+              {t('publish')}
+            </Button>
+          </div>
+        )}
+      </Panel>
+
       {/* ---------------- The three outputs: one place for image, video and website ---------------- */}
       <section aria-labelledby="hub-h">
         <h2 id="hub-h" className="text-xl">
@@ -409,46 +439,6 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
           <FamilyReview event={event} />
         </div>
       )}
-
-      {/* Photos and the corner QR feed all three outputs. */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <EventPhotos event={event} onUpgrade={onUpgrade} />
-        <QrSettingsCard event={event} />
-        <PhotoBgForEvent event={event} />
-      </div>
-
-      {/* ---------------- The link ---------------- */}
-      <Panel title={t('siteTitle')} description={live ? t('siteLive') : t('siteDraft')}>
-        {live ? (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/[0.03] p-1.5 pl-3.5">
-              <Globe className="size-4 shrink-0 text-ink-soft" aria-hidden />
-              <span
-                className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium"
-                title={siteUrl}
-              >
-                {siteUrl.replace(/^https?:\/\//, '')}
-              </span>
-              <Button size="sm" variant="line" onClick={copy} aria-label={t('copyLink')}>
-                {copied ? <Check className="size-4 text-leaf" /> : <Copy className="size-4" />}
-                <span className="max-sm:hidden">{copied ? t('copied') : t('copy')}</span>
-              </Button>
-            </div>
-            {/* Sharing on WhatsApp sits in the page header; here: open the page as guests see it. */}
-            <ButtonLink href={siteUrl} target="_blank" variant="line" className="self-start">
-              <ExternalLink className="size-4" aria-hidden />
-              {t('open')}
-            </ButtonLink>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 rounded-xl border border-dashed border-ink/20 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <StatusPill tone="muted">{t('notPublished')}</StatusPill>
-            <Button onClick={() => void publish()} loading={publishing}>
-              {t('publish')}
-            </Button>
-          </div>
-        )}
-      </Panel>
 
       {/* ---------------- Files ---------------- */}
       <Panel title={t('hubMore')} description={t('filesBody')} bodyClassName="!px-0 !pb-0">

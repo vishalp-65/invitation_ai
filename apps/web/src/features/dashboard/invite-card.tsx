@@ -9,12 +9,13 @@ import { useState } from 'react';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
 import { type EventSummary, countdown, daysUntil, langName, siteUrl, whatsappShare } from './event-summary';
-import { Thumb } from './thumb';
+import { type Output, OutputSwitch, Thumb } from './thumb';
 
-export function InviteCard({ e, eager }: { e: EventSummary; eager: boolean }) {
+export function InviteCard({ e }: { e: EventSummary }) {
   const type = getEventType(e.type);
   const live = e.status === 'published';
   const [copied, setCopied] = useState(false);
+  const [output, setOutput] = useState<Output>('card');
   const { remove, deleting } = useDeleteInvitation();
   const td = useTranslations('deleteInvite');
   const days = e.firstStartsAt ? daysUntil(e.firstStartsAt) : null;
@@ -37,12 +38,11 @@ export function InviteCard({ e, eager }: { e: EventSummary; eager: boolean }) {
         deleting && 'pointer-events-none opacity-50',
       )}
     >
-      <div className="relative aspect-[4/5] overflow-clip border-b border-ink/10 bg-primary/[0.06]">
+      <div className="relative overflow-clip border-b border-ink/10">
         <Thumb
           e={e}
-          sizes="(max-width: 640px) 50vw, 260px"
-          eager={eager}
-          className="size-full transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
+          output={output}
+          className="transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
         />
         <span
           className={clsx(
@@ -100,6 +100,8 @@ export function InviteCard({ e, eager }: { e: EventSummary; eager: boolean }) {
           )}
         </div>
       </div>
+      {/* Above the card's link, so it changes the picture instead of opening the invitation. */}
+      <OutputSwitch value={output} onChange={setOutput} title={e.title} className="relative z-10 border-b border-ink/10" />
       <div className="flex flex-1 flex-col gap-0 p-4">
         {/* The whole card opens the invitation; the action buttons above sit on top of this link. */}
         <Link

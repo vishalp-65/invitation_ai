@@ -1,6 +1,5 @@
 import {
   adminGrantSchema,
-  adminMfaVerifySchema,
   adminScopesSchema,
   adminUserUpdateSchema,
   ANALYTICS_RANGES,
@@ -36,7 +35,7 @@ import { CurrentUser, RateLimit, Roles, type AuthedRequest, type AuthUser } from
 import { UuidParam, ZBody, ZQuery } from '../../common/zod.js';
 import { ENV, type Env } from '../../config/env.js';
 import { ACCESS_COOKIE } from '../../common/guards.js';
-import { AdminGuard, AdminMfaExempt, AdminMfaService, AdminScopes, MFA_COOKIE } from './admin-access.js';
+import { AdminGuard, AdminScopes } from './admin-access.js';
 import { AdminAnalyticsService } from './admin-analytics.service.js';
 import { AdminInsightsService } from './admin-insights.service.js';
 import { AccountErasureService } from './account-erasure.service.js';
@@ -94,37 +93,8 @@ export class AdminController {
     private readonly insights: AdminInsightsService,
     private readonly system: AdminSystemService,
     private readonly erasure: AccountErasureService,
-    private readonly mfa: AdminMfaService,
     @Inject(ENV) private readonly env: Env,
   ) {}
-
-  // ---- Access: email-code check, who am I ----
-
-  @Get('mfa')
-  @AdminMfaExempt()
-  mfaStatus(@CurrentUser() me: AuthUser, @Req() req: AdminReq) {
-    const cookie = (req.cookies as Record<string, string | undefined>)?.[MFA_COOKIE];
-    return { required: this.mfa.required, verified: this.mfa.verified(me.id, cookie), scopes: req.adminScopes ?? [] };
-  }
-
-  @Post('mfa/request')
-  @HttpCode(200)
-  @AdminMfaExempt()
-  @RateLimit({ limit: 6, windowSec: 600, by: 'user' })
-  mfaRequest(@CurrentUser() me: AuthUser, @Req() req: AdminReq) {
-    return this.mfa.request(me, req.headers['user-agent']);
-  }
-
-  @Post('mfa/verify')
-  @HttpCode(200)
-  @AdminMfaExempt()
-  @RateLimit({ limit: 10, windowSec: 600, by: 'user' })
-  async mfaVerify(@CurrentUser() me: AuthUser, @ZBody(adminMfaVerifySchema) body: z.infer<typeof adminMfaVerifySchema>, @Res({ passthrough: true }) reply: FastifyReply) {
-    if (!(await this.mfa.verify(me, body.code))) throw new BadRequestException('That code is not right. Check the latest email.');
-    const c = this.mfa.cookieFor(me.id);
-    reply.setCookie(MFA_COOKIE, c.value, { path: '/', httpOnly: true, sameSite: 'strict', secure: this.env.NODE_ENV === 'production', maxAge: c.maxAge, domain: this.env.COOKIE_DOMAIN });
-    return { ok: true };
-  }
 
   // ---- Analytics (any admin) ----
 

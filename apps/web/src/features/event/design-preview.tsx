@@ -1,18 +1,16 @@
 'use client';
 
-import { buildDesign, designHeight, type EventDto } from '@cardai/shared';
+import { designHeight, type EventDto } from '@cardai/shared';
 import { Brush } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { LoadError } from '@/components/ui/load-error';
 import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
 import { PagerDots, PageSwiper } from '@/components/ui/page-swiper';
-import { qrOnCover, useDesignData } from '@/features/editor/use-event-data';
-import { useTemplate } from '@/lib/template-hooks';
-import { useEventMedia } from './use-event-props';
+import { useEventDesign } from './use-event-design';
 
 const DesignPlayer = dynamic(
   () => import('@/components/design/design-player').then((m) => m.DesignPlayer),
@@ -41,35 +39,10 @@ export function EventDesignPreview({
 }) {
   const t = useTranslations('event');
   const trying = Boolean(templateId && templateId !== event.templateId);
-  const { data: template, isError, refetch } = useTemplate(
-    event.design && !trying ? undefined : trying ? templateId : event.templateId,
-  );
   const marked = !event.features.includes(mode === 'video' ? 'video_hd' : 'image_hd');
-  const { data: media } = useEventMedia(event.id, !photoUrls);
-  const photos = useMemo(
-    () =>
-      photoUrls ??
-      event.settings.photoAssetIds
-        .map((id) => media?.find((m) => m.id === id)?.url)
-        .filter((u): u is string => Boolean(u)),
-    [event.settings.photoAssetIds, media, photoUrls],
-  );
-  const raw = useDesignData(event, photos, mode === 'video' ? 'video' : 'image');
-  const doc = useMemo(() => {
-    if (event.design && !trying) return event.design;
-    return template && raw
-      ? buildDesign({
-          template,
-          data: raw,
-          language: event.language,
-          eventType: event.type,
-          community: event.community,
-        })
-      : null;
-  }, [event, template, raw, trying]);
-  const data = useMemo(() => qrOnCover(raw, doc), [raw, doc]);
+  const { doc, data, isError, refetch } = useEventDesign(event, { output: mode === 'video' ? 'video' : 'image', templateId, photoUrls });
   const [page, setPage] = useState(0);
-  if (isError && !template && !doc) return <LoadError onRetry={refetch} />;
+  if (isError) return <LoadError onRetry={refetch} />;
   if (!doc || !data) return <div className="skeleton aspect-[9/16] w-full rounded-xl" />;
   const current = Math.min(page, doc.pages.length - 1);
 

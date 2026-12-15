@@ -88,7 +88,7 @@ export class EventsService {
   /**
    * Loads an event the caller may act on with `need` (default: edit). Owners can do everything,
    * co-hosts what their role allows. Admins may only *read* customer invitations here: changes go
-   * through AdminGuard routes (DB re-check, MFA, scopes), never a bare JWT role claim.
+   * through AdminGuard routes (DB re-check, scopes), never a bare JWT role claim.
    * 404 instead of 403 when there is no access at all, to avoid leaking ids.
    */
   async getOwned(user: AuthUser, eventId: string, need: Need = 'edit'): Promise<EventRow> {

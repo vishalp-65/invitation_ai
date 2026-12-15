@@ -6,10 +6,7 @@ import { ArrowLeft, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTem
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { LoadError } from '@/components/ui/load-error';
-import { api } from '@/lib/api';
-import { MfaGate } from './mfa-gate';
 import { ThemeToggle } from '@/lib/theme';
 import { useMe } from '@/lib/hooks';
 import { Skeleton } from './ui';
@@ -212,18 +209,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="admin-main mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-12">
-        <MfaCheck>
-          <Suspense fallback={<Skeleton className="h-72" />}>{children}</Suspense>
-        </MfaCheck>
+        <Suspense fallback={<Skeleton className="h-72" />}>{children}</Suspense>
       </main>
     </div>
   );
-}
-
-/** Asks for the emailed code once per device (12 h) before any admin data loads. */
-function MfaCheck({ children }: { children: ReactNode }) {
-  const { data, isLoading, refetch } = useQuery({ queryKey: ['admin', 'mfa'], queryFn: () => api<{ required: boolean; verified: boolean }>('/admin/mfa'), staleTime: 5 * 60_000 });
-  if (isLoading) return <Skeleton className="h-72" />;
-  if (data?.required && !data.verified) return <MfaGate onDone={() => void refetch()} />;
-  return <>{children}</>;
 }

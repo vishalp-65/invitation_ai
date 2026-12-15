@@ -229,7 +229,7 @@ export function PhotoBgCard({
         <>
           {/* Three clear choices, drawn as tiny pages with the host's own photo. */}
           <div
-            className="mt-4 grid grid-cols-3 gap-2"
+            className="mt-4 grid max-w-md grid-cols-3 gap-2"
             role="radiogroup"
             aria-label={L('Photo behind the design')}
           >

@@ -1,15 +1,25 @@
-import { createEventSchema, saveDesignSchema, syncDesignSchema, updateEventSchema, type CreateEventInput, type SaveDesignInput, type SyncDesignInput, type UpdateEventInput } from '@cardai/shared';
+import { createEventSchema, INSIGHT_DAYS, saveDesignSchema, syncDesignSchema, updateEventSchema, type CreateEventInput, type InsightDays, type SaveDesignInput, type SyncDesignInput, type UpdateEventInput } from '@cardai/shared';
 import { Controller, Delete, Get, Patch, Post, Put } from '@nestjs/common';
+import { z } from 'zod';
 import { CurrentUser, RateLimit, type AuthUser } from '../../common/auth.decorators.js';
-import { UuidParam, ZBody } from '../../common/zod.js';
+import { UuidParam, ZBody, ZQuery } from '../../common/zod.js';
 import { EventDeletionService } from './event-deletion.service.js';
+import { EventInsightsService } from './event-insights.service.js';
 import { EventsService } from './events.service.js';
+
+const insightsQuery = z.object({
+  days: z.coerce
+    .number()
+    .refine((d): d is InsightDays => (INSIGHT_DAYS as readonly number[]).includes(d))
+    .default(30),
+});
 
 @Controller('events')
 export class EventsController {
   constructor(
     private readonly events: EventsService,
     private readonly deletion: EventDeletionService,
+    private readonly insights: EventInsightsService,
   ) {}
 
   @Post()
@@ -26,6 +36,12 @@ export class EventsController {
   @Get(':id')
   get(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
     return this.events.getDto(user, id);
+  }
+
+  /** Opens, people reached, replies and wishes of one invitation, for its host and co-hosts. */
+  @Get(':id/insights')
+  insightsOf(@CurrentUser() user: AuthUser, @UuidParam('id') id: string, @ZQuery(insightsQuery) q: z.infer<typeof insightsQuery>) {
+    return this.insights.forEvent(user, id, q.days);
   }
 
   @Patch(':id')

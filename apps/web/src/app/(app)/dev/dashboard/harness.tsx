@@ -1,6 +1,7 @@
 'use client';
 
-import { eventSettingsSchema } from '@cardai/shared';
+import { eventSettingsSchema, INSIGHT_DAYS, type EventInsightsDto, type InsightDays } from '@cardai/shared';
+import { sampleSiteData } from '@/features/site/sample-site';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -38,6 +39,38 @@ const GUESTS = [['Meera Joshi', 'yes', 4], ['Karan Mehta', 'maybe', 2], ['Nisha 
   inviteUrl: 'https://example.test/x', shortUrl: 'https://example.test/x', stay: null, invitedAt: iso(-3), viewCount: i, firstViewedAt: null, lastViewedAt: i ? iso(-1) : null,
   nudges: [], checkedInAt: null, checkedInPax: null, thankedAt: null, rsvp: status ? { f1: { status, headcount } } : {},
 }));
+
+/** Numbers for `?event` (`&quiet`: an invitation nobody has opened yet). */
+const sampleInsights = (days: InsightDays): EventInsightsDto => {
+  const series = Array.from({ length: days }, (_, i) => {
+    const ago = days - 1 - i;
+    const opens = ago > 24 ? 0 : [3, 8, 14, 9, 5, 2, 11][ago % 7]! + (ago < 4 ? 6 : 0);
+    return { day: iso(-ago).slice(0, 10), opens, people: Math.floor(opens * 0.6) };
+  });
+  const sum = (k: 'opens' | 'people') => series.reduce((n, d) => n + d[k], 0);
+  return {
+    days,
+    series,
+    allTime: { opens: 347, people: 148 },
+    period: { opens: sum('opens'), people: sum('people'), personalOpens: Math.round(sum('opens') * 0.4), phoneOpens: Math.round(sum('opens') * 0.88) },
+    previous: days === 7 ? { opens: 61, people: 44 } : null,
+    guests: { invited: 86, sent: 80, opened: 61, replied: 46 },
+    replies: { yes: 34, maybe: 7, no: 5, headcount: 97 },
+    wishes: 12,
+    recent: GUESTS.map((g, i) => ({ id: g.id, name: String(g.name), at: iso(-i * 0.4 - 0.01), opens: i + 1, reply: (['yes', 'maybe', 'no', null] as const)[i]! })),
+  };
+};
+const quietInsights = (days: InsightDays): EventInsightsDto => ({
+  days,
+  series: sampleInsights(days).series.map((d) => ({ ...d, opens: 0, people: 0 })),
+  allTime: { opens: 0, people: 0 },
+  period: { opens: 0, people: 0, personalOpens: 0, phoneOpens: 0 },
+  previous: null,
+  guests: { invited: 0, sent: 0, opened: 0, replied: 0 },
+  replies: { yes: 0, maybe: 0, no: 0, headcount: 0 },
+  wishes: 0,
+  recent: [],
+});
 
 const RSVP_SUMMARY = {
   functions: [{ functionId: 'f1', name: 'Wedding ceremony', yes: 34, maybe: 7, no: 5, headcount: 97 }],
@@ -78,6 +111,14 @@ export function DashboardHarness() {
       client.setQueryDefaults(key, { staleTime: Infinity, retry: false });
       client.setQueryData(key, data);
     };
+    // Each tile draws its own invitation: names that differ from the design's sample picture.
+    const names: Record<string, string[]> = { e1: ['Rahul', 'Priya'], e2: ['Aarav'], e3: ['शर्मा परिवार'], e4: ['Nisha'] };
+    for (const e of SAMPLE) {
+      const content = { ...EVENT.content, headline: e.title, primaryNames: names[e.id]! };
+      const site = sampleSiteData(0);
+      seed(qk.event(e.id), { ...EVENT, ...e, content, features: e.paid ? ['image_hd', 'video_hd'] : [] });
+      seed([...qk.site(e.id), 'preview'], { ...site, event: { ...site.event, title: e.title, content: { ...site.event.content, primaryNames: names[e.id]! } } });
+    }
     // The page reads its id from the address, which has none here.
     seed(['events', undefined], params.has('print') ? { ...EVENT, features: [...EVENT.features, 'print_pdf'] } : EVENT);
     seed(['events', 'dev', 'gifts'], GIFTS);
@@ -92,6 +133,7 @@ export function DashboardHarness() {
       seed(['designer', 'earnings'], { pendingPaise: 125000, paidPaise: 480000 });
     }
     seed(qk.rsvpSummary('dev'), RSVP_SUMMARY);
+    if (!params.has('fail')) for (const d of INSIGHT_DAYS) seed(qk.insights('dev', d), params.has('quiet') ? quietInsights(d) : sampleInsights(d));
     seed(['events', 'dev', 'rsvps'], RSVPS);
     seed(['print-orders'], params.has('empty') ? [] : ORDERS);
     seed(['auth', 'sessions'], SESSIONS);

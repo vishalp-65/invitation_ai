@@ -30,7 +30,7 @@ Scope: `apps/api` (NestJS + Fastify, about 12.8k lines), `apps/worker` (BullMQ +
 - **Renders are deduplicated by content hash.** Paid jobs get queue priority, and the `renders` table (not Redis) is the source of truth.
 - **The config fails fast.** All env vars go through one Zod schema, and production-only requirements are checked at boot.
 - **One error envelope** for all errors, with a request id. Internal details are never leaked to clients.
-- **Security basics are in place:** scrypt hashing, constant-time compares, single-use OTPs, admin MFA, read-only impersonation, and log redaction.
+- **Security basics are in place:** scrypt hashing, constant-time compares, single-use OTPs, read-only impersonation, and log redaction.
 
 ## 2. Fixed in this pass
 

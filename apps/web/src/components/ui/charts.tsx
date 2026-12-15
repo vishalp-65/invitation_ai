@@ -36,12 +36,15 @@ export function TrendChart({
   data,
   format = (v) => String(v),
   label,
+  ariaLabel,
   kind = 'area',
   formatDay = dayLabel,
 }: {
   data: Array<{ day: string; value: number }>;
   format?: (v: number) => string;
   label: string;
+  /** Full spoken name in the reader's language (the default sentence is English). */
+  ariaLabel?: string;
   kind?: 'area' | 'bar';
   /** Axis and tooltip text for a point, e.g. the month for monthly data. */
   formatDay?: (day: string) => string;
@@ -100,7 +103,7 @@ export function TrendChart({
         className="block w-full touch-pan-y select-none overflow-visible rounded-[2px]"
         role="img"
         tabIndex={0}
-        aria-label={`${label}, ${formatDay(data[0]!.day)} to ${formatDay(data.at(-1)!.day)}. Highest: ${format(peak.value)} on ${formatDay(peak.day)}. Use the arrow keys to read each point.`}
+        aria-label={ariaLabel ? `${ariaLabel}. ${formatDay(peak.day)}: ${format(peak.value)}` : `${label}, ${formatDay(data[0]!.day)} to ${formatDay(data.at(-1)!.day)}. Highest: ${format(peak.value)} on ${formatDay(peak.day)}. Use the arrow keys to read each point.`}
         onPointerMove={point}
         onPointerDown={point}
         onPointerLeave={() => setHover(null)}
