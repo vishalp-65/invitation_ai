@@ -1,18 +1,20 @@
 'use client';
 
 import { getEventType, getSiteDesign, PRODUCTS, type ProductCode } from '@cardai/shared';
+import { FEATURE_LABEL } from './feature-label';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, ExternalLink, Eye, EyeOff, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
+import { LoadError } from '@/components/ui/load-error';
 import { api, ApiError } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
-import { TrendChart } from './charts';
+import { TrendChart } from '@/components/ui/charts';
 import { Drawer, Facts, Section } from './drawer';
-import { ago, Badge, dateTime, inr, num } from './ui';
+import { ago, Badge, dateTime, inr, num, Skeleton, statusWord } from './ui';
 import { confirmDialog, promptDialog } from '@/components/ui/confirm';
 
 interface InvitationDetail {
@@ -45,26 +47,13 @@ interface InvitationDetail {
   views: Array<{ day: string; views: number }>;
 }
 
-const FEATURE_LABEL: Record<string, string> = {
-  image_hd: 'HD card, no watermark',
-  video_hd: 'HD video',
-  website_premium: 'Site Premium',
-  website_royale: 'Site Royale',
-  site_extra_year: 'Extra website year',
-  rsvp: 'RSVP',
-  personalized_links: 'Guest links',
-  print_pdf: 'Print PDF',
-  ai_clip: 'AI clip credits',
-  ai_background: 'AI background credits',
-};
-
 /** One invitation: see everything, edit it, moderate guest messages, take it down or delete it. */
 export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: me } = useMe();
   const owner = !me?.adminScopes?.length || me.adminScopes.includes('owner');
   const key = ['admin', 'invitation', id];
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api<InvitationDetail>(`/admin/invitations/${id}`) });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: key, queryFn: () => api<InvitationDetail>(`/admin/invitations/${id}`) });
   const [busy, setBusy] = useState(false);
 
   const refresh = () => {
@@ -88,10 +77,12 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
 
   return (
     <Drawer title="Invitation" onClose={onClose} wide>
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError className="m-5" onRetry={refetch} />
+      ) : isLoading || !data ? (
         <div className="space-y-3 p-5">
-          <div className="h-20 animate-pulse bg-ink/[0.05]" />
-          <div className="h-40 animate-pulse bg-ink/[0.05]" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-40" />
         </div>
       ) : (
         <>
@@ -109,7 +100,7 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {data.suspendedAt ? <Badge tone="bad">Taken down</Badge> : <Badge tone={data.status === 'published' ? 'good' : 'neutral'}>{data.status}</Badge>}
+              {data.suspendedAt ? <Badge tone="bad">Taken down</Badge> : <Badge tone={data.status === 'published' ? 'good' : 'neutral'}>{statusWord(data.status)}</Badge>}
               {data.passwordProtected && <Badge>Password</Badge>}
             </div>
           </div>
@@ -121,13 +112,13 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
                 ['Published', data.publishedAt ? ago(data.publishedAt) : '—'],
                 ['Opens', num(data.viewCount)],
                 ['Guests', `${num(data.counts.guests)} · ${num(data.counts.guestsOpened)} opened`],
-                ['RSVP', `${data.counts.yes} yes · ${data.counts.maybe} maybe · ${data.counts.no} no`],
+                ['RSVP', `${data.counts.yes} coming · ${data.counts.maybe} maybe · ${data.counts.no} not coming`],
                 ['Expected', num(data.counts.headcount)],
               ]}
             />
             <div className="mt-3 flex flex-wrap gap-2">
               {data.status === 'published' && !data.suspendedAt && (
-                <a href={`/i/${data.slug}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 border border-ink/15 px-3 text-xs hover:bg-ink/[0.04]">
+                <a href={`/i/${data.slug}`} target="_blank" rel="noreferrer" className={buttonClass('line', 'xs')}>
                   <ExternalLink className="size-3.5" /> Open website
                 </a>
               )}
@@ -165,7 +156,7 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
             {data.entitlements.length ? (
               <ul className="flex flex-wrap gap-2">
                 {data.entitlements.map((e) => (
-                  <li key={e.feature} className="inline-flex items-center gap-1.5 border border-ink/15 py-1 pl-2.5 pr-1 text-xs">
+                  <li key={e.feature} className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-ink/15 py-1 pl-2.5 pr-1 text-xs">
                     {FEATURE_LABEL[e.feature] ?? e.feature}
                     {e.credits > 0 && <span className="text-ink-soft">· {e.credits}</span>}
                     {!e.orderId && <span className="text-ink-soft">· given</span>}
@@ -200,7 +191,7 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">{inr(o.amountPaise)}</span>
-                      <Badge tone={o.status === 'paid' ? 'good' : o.status === 'refunded' ? 'warn' : 'neutral'}>{o.refundedPaise && o.status === 'paid' ? 'part refunded' : o.status}</Badge>
+                      <Badge tone={o.status === 'paid' ? 'good' : o.status === 'refunded' ? 'warn' : 'neutral'}>{o.refundedPaise && o.status === 'paid' ? 'Part refunded' : statusWord(o.status === 'created' ? 'not paid' : o.status)}</Badge>
                     </span>
                   </li>
                 ))}
@@ -216,11 +207,11 @@ export function InvitationDrawer({ id, onClose }: { id: string; onClose: () => v
                 {data.renders.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
-                      {r.format.replace('_', ' ')} {r.watermark && <span className="text-xs text-ink-soft">(watermarked)</span>}
+                      {statusWord(r.format)} {r.watermark && <span className="text-xs text-ink-soft">(watermarked)</span>}
                       <span className="block truncate text-xs text-ink-soft">{r.error ?? ago(r.createdAt)}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
-                      <Badge tone={r.status === 'completed' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}>{r.status === 'processing' ? `${r.progress}%` : r.status}</Badge>
+                      <Badge tone={r.status === 'completed' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}>{r.status === 'processing' ? `${r.progress}%` : statusWord(r.status)}</Badge>
                       {r.status !== 'completed' && (
                         <IconBtn label="Retry" onClick={() => void run(api(`/admin/renders/${r.id}/retry`, { method: 'POST' }), 'Back in the queue')}>
                           <RefreshCw className="size-3.5" />
@@ -361,7 +352,7 @@ function EditBox({ data, busy, onSave }: { data: InvitationDetail; busy: boolean
 
 function IconBtn({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} data-tip={label} onClick={onClick} className={`grid size-7 place-items-center text-ink-soft transition-colors ${danger ? 'hover:bg-sindoor/10 hover:text-sindoor' : 'hover:bg-ink/[0.05] hover:text-ink'}`}>
+    <button type="button" aria-label={label} data-tip={label} onClick={onClick} className={`grid size-7 place-items-center rounded-[var(--radius-control)] text-ink-soft transition-colors ${danger ? 'hover:bg-sindoor/10 hover:text-sindoor' : 'hover:bg-ink/[0.05] hover:text-ink'}`}>
       {children}
     </button>
   );

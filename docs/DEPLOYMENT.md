@@ -308,6 +308,21 @@ Then in the browser:
 - **Migrations** only move forward, so roll back code only to a sha whose schema is still compatible. Neon's point-in-time restore (branch from a timestamp) is the safety net for the database.
 - **Disk:** each deploy keeps only the current and previous Noyta images and prunes dangling layers. interviewpilot's images are never touched. Container logs are capped at 30 MB per service.
 
+## One-time: clean old guest album photos
+
+Guest album photos uploaded before the API cleaned them can still carry hidden camera data, including the GPS position. Deploy first, then on the droplet:
+
+```bash
+cd /opt/noyta
+dc="docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env"
+$dc run --rm --no-deps api node apps/api/dist/scripts/clean-album-photos.js           # report only, changes nothing
+$dc run --rm --no-deps api node apps/api/dist/scripts/clean-album-photos.js --apply   # cannot be undone
+```
+
+- Each cleaned photo is saved again (JPEG quality 92) at a new address and the old file is deleted. If it stops half way or lists failures, run it again: finished photos are skipped.
+- **Then purge the CDN** (Spaces → bucket → Settings → CDN → Purge cache). Files are cached for a year, so old copies stay available by their old address until you do.
+- Files listed as "not a photo" are left as they are. Look at them by hand.
+
 ## Troubleshooting
 
 | Symptom | Cause |

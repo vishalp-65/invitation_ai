@@ -1,6 +1,6 @@
 'use client';
 
-import { heroInk, photoBgFor, type SiteDoc, type SiteSectionOf, type ThingIcon } from '@cardai/shared';
+import { heroInk, photoBgFor, type SiteDoc, type SiteSectionOf, type ThingIcon, type SceneKind } from '@cardai/shared';
 import { Marker, WaxSeal } from '@cardai/templates/scenes';
 import { DressFigures, SceneLayer, SceneStill, VintageCar } from './lazy-art';
 import { AtSign, BedDouble, Baby, CalendarPlus, Camera, ChevronDown, CloudSun, Gift, Hash, Info, MapPin, Phone, SquareParking, UtensilsCrossed, type LucideIcon } from 'lucide-react';
@@ -148,6 +148,17 @@ export function ThingsSection({ section }: { section: SiteSectionOf<'things'> })
 
 // ---------------- design-only variants ----------------
 
+/** Scenes whose art would cross the names: the text starts below the marigold strings. */
+const SCENE_PAD: Partial<Record<SceneKind, { paddingTop: string; paddingBottom: string }>> = {
+  'haldi-marigold': { paddingTop: '15svh', paddingBottom: '34svh' },
+  'genda-toran': { paddingTop: '14svh', paddingBottom: '34svh' },
+  'marigold-court': { paddingTop: '11svh', paddingBottom: '37svh' },
+  'champa-frame': { paddingTop: '9svh', paddingBottom: '26svh' },
+  'vintage-bloom': { paddingTop: '12svh', paddingBottom: '24svh' },
+};
+/** Flower wreaths: the title stays above the wreath and the names sit inside it. */
+const WREATH = new Set<SceneKind>(['champa-frame', 'vintage-bloom']);
+
 /** Full-screen layered painted cover (reference: swan arch / lantern palace). */
 export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'hero'>; doc: SiteDoc; started: boolean }) {
   const { data, content: c, t, fmt, design } = useSite();
@@ -198,7 +209,7 @@ export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'h
       ))}
 
       <HeroPhotoBg z={3} />
-      <div ref={text} className="relative z-[4] flex w-full max-w-xl flex-1 flex-col items-center px-8 pb-[40svh] pt-[8svh]" style={{ color: ink }}>
+      <div ref={text} className="relative z-[4] flex w-full max-w-xl flex-1 flex-col items-center px-8 pb-[40svh] pt-[8svh]" style={{ color: ink, ...SCENE_PAD[design.scene.kind] }}>
         {greeting && (
           <p className="inv-enter mb-4 rounded-full border border-current/40 px-4 py-1 text-base italic" style={delay(200)}>
             {greeting}
@@ -212,7 +223,7 @@ export function SceneHero({ section, doc, started }: { section: SiteSectionOf<'h
           <E as="p" k={`${section.id}.date`} text={shortDate} className="inv-enter inv-display mt-1 text-lg tracking-[0.2em]" style={delay(600)} />
         )}
         {names.length > 0 && (
-          <p className={`inv-script mt-6 text-[clamp(2.8rem,min(15vw,8.5svh),6rem)] leading-[1.05] ${night ? '[text-shadow:0_2px_30px_rgb(0_0_0/0.5)]' : ''}`}>
+          <p className={`inv-script ${WREATH.has(design.scene.kind) ? 'mt-[9svh]' : 'mt-6'} text-[clamp(2.8rem,min(15vw,8.5svh),6rem)] leading-[1.05] ${night ? '[text-shadow:0_2px_30px_rgb(0_0_0/0.5)]' : ''}`}>
             <E k={`${section.id}.name0`} text={names[0]!} render={(v) => <Letters text={v} baseMs={900} />} className="inline-block" />
             {names[1] && (
               <>
@@ -379,7 +390,7 @@ export function DesignDressCode({ section }: { section: SiteSectionOf<'dresscode
 
 /** "Confirm your attendance" behind a wax seal that opens the form. */
 export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
-  const { data, t, design } = useSite();
+  const { data, t, fmt, design } = useSite();
   const [open, setOpen] = useState(false);
   if (!data.features.rsvp || !data.functions.length || !design) return null;
   const deadline = data.event.settings.rsvpDeadline;
@@ -390,7 +401,7 @@ export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
           <ScriptHeading id={`${section.id}-h`}>{section.title || t('Confirm your attendance', 'अपनी उपस्थिति बताएँ')}</ScriptHeading>
           <p className="mx-auto mt-3 max-w-sm opacity-85">
             {t('To help us prepare for a joyful celebration, kindly confirm your attendance.', 'तैयारी में मदद के लिए कृपया अपनी उपस्थिति बताएँ।')}
-            {deadline && ` ${t('Please reply by', 'कृपया उत्तर दें')} ${new Date(deadline).toLocaleDateString()}.`}
+            {deadline && ` ${t('Please reply by', 'कृपया उत्तर दें')} ${fmt.short.format(new Date(deadline))}.`}
           </p>
         </Reveal>
         {!open ? (

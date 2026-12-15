@@ -31,6 +31,13 @@
   --color-line: oklch(0.9 0.006 90);
   --color-paper: oklch(0.995 0.002 90);
   --color-leaf: #2f7a52;
+  /* Guest replies (dashboard ring and tiles). Checked for colour-blind separation in both themes. */
+  --color-reply-yes: #1f8552;
+  --color-reply-maybe: #c98700;
+  --color-reply-no: oklch(0.55 0.012 90);
+  --color-reply-waiting: oklch(0.87 0.008 90);
+  /* Views and traffic on signed-in pages. */
+  --color-info: #3a6fd0;
   --color-ivory: oklch(0.975 0.004 90);
   --color-sand: oklch(0.96 0.005 90);
   --color-hairline: oklch(0.9 0.006 90);
@@ -173,6 +180,10 @@
     --color-ivory: oklch(0.06 0.008 260);
     --color-sand: oklch(0.08 0.008 260);
     --color-leaf: #5cbf8a;
+    --color-reply-yes: #3fa873;
+    --color-reply-maybe: #d08c00;
+    --color-reply-no: oklch(0.58 0.01 260);
+    --color-reply-waiting: oklch(0.27 0.01 260);
     --color-sindoor: #f0666b;
     --color-sindoor-soft: #ff8a8e;
     --color-marigold-soft: #6b5214;
@@ -494,8 +505,7 @@
     border: 0;
     background: color-mix(in srgb, var(--color-ink) 10%, transparent);
     color: var(--color-ink-soft);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
     white-space: nowrap;
   }
@@ -1214,21 +1224,77 @@
 .app-main .kicker,
 .admin-main .kicker,
 .page-title-kicker {
-  font-size: 0.75rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
 }
 .app-main .kicker::before,
 .admin-main .kicker::before {
   width: 2rem;
 }
 
-/* Signed-in tables: column headers as small mono labels (studio template style). */
+/* ================= Signed-in colour theme (2026-12-15) =================
+ * The dashboard, invitation pages and admin console use the brand plum for actions, charts and the
+ * current page, on white cards with softer corners. The marketing site stays monochrome. Set on <html>,
+ * so dialogs and menus (which render outside the shell) follow. */
+html:has(.app-ui) {
+  --color-primary: #a63d84;
+  --color-primary-hover: #8c2f6e;
+  --color-on-primary: #ffffff;
+  --color-accent: #a63d84;
+  --color-gold: #a63d84;
+  --color-ivory: #f8f5f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #fcfafb;
+  --color-mist: #f1ecef;
+  --color-line: #e9e3e7;
+  --radius-control: 8px;
+  --radius-field: 8px;
+  --radius-card: 12px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+html[data-theme='dark'] {
+  --color-info: #5b8def;
+}
+html[data-theme='dark']:has(.app-ui) {
+  --color-primary: #d46bb0;
+  --color-primary-hover: #e085c0;
+  --color-on-primary: #1a0d15;
+  --color-accent: #d46bb0;
+  --color-gold: #e58fc7;
+  --color-ivory: #141015;
+  --color-surface: #1d181d;
+  --color-surface-2: #221c22;
+  --color-mist: #2a232a;
+  --color-sand: #1a151a;
+  --color-line: #352d35;
+  --color-hairline: #352d35;
+  --color-tint: #2a232a;
+  --color-tint-strong: #352d35;
+  --color-ink-soft: oklch(0.7 0.012 330);
+  --color-reply-waiting: oklch(0.38 0.012 330);
+}
+html:has(.app-ui) .panel {
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+/* Pop-ups and side panels: the same white as the cards behind them. */
+html:has(.app-ui) :is(dialog.bg-ivory, .admin-drawer) {
+  background: var(--color-surface);
+}
+html:has(.app-ui) .badge {
+  border-radius: 999px;
+}
+.app-ui .page-title {
+  font-weight: 500;
+}
+
+/* Signed-in tables: quiet sentence-case column headers, the same as chart and stat labels. */
 .app-main thead th,
 .admin-main thead th {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--color-ink-soft);
 }
 

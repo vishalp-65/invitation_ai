@@ -348,7 +348,11 @@ export const siteDocSchema = z.object({
 });
 export type SiteDoc = z.infer<typeof siteDocSchema>;
 
-export const saveSiteSchema = z.object({ site: siteDocSchema });
+export const saveSiteSchema = z.object({
+  site: siteDocSchema,
+  /** `rev` of the copy these edits started from; left out, the save goes through whatever is there. */
+  base: z.string().max(32).optional(),
+});
 export type SaveSiteInput = z.infer<typeof saveSiteSchema>;
 
 export const sitePasswordSchema = z.object({ password: z.string().min(4).max(64).nullable() });
@@ -398,9 +402,22 @@ export const guestStaySchema = z.object({
 });
 export type GuestStay = z.infer<typeof guestStaySchema>;
 
+export interface SaveSiteResult {
+  updatedAt: string;
+  rev: string;
+}
+
+/** 409 details when the page was saved from another device or by a co-host meanwhile. */
+export interface SaveSiteConflict {
+  rev: string;
+  site: SiteDoc;
+}
+
 /** Owner view of the website settings (builder). */
 export interface SiteSettingsDto {
   site: SiteDoc;
+  /** Fingerprint of the saved page ('' = never saved). Sent back as `base` when saving. */
+  rev: string;
   /** True until the owner saves a document (we show the occasion's default). */
   isDefault: boolean;
   tier: 'free' | 'premium' | 'royale';

@@ -1,5 +1,7 @@
 import { BRAND, type CompactTemplate } from '@cardai/shared';
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 import { Suspense } from 'react';
 import { loadOffers } from '@/lib/offers-server';
 import { StaticDesignGrid } from './static-design-grid';
@@ -10,6 +12,7 @@ import { DEFAULT_OG_IMAGE } from '@/components/seo/og';
 import { OCCASION_PAGES } from '@/features/occasions/content';
 import { serverApi } from '@/lib/server-api';
 import { TemplateGallery, type InitialTemplates } from './template-gallery';
+import { galleryMessages } from '@/i18n/client-messages';
 import { EN_ONLY, enterLocale, type LocaleParams } from '@/i18n/site-server';
 
 const TITLE = 'Wedding & festival invitation card designs';
@@ -74,7 +77,7 @@ async function initialTemplates(): Promise<InitialTemplates | null> {
 
 export default async function TemplatesPage({ params }: LocaleParams) {
   await enterLocale(params, EN_ONLY);
-  const [initial, { designs }] = await Promise.all([initialTemplates(), loadOffers()]);
+  const [initial, { designs }, messages] = await Promise.all([initialTemplates(), loadOffers(), getMessages()]);
   return (
     <>
       <JsonLd data={templatesJsonLd()} />
@@ -90,7 +93,9 @@ export default async function TemplatesPage({ params }: LocaleParams) {
           </p>
         </div>
         <Suspense fallback={<StaticDesignGrid items={initial?.items ?? null} hidden={designs.hiddenTemplates} />}>
-          <TemplateGallery initial={initial} />
+          <NextIntlClientProvider messages={galleryMessages(messages)}>
+            <TemplateGallery initial={initial} />
+          </NextIntlClientProvider>
         </Suspense>
       </main>
       <SiteFooter />

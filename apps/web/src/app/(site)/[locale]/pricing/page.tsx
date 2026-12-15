@@ -105,7 +105,7 @@ export default async function PricingPage({ params }: LocaleParams) {
         <h1 className="display-md max-w-4xl">
           Free to make.
           <br />
-          <span className="text-stroke">Pay once, only for what you need.</span>
+          <span className="text-ink-soft">Pay once, only for what you need.</span>
         </h1>
         <p className="mt-8 max-w-2xl text-lg leading-relaxed text-ink-soft">
           Make your card, video and website and share them free, with a small watermark. Pay once per event for HD files, RSVP or the full website. No subscription. UPI, cards and wallets accepted.

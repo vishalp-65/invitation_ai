@@ -16,6 +16,11 @@ export const qk = {
   templates: (eventType?: string) => ['templates', eventType ?? 'all'] as const,
   guests: (id: string) => ['events', id, 'guests'] as const,
   rsvpSummary: (id: string) => ['events', id, 'rsvp-summary'] as const,
+  media: (id: string) => ['events', id, 'media'] as const,
+  /** Everything of an invitation's website; the builder's wishes, updates and preview sit under it. */
+  site: (id: string) => ['site', id] as const,
+  aiQuota: (id: string) => ['ai-quota', id] as const,
+  offers: ['offers'] as const,
 };
 
 const noopSubscribe = () => () => {};

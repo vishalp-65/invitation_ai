@@ -73,9 +73,10 @@ export class RemotionRuntime {
   /** Runs one job against the shared browser and recycles Chrome when it is due and idle. */
   async withBrowser<T>(fn: (browser: Browser, serveUrl: string) => Promise<T>): Promise<T> {
     this.clearIdleTimer();
-    const [serveUrl, browser] = await Promise.all([this.getServeUrl(), this.getBrowser()]);
+    // Counted before waiting for Chrome, so a job finishing meanwhile can't recycle it under this one.
     this.active++;
     try {
+      const [serveUrl, browser] = await Promise.all([this.getServeUrl(), this.getBrowser()]);
       return await fn(browser, serveUrl);
     } catch (err) {
       // A failed render may have left Chrome wedged or crashed; start fresh once it is idle.

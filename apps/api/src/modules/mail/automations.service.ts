@@ -1,5 +1,4 @@
 import {
-  adminAuditLog,
   and,
   desc,
   emailAutomations,
@@ -31,6 +30,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException, typ
 import type { Queue } from 'bullmq';
 import type { z } from 'zod';
 import type { AuthUser } from '../../common/auth.decorators.js';
+import { AuditService } from '../audit/audit.service.js';
 import { DB } from '../../infra/infra.module.js';
 import { AudienceService } from './audience.service.js';
 import { CampaignsService, messageOf } from './campaigns.service.js';
@@ -112,6 +112,7 @@ export class AutomationsService implements OnApplicationBootstrap {
     private readonly notify: NotifyService,
     private readonly campaigns: CampaignsService,
     @InjectQueue(QUEUES.email) private readonly queue: Queue<EmailJob>,
+    private readonly audit: AuditService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -150,7 +151,7 @@ export class AutomationsService implements OnApplicationBootstrap {
       .insert(emailAutomations)
       .values({ ...this.columns(input), createdBy: admin.id })
       .returning();
-    this.audit(admin, 'email_automation.create', row!.id, { trigger: input.trigger, active: input.active });
+    this.audit.log(admin, 'email_automation.create', row!.id, { trigger: input.trigger, active: input.active });
     return toDto(row!);
   }
 
@@ -163,7 +164,7 @@ export class AutomationsService implements OnApplicationBootstrap {
       .where(eq(emailAutomations.id, id))
       .returning();
     if (!row) throw new NotFoundException('Automation not found');
-    this.audit(admin, 'email_automation.update', id, { active: input.active });
+    this.audit.log(admin, 'email_automation.update', id, { active: input.active });
     return toDto(row);
   }
 
@@ -174,14 +175,14 @@ export class AutomationsService implements OnApplicationBootstrap {
     }
     const [row] = await this.db.update(emailAutomations).set({ active, updatedAt: new Date() }).where(eq(emailAutomations.id, id)).returning();
     if (!row) throw new NotFoundException('Automation not found');
-    this.audit(admin, active ? 'email_automation.on' : 'email_automation.off', id);
+    this.audit.log(admin, active ? 'email_automation.on' : 'email_automation.off', id);
     return toDto(row);
   }
 
   async remove(admin: AuthUser, id: string) {
     const [row] = await this.db.delete(emailAutomations).where(eq(emailAutomations.id, id)).returning({ id: emailAutomations.id });
     if (!row) throw new NotFoundException('Automation not found');
-    this.audit(admin, 'email_automation.delete', id);
+    this.audit.log(admin, 'email_automation.delete', id);
   }
 
   private columns(input: Input) {
@@ -223,7 +224,7 @@ export class AutomationsService implements OnApplicationBootstrap {
     const row = await this.get(id);
     if (!row.active) throw new BadRequestException('Switch the automation on first');
     await this.queue.add('automations', { type: 'automations', automationId: id }, { jobId: `automation-run-${id}-${Date.now()}`, attempts: 1 });
-    this.audit(admin, 'email_automation.run', id);
+    this.audit.log(admin, 'email_automation.run', id);
     return { queued: true };
   }
 
@@ -364,22 +365,27 @@ export class AutomationsService implements OnApplicationBootstrap {
         events: evs,
       });
       // Not reachable on any channel any more (unsubscribed since): free the claim for later.
-      for (const id of r.skipped) {
-        const c = group.find((x) => x.userId === id);
-        if (c && msg.type !== 'invitation_report') {
-          await this.db.delete(emailAutomationSends).where(and(eq(emailAutomationSends.automationId, row.id), eq(emailAutomationSends.userId, id), eq(emailAutomationSends.period, c.period)));
-        }
+      if (msg.type !== 'invitation_report') {
+        const skipped = new Set(r.skipped);
+        await this.releaseClaims(row.id, group.filter((c) => skipped.has(c.userId)));
       }
       return { sent: r.sent.length, whatsapp: r.whatsappSent };
     } catch (err) {
       // Release the claims so the next tick tries these people again.
       this.logger.error(`Automation ${row.id} batch failed, will retry: ${(err as Error).message}`);
-      for (const c of group) {
-        await this.db
-          .delete(emailAutomationSends)
-          .where(and(eq(emailAutomationSends.automationId, row.id), eq(emailAutomationSends.userId, c.userId), eq(emailAutomationSends.period, c.period)));
-      }
+      await this.releaseClaims(row.id, group);
       return { sent: 0, whatsapp: 0 };
+    }
+  }
+
+  /** Forgets that these people were mailed for this period, so a later tick may try again. */
+  private async releaseClaims(automationId: string, claims: Candidate[]): Promise<void> {
+    const byPeriod = new Map<string, string[]>();
+    for (const c of claims) byPeriod.set(c.period, [...(byPeriod.get(c.period) ?? []), c.userId]);
+    for (const [period, userIds] of byPeriod) {
+      await this.db
+        .delete(emailAutomationSends)
+        .where(and(eq(emailAutomationSends.automationId, automationId), eq(emailAutomationSends.period, period), inArray(emailAutomationSends.userId, userIds)));
     }
   }
 
@@ -470,13 +476,6 @@ export class AutomationsService implements OnApplicationBootstrap {
       }
     }
     return [];
-  }
-
-  private audit(admin: AuthUser, action: string, target: string, details?: Record<string, unknown>) {
-    void this.db
-      .insert(adminAuditLog)
-      .values({ adminId: admin.id, action, target, details })
-      .catch((err: Error) => this.logger.warn(`Audit log failed: ${err.message}`));
   }
 }
 

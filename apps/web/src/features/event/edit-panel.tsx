@@ -100,12 +100,12 @@ export function EditPanel({
   const shown = trying ?? event.templateId;
   const tryingTpl = trying ? templates?.find((x) => x.id === trying) : undefined;
 
-  const refreshMedia = () => qc.invalidateQueries({ queryKey: ['events', event.id, 'media'] });
+  const refreshMedia = () => qc.invalidateQueries({ queryKey: qk.media(event.id) });
 
-  async function onPhotos(files: FileList | null) {
-    if (!files?.length) return;
+  async function onPhotos(files: File[]) {
+    if (!files.length) return;
     try {
-      const { done, failed } = await uploadPhotos(event.id, [...files].slice(0, 6));
+      const { done, failed } = await uploadPhotos(event.id, files.slice(0, 6));
       if (failed.length) toast.error(failureSummary(failed));
       if (!done.length) return;
       await refreshMedia();
@@ -161,6 +161,9 @@ export function EditPanel({
   async function translate(target: LanguageCode) {
     setAiBusy('translate');
     try {
+      // The saved words are what gets translated, and the result replaces what is on screen.
+      // (A save that fails says why itself.)
+      if (dirty && !(await save.mutateAsync(words()).catch(() => null))) return;
       const translated = await api<EventContent>('/ai/translate', {
         method: 'POST',
         json: { eventId: event.id, targetLanguage: target },
@@ -179,6 +182,10 @@ export function EditPanel({
   const background = media?.find((m) => m.id === event.settings.backgroundAssetId);
   const set = (patch: Partial<EventContent>) => setContent((c) => ({ ...c, ...patch }));
   const dirty = title !== event.title || JSON.stringify(content) !== JSON.stringify(event.content);
+  const words = (): UpdateEventInput => ({
+    title,
+    content: { ...content, familyLines: content.familyLines.map((l) => l.trim()).filter(Boolean) },
+  });
   const live = event.status === 'published';
 
   return (
@@ -191,13 +198,7 @@ export function EditPanel({
           <>
             <Button
               onClick={() =>
-                save.mutate({
-                  title,
-                  content: {
-                    ...content,
-                    familyLines: content.familyLines.map((l) => l.trim()).filter(Boolean),
-                  },
-                })
+                save.mutate(words())
               }
               loading={save.isPending}
               disabled={!dirty}
@@ -352,7 +353,7 @@ export function EditPanel({
                     >
                       <DesignThumb id={tpl.id} fallback={tpl.theme.palette.background} />
                       {on && (
-                        <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-ink text-ivory">
+                        <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-primary text-on-primary">
                           <Check className="size-3.5" strokeWidth={3} aria-hidden />
                         </span>
                       )}
@@ -366,7 +367,7 @@ export function EditPanel({
             })}
         </ul>
         {trying && (
-          <div className="mx-5 mt-4 flex flex-col gap-3 rounded-[var(--radius-control)] border border-ink/10 bg-ink/[0.02] p-3 sm:mx-6">
+          <div className="mx-5 mt-4 flex flex-col gap-3 rounded-[var(--radius-control)] rounded-[var(--radius-card)] border border-ink/10 bg-surface p-3 sm:mx-6">
             {/* Phones: the page preview sits above the tabs, so show the design being tried right here. */}
             <div className="mx-auto w-40 lg:hidden">
               <EventDesignPreview event={event} mode="card" templateId={trying} />
@@ -432,7 +433,7 @@ export function EditPanel({
             accept="image/jpeg,image/png,image/webp"
             multiple
             hidden
-            onChange={(e) => onPhotos(e.target.files)}
+            onChange={(e) => (void onPhotos([...(e.target.files ?? [])]), (e.target.value = ''))}
           />
         </div>
 

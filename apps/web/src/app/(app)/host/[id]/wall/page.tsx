@@ -12,6 +12,7 @@ interface AlbumPhoto {
   id: string;
   url: string;
   uploader: string;
+  approved: boolean;
 }
 interface Wish {
   id: string;
@@ -23,7 +24,7 @@ interface Wish {
 const SLIDE_MS = 6000;
 
 /**
- * Live photo wall for a TV or projector at the venue: guests' album uploads as a slideshow
+ * Live photo wall for a TV or projector at the venue: the guests' photos the family approved, as a slideshow
  * (newest first, refreshed every 15 s) with their wishes along the bottom.
  */
 export default function PhotoWallPage() {
@@ -33,7 +34,7 @@ export default function PhotoWallPage() {
   const { data: photos = [] } = useQuery({
     queryKey: ['events', id, 'wall-album'],
     queryFn: () => api<{ items: AlbumPhoto[] }>(`/events/${id}/site/album`),
-    select: (d) => d.items,
+    select: (d) => d.items.filter((p) => p.approved),
     refetchInterval: 15_000,
   });
   const { data: wishes = [] } = useQuery({
@@ -45,7 +46,7 @@ export default function PhotoWallPage() {
   const [i, setI] = useState(0);
   const [seen, setSeen] = useState(0);
 
-  // A new upload jumps to the front so the guest sees it right away.
+  // A newly approved photo jumps to the front so the guest sees it right away.
   useEffect(() => {
     if (photos.length > seen) {
       setI(0);
@@ -79,9 +80,12 @@ export default function PhotoWallPage() {
 
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-gradient-to-b from-black/70 to-transparent p-6">
         <div>
-          <p className="text-2xl" lang={event?.language}>
-            {event?.title}
-          </p>
+          {/* With no photo yet the title is already in the middle of the screen. */}
+          {photo && (
+            <p className="text-2xl" lang={event?.language}>
+              {event?.title}
+            </p>
+          )}
           {photo?.uploader && <p className="mt-1 text-white/75">{t('photoBy', { name: photo.uploader })}</p>}
         </div>
         <div className="text-right">

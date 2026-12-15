@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { failureSummary, uploadPhotos, type UploadStatus } from '@/lib/upload';
+import { LoadError } from '@/components/ui/load-error';
 import { useL } from '@/lib/use-l';
 import { PhotoEditor, type EditablePhoto } from './photo-editor';
 import { useEventMedia } from './use-event-props';
@@ -44,7 +45,7 @@ export function EventPhotos({
 }) {
   const L = useL();
   const qc = useQueryClient();
-  const { data: media } = useEventMedia(event.id);
+  const { data: media, isError, refetch } = useEventMedia(event.id);
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [editing, setEditing] = useState<EditablePhoto | null>(null);
@@ -78,7 +79,7 @@ export function EventPhotos({
   });
   /** New photos go straight into the list on screen (no waiting for a refetch). */
   const addToMedia = (assets: MediaAssetDto[]) =>
-    qc.setQueryData<{ items: MediaAssetDto[] }>(['events', event.id, 'media'], (d) => ({
+    qc.setQueryData<{ items: MediaAssetDto[] }>(qk.media(event.id), (d) => ({
       items: [...assets, ...(d?.items ?? []).filter((m) => !assets.some((a) => a.id === m.id))],
     }));
 
@@ -157,8 +158,8 @@ export function EventPhotos({
   return (
     <section
       className={clsx(
-        'rounded-[12px] border p-4 transition-colors',
-        dropping ? 'border-primary bg-primary/5' : 'border-ink/10',
+        'rounded-[var(--radius-card)] border p-5 transition-colors sm:p-6',
+        dropping ? 'border-primary bg-primary/5' : 'border-ink/10 bg-surface',
       )}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
@@ -184,12 +185,14 @@ export function EventPhotos({
                 )}
           </p>
         </div>
-        <span className="shrink-0 font-mono text-xs text-ink-soft">
+        <span className="shrink-0 text-xs text-ink-soft">
           {ids.length}/{MAX}
         </span>
       </div>
 
+      {isError && !media && ids.length > 0 && <LoadError className="mt-3 !py-8" onRetry={refetch} />}
       <ul className="mt-3 grid grid-cols-3 gap-2">
+        {!media && !isError && ids.map((id) => <li key={id} className="skeleton aspect-[3/4] rounded-[8px]" aria-hidden />)}
         {photos.map((p, i) => (
           <li
             key={p.id}
@@ -254,7 +257,7 @@ export function EventPhotos({
                   }}
                 />
               </div>
-              <p className="mt-1 text-center text-[10px] font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+              <p className="mt-1 text-center text-xs font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
                 {p.status.step === 'preparing'
                   ? L('Preparing…')
                   : p.status.step === 'saving'

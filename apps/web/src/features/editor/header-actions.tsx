@@ -18,6 +18,7 @@ import { ThemeSegmented } from '@/lib/theme';
 import { useEditor } from './store';
 import { controlClass } from '@/components/ui/field';
 import { usePrice } from '@/lib/offers';
+import { ProgressBar } from '@/components/ui/stats';
 
 // ---------------------------------------------------------------- More menu
 
@@ -204,9 +205,7 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
 
         {busy && render && (
           <div aria-live="polite">
-            <div className="h-2 overflow-hidden rounded-full bg-mist">
-              <div className="h-full rounded-full bg-marigold transition-[width] duration-500" style={{ width: `${pct}%` }} />
-            </div>
+            <ProgressBar value={pct} label={render.status === 'queued' ? te('waitingSlot') : te('makingFile', { p: render.progress })} />
             <p className="mt-1.5 text-sm text-ink-soft">{render.status === 'queued' ? te('waitingSlot') : te('makingFile', { p: render.progress })}</p>
           </div>
         )}

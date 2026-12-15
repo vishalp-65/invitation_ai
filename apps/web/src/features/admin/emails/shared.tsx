@@ -220,7 +220,7 @@ export function Group({ n, title, children, aside }: { n: string; title: string;
   return (
     <div className="flex flex-col gap-3.5 border-b border-ink/10 pb-5 last:border-0 last:pb-0">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">
+        <p className="text-xs text-ink-soft">
           {n} — {title}
         </p>
         {aside}
@@ -251,18 +251,18 @@ export function MailFrame({
   to?: string;
 }) {
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
-  const seg = (on: boolean) => clsx('grid h-8 min-w-8 place-items-center px-2 text-[0.75rem] transition-colors', on ? 'bg-ink/10 text-ink' : 'text-ink-soft hover:text-ink');
+  const seg = (on: boolean) => clsx('grid h-8 min-w-8 place-items-center rounded-[var(--radius-control)] px-2 text-[0.75rem] transition-colors', on ? 'bg-primary/12 text-primary' : 'text-ink-soft hover:text-ink');
   return (
-    <div className="flex min-w-0 flex-col border border-ink/10 bg-ink/[0.015] xl:sticky xl:top-4 xl:self-start">
+    <div className="flex w-full min-w-0 flex-col rounded-[var(--radius-card)] border border-ink/10 bg-surface xl:sticky xl:top-4 xl:self-start">
       <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-2.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.8125rem]">
-            <span className="mr-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">Subject</span>
+            <span className="mr-2 text-xs text-ink-soft">Subject</span>
             {subject ?? '—'}
           </p>
           {to && (
             <p className="truncate text-xs text-ink-soft">
-              <span className="mr-2 font-mono text-[0.625rem] uppercase tracking-[0.08em]">To</span>
+              <span className="mr-2 text-xs">To</span>
               {to}
             </p>
           )}
@@ -365,7 +365,7 @@ export function WhatsAppBubble({ text, to }: { text?: string; to?: string }) {
   // WhatsApp's own *bold* markup, shown as bold; everything else is plain text.
   const parts = (text ?? '').split(/(\*[^*\n]+\*)/g);
   return (
-    <section aria-label="WhatsApp preview" className="overflow-hidden rounded-[var(--radius-card)] border border-ink/10">
+    <section aria-label="WhatsApp preview" className="overflow-hidden rounded-[var(--radius-card)] border border-ink/10 bg-surface">
       <header className="flex items-center gap-2 border-b border-ink/10 px-4 py-2.5 text-[0.8125rem]">
         <MessageCircle className="size-4 text-[#1f9d55]" aria-hidden />
         <span className="font-medium">WhatsApp</span>
@@ -401,7 +401,7 @@ export function ChannelPicker({ value, onChange, type, disabled }: { value: Noti
             title={NOTIFICATION_CHANNEL_INFO[c].hint}
             className={clsx(
               'h-8 rounded-[var(--radius-control)] border px-3 text-[0.8125rem] transition-colors',
-              value === c ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
+              value === c ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
             )}
           >
             {NOTIFICATION_CHANNEL_INFO[c].label}
@@ -425,7 +425,7 @@ export function TypePicker({ value, onChange }: { value: NotificationType; onCha
   const info = NOTIFICATION_TYPE_INFO[value];
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Notification type">
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Notification type">
         {NOTIFICATION_TYPES.map((t) => (
           <button
             key={t}
@@ -435,11 +435,11 @@ export function TypePicker({ value, onChange }: { value: NotificationType; onCha
             onClick={() => onChange(t)}
             className={clsx(
               'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[0.8125rem] transition-colors',
-              value === t ? 'border-ink bg-ink/[0.06] text-ink' : 'border-ink/10 text-ink-soft hover:border-ink/30 hover:text-ink',
+              value === t ? 'border-primary bg-primary/8 text-ink' : 'border-ink/10 text-ink-soft hover:border-ink/30 hover:text-ink',
             )}
           >
             <TypeDot type={t} />
-            <span className="truncate">{NOTIFICATION_TYPE_INFO[t].label}</span>
+            <span className="min-w-0 leading-tight">{NOTIFICATION_TYPE_INFO[t].label}</span>
           </button>
         ))}
       </div>
@@ -545,7 +545,7 @@ export function AudiencePicker({
               aria-pressed={days === d}
               className={clsx(
                 'h-8 rounded-[var(--radius-control)] border px-3 text-[0.8125rem] tabular-nums transition-colors',
-                days === d ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
+                days === d ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
               )}
             >
               {d} days
@@ -568,9 +568,9 @@ export function AudiencePicker({
           {(id) => <Textarea id={id} rows={4} disabled={disabled} value={value.emailsText} onChange={(e) => set({ emailsText: e.target.value })} placeholder={'priya@example.com\narjun@example.com'} />}
         </Field>
       )}
-      <div className="flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-ink/10 bg-ink/[0.02] px-3.5 py-3">
+      <div className="flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-ink/10 bg-surface px-3.5 py-3">
         <p className="flex items-baseline gap-2 text-[0.875rem]">
-          <span className={clsx('font-display text-xl tabular-nums', isFetching && 'opacity-50')}>{data ? data.count.toLocaleString('en-IN') : '…'}</span>
+          <span className={clsx('font-display text-xl', isFetching && 'opacity-50')}>{data ? data.count.toLocaleString('en-IN') : '…'}</span>
           <span className="text-ink-soft">{data?.count === 1 ? 'person can get it now' : 'people can get it now'}</span>
         </p>
         {data && channel !== 'email' && (
@@ -744,7 +744,7 @@ export function MessageFields({
           type="button"
           onClick={() => onLang(l)}
           aria-pressed={lang === l}
-          className={clsx('h-7 rounded px-2.5 text-xs transition-colors', lang === l ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.06] hover:text-ink')}
+          className={clsx('h-7 rounded px-2.5 text-xs transition-colors', lang === l ? 'bg-primary text-on-primary' : 'text-ink-soft hover:bg-ink/[0.06] hover:text-ink')}
         >
           {l === 'en' ? 'English' : `हिंदी${hasHindi(value.hi) ? ' ✓' : ''}`}
         </button>
@@ -754,7 +754,7 @@ export function MessageFields({
   return (
     <>
       {hi && (
-        <p className="-mb-1 rounded-[var(--radius-control)] border border-ink/10 bg-ink/[0.02] px-3 py-2 text-xs leading-relaxed text-ink-soft">
+        <p className="-mb-1 rounded-[var(--radius-control)] border border-ink/10 bg-surface px-3 py-2 text-xs leading-relaxed text-ink-soft">
           Hindi version for people whose language is Hindi. Leave it empty and they get the English text. Links, banner, coupon and variables are shared.
           {hindiIncomplete(value) && <span className="block text-sindoor">Fill the subject, heading and body, or it will not be used.</span>}
         </p>
@@ -933,12 +933,12 @@ export function AiAssist({ value, onChange }: { value: MessageDraft; onChange: (
               type="button"
               disabled={!!busy || brief.trim().length < 8}
               onClick={() => void run('draft')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] bg-ink px-3 text-[0.8125rem] text-ivory disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-3 text-[0.8125rem] text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               <Sparkles className="size-3.5" aria-hidden /> {busy === 'draft' ? 'Writing…' : hasBody ? 'Draft again' : 'Draft it'}
             </button>
             <label className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
-              <input type="checkbox" checked={withHindi} onChange={(e) => setWithHindi(e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
+              <input type="checkbox" checked={withHindi} onChange={(e) => setWithHindi(e.target.checked)} className="size-3.5 accent-[var(--color-primary)]" />
               Also write Hindi
             </label>
           </div>

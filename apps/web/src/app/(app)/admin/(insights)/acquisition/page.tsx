@@ -3,8 +3,9 @@
 import { CHANNEL_LABEL, CITY_TIER_LABEL, INDIA_STATES, LANGUAGES, type Channel, type CityTier } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Globe2, MapPin, Megaphone, Signal } from 'lucide-react';
-import { BarList } from '@/features/admin/charts';
+import { BarList } from '@/components/ui/charts';
 import { Card, compactINR, Empty, num, PageHeader, pct, RangePicker, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 
 interface Row {
@@ -39,7 +40,7 @@ const langName = (code: string) => {
 /** Where visitors come from, India-first: channels (WhatsApp, Instagram…), campaigns, states, city tiers, languages and networks. */
 export default function AdminAcquisitionPage() {
   const [range] = useRange();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'acquisition', range], queryFn: () => api<Acquisition>(`/admin/analytics/acquisition?range=${range}`), staleTime: 60_000 });
+  const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'acquisition', range], queryFn: () => api<Acquisition>(`/admin/analytics/acquisition?range=${range}`), staleTime: 60_000 });
 
   return (
     <>
@@ -48,7 +49,9 @@ export default function AdminAcquisitionPage() {
         description="New visitors in the period by channel, campaign (utm tags), state, city tier, language and connection. Accounts, payers and revenue count each person once, at their first visit."
         actions={<RangePicker />}
       />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : !data ? (
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
@@ -64,7 +67,7 @@ export default function AdminAcquisitionPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <StatCard label="New visitors" icon={<Globe2 />} value={num(data.totals.visitors)} hint={`${pct(data.totals.india, data.totals.visitors, 0)} from India`} />
+            <StatCard tone="views" label="New visitors" icon={<Globe2 />} value={num(data.totals.visitors)} hint={`${pct(data.totals.india, data.totals.visitors, 0)} from India`} />
             <StatCard
               label="Top channel"
               icon={<Megaphone />}

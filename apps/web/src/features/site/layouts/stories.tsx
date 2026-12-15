@@ -225,7 +225,7 @@ export function StoriesLayout({ doc, started }: { doc: SiteDoc; started: boolean
         }}
       >
         <div className="absolute inset-0 mx-auto max-w-[520px] overflow-hidden" style={{ background: story.bg }}>
-          {story.photo?.src && <KitImg key={story.id} photo={story.photo} className="inv-story-photo absolute inset-0 size-full" eager />}
+          {story.photo?.src && <KitImg key={`${story.id}-photo`} photo={story.photo} className="inv-story-photo absolute inset-0 size-full" eager />}
           {story.photo?.src && <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/55" />}
 
           {/* Progress bars */}

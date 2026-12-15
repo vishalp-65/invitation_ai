@@ -10,10 +10,11 @@ import {
   type EmailTemplateInfo,
   type ProductCode,
 } from '@cardai/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { ArrowLeft, CalendarClock, Copy, FilePlus2, FlaskConical, Mail, Pencil, Plus, Send, ShieldBan, Trash2, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { LoadError } from '@/components/ui/load-error';
 import { PageSkeleton } from '@/components/ui/skeletons';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -41,13 +42,14 @@ import {
   TypeDot,
   TestRecipientsInput,
   TypePicker,
+  useDebounced,
   useTestRecipients,
   type AudienceDraft,
   type Locale,
   type MessageDraft,
   type Rendered,
 } from '@/features/admin/emails/shared';
-import { Badge, dateTime, Empty, fromLocalInput, num, PageHeader, pct, Segmented, shortDate, Skeleton, Table, toLocalInput } from '@/features/admin/ui';
+import { Badge, dateTime, Empty, fromLocalInput, num, PageHeader, pct, Segmented, shortDate, Skeleton, statusWord, Table, toLocalInput } from '@/features/admin/ui';
 import { api } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm';
 
@@ -86,7 +88,7 @@ const STATUS_TONE: Record<EmailCampaignDto['status'], 'good' | 'warn' | 'neutral
   failed: 'bad',
 };
 const statusLabel = (c: EmailCampaignDto) =>
-  c.status === 'sending' ? 'Sending…' : c.status === 'scheduled' ? `Scheduled · ${dateTime(c.scheduledAt)}` : c.status[0]!.toUpperCase() + c.status.slice(1);
+  c.status === 'sending' ? 'Sending…' : c.status[0]!.toUpperCase() + c.status.slice(1);
 
 export default function AdminEmailsPage() {
   return (
@@ -186,11 +188,11 @@ function Templates({ items }: { items?: EmailTemplateInfo[] }) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[16rem_1fr]">
-      <nav aria-label="Email templates" className="flex flex-col gap-5 border border-ink/10 bg-ink/[0.015] p-4 lg:self-start">
+      <nav aria-label="Email templates" className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4 lg:self-start">
         {!items && <Skeleton className="h-64" />}
         {groups.map(([group, list]) => (
           <div key={group}>
-            <p className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-ink-soft">{group}</p>
+            <p className="mb-1.5 text-[0.8125rem] font-medium text-ink">{group}</p>
             <div className="flex flex-col">
               {list.map((t) => (
                 <button
@@ -198,7 +200,7 @@ function Templates({ items }: { items?: EmailTemplateInfo[] }) {
                   type="button"
                   onClick={() => setKind(t.kind)}
                   aria-current={selected === t.kind}
-                  className={clsx('border-l-2 px-3 py-1.5 text-left text-[0.875rem] transition-colors', selected === t.kind ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink')}
+                  className={clsx('border-l-2 px-3 py-1.5 text-left text-[0.875rem] transition-colors', selected === t.kind ? 'border-primary font-medium text-primary' : 'border-transparent text-ink-soft hover:text-ink')}
                 >
                   {t.label}
                 </button>
@@ -217,18 +219,22 @@ function Templates({ items }: { items?: EmailTemplateInfo[] }) {
 
 // ---------------- Suppression list ----------------
 
+const REASON_LABEL: Record<string, string> = { bounced: 'Bounced', complained: 'Marked as spam', manual: 'Added by hand' };
+
 function Suppressions() {
   const qc = useQueryClient();
   const [q, setQ] = useState('');
   const [add, setAdd] = useState('');
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'suppressions', q],
-    queryFn: () => api<EmailSuppressionDto[]>(`/admin/emails/suppressions${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  const term = useDebounced(q.trim(), 300);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin', 'suppressions', term],
+    queryFn: () => api<EmailSuppressionDto[]>(`/admin/emails/suppressions${term ? `?q=${encodeURIComponent(term)}` : ''}`),
+    placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'suppressions'] });
 
   return (
-    <section className="border border-ink/10 bg-ink/[0.015]">
+    <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
         <div>
           <h2 className="text-[0.9375rem] font-medium">Blocked addresses</h2>
@@ -256,7 +262,9 @@ function Suppressions() {
       <div className="border-b border-ink/10 px-5 py-3">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search addresses" className="h-9 max-w-xs" aria-label="Search blocked addresses" />
       </div>
-      {isLoading ? (
+      {!data && isError ? (
+        <LoadError className="m-5" onRetry={refetch} />
+      ) : isLoading ? (
         <Skeleton className="m-5 h-24" />
       ) : !data?.length ? (
         <div className="p-5">
@@ -270,7 +278,7 @@ function Suppressions() {
             <tr key={s.email}>
               <td className="font-mono text-[0.8125rem]">{s.email}</td>
               <td>
-                <Badge tone={s.reason === 'complained' ? 'bad' : s.reason === 'bounced' ? 'warn' : 'neutral'}>{s.reason}</Badge>
+                <Badge tone={s.reason === 'complained' ? 'bad' : s.reason === 'bounced' ? 'warn' : 'neutral'}>{REASON_LABEL[s.reason] ?? statusWord(s.reason)}</Badge>
               </td>
               <td className="whitespace-nowrap text-ink-soft">{shortDate(s.createdAt)}</td>
               <td className="text-right">
@@ -295,9 +303,19 @@ function Suppressions() {
 
 // ---------------- Campaigns ----------------
 
+/** Share on top, the count it stands for below. */
+function Rate({ n, of }: { n: number; of: number }) {
+  return (
+    <>
+      {pct(n, of)}
+      <span className="block text-xs text-ink-soft">{num(n)} people</span>
+    </>
+  );
+}
+
 function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPrefillUsed: () => void }) {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'campaigns'],
     queryFn: () => api<EmailCampaignDto[]>('/admin/emails/campaigns'),
     // Poll only while something is going out, for the progress counter.
@@ -329,15 +347,15 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
   return (
     <div className="flex flex-col gap-5">
       {picking && (
-        <section className="border border-ink/10 bg-ink/[0.015] p-5">
+        <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">Start from</p>
+            <p className="text-[0.8125rem] font-medium text-ink">Start from</p>
             <button type="button" onClick={() => setPicking(false)} aria-label="Close" className="text-ink-soft hover:text-ink">
               <X className="size-4" />
             </button>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            <button type="button" onClick={() => begin(null)} className="flex items-center gap-3 border border-dashed border-ink/20 p-4 text-left transition-colors hover:border-ink/40">
+            <button type="button" onClick={() => begin(null)} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/20 p-4 text-left transition-colors hover:border-primary/50">
               <FilePlus2 className="size-4 text-ink-soft" />
               <span>
                 <span className="block text-[0.875rem] font-medium">Blank email</span>
@@ -345,7 +363,7 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
               </span>
             </button>
             {CAMPAIGN_PRESETS.map((p) => (
-              <button key={p.id} type="button" onClick={() => begin({ preset: p })} className="flex flex-col gap-1 border border-ink/10 p-4 text-left transition-colors hover:border-ink/30">
+              <button key={p.id} type="button" onClick={() => begin({ preset: p })} className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-ink/10 p-4 text-left transition-colors hover:border-primary/50">
                 <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                   <TypeDot type={p.message.type} /> {p.label}
                 </span>
@@ -355,7 +373,7 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
           </div>
         </section>
       )}
-      <section className="border border-ink/10 bg-ink/[0.015]">
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
           <div>
             <h2 className="text-[0.9375rem] font-medium">Emails sent by hand</h2>
@@ -365,7 +383,9 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
             <Plus className="size-4" /> New email
           </Button>
         </header>
-        {isLoading ? (
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading ? (
           <Skeleton className="m-5 h-32" />
         ) : !data?.length ? (
           <div className="px-5 py-5">
@@ -374,7 +394,7 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
             </Empty>
           </div>
         ) : (
-          <Table head={['Email', 'Type', 'Audience', 'Status', 'Sent', 'Opened', 'Clicked', 'Date', '']}>
+          <Table head={['Email', 'Type and audience', 'Status', 'Sent', 'Opened', 'Clicked', '']}>
             {data.map((c) => {
               const base = c.deliveredCount || c.sentCount;
               const live = c.status === 'sent' || c.status === 'sending';
@@ -384,14 +404,17 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
                     <p className="truncate font-medium">{c.subject}</p>
                     {c.couponCode && <p className="font-mono text-xs tracking-wide text-ink-soft">{c.couponCode}</p>}
                   </td>
-                  <td className="whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 text-ink-soft">
+                  <td className="max-w-52 whitespace-nowrap">
+                    <span className="flex items-center gap-1.5">
                       <TypeDot type={c.type} /> {NOTIFICATION_TYPE_INFO[c.type]?.label ?? c.type}
                     </span>
+                    <span className="block truncate text-xs text-ink-soft" title={describeAudience(c.audienceSpec)}>
+                      {describeAudience(c.audienceSpec)}
+                    </span>
                   </td>
-                  <td className="max-w-52 truncate text-ink-soft">{describeAudience(c.audienceSpec)}</td>
-                  <td>
+                  <td className="whitespace-nowrap">
                     <Badge tone={STATUS_TONE[c.status]}>{statusLabel(c)}</Badge>
+                    <span className="mt-0.5 block text-xs text-ink-soft">{c.status === 'scheduled' ? dateTime(c.scheduledAt) : shortDate(c.sentAt ?? c.scheduledAt ?? c.createdAt)}</span>
                   </td>
                   <td className="whitespace-nowrap tabular-nums">
                     {live || c.status === 'failed' ? `${num(c.sentCount)} / ${num(c.recipientCount)}` : '—'}
@@ -401,12 +424,11 @@ function Campaigns({ prefill, onPrefillUsed }: { prefill: Prefill | null; onPref
                         {c.whatsappFailedCount ? ` · ${num(c.whatsappFailedCount)} failed` : ''}
                       </span>
                     )}
-                    {c.failedCount > 0 && <span className="ml-1.5 text-sindoor">({num(c.failedCount)} retrying)</span>}
+                    {c.failedCount > 0 && <span className="block text-xs text-sindoor">{num(c.failedCount)} retrying</span>}
                     {c.bouncedCount > 0 && <span className="block text-xs text-ink-soft">{num(c.bouncedCount)} bounced</span>}
                   </td>
-                  <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.openedCount, base)} · ${num(c.openedCount)}` : '—'}</td>
-                  <td className="whitespace-nowrap tabular-nums">{live && base ? `${pct(c.clickedCount, base)} · ${num(c.clickedCount)}` : '—'}</td>
-                  <td className="whitespace-nowrap text-ink-soft">{shortDate(c.sentAt ?? c.scheduledAt ?? c.createdAt)}</td>
+                  <td className="whitespace-nowrap tabular-nums">{live && base ? <Rate n={c.openedCount} of={base} /> : '—'}</td>
+                  <td className="whitespace-nowrap tabular-nums">{live && base ? <Rate n={c.clickedCount} of={base} /> : '—'}</td>
                   <td className="whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1.5">
                       {c.status !== 'draft' && (
@@ -579,7 +601,7 @@ function Composer({ campaign, prefill, onClose, onChanged }: { campaign: EmailCa
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft hover:text-ink">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink">
           <ArrowLeft className="size-3.5" /> All emails
         </button>
         <div className="flex items-center gap-2">
@@ -593,7 +615,7 @@ function Composer({ campaign, prefill, onClose, onChanged }: { campaign: EmailCa
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,27rem)_1fr]">
-        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4 border border-ink/10 bg-ink/[0.015] p-5">
+        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5">
           <Group n="01" title="Type">
             <TypePicker value={d.type} onChange={(type) => patch({ type })} />
           </Group>

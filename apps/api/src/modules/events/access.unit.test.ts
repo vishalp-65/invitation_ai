@@ -9,7 +9,7 @@ function fakeDb(event: { id: string; userId: string } | undefined, member?: { ro
   const chain = { from: () => chain, where: () => Promise.resolve(results.shift() ?? []) };
   return { select: () => chain };
 }
-const svc = (db: unknown) => new EventsService(db as never, {} as never, {} as never, {} as never);
+const svc = (db: unknown) => new EventsService(db as never, {} as never, {} as never, {} as never, {} as never);
 
 describe('co-host access', () => {
   it('ranks roles', () => {

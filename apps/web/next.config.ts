@@ -70,7 +70,8 @@ const config: NextConfig = {
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
           ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]),
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self)' },
+          // Camera: the check-in page scans guests' QR passes. Microphone: voice input when creating.
+          { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(), microphone=(self)' },
         ],
       },
       {

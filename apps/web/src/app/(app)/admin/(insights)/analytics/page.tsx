@@ -2,8 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Clock, MousePointerClick, Repeat, Smartphone } from 'lucide-react';
-import { BarList, Heatmap, TrendChart } from '@/features/admin/charts';
+import { BarList, Heatmap, TrendChart } from '@/components/ui/charts';
 import { Card, EVENT_LABELS, num, PageHeader, pct, RangePicker, Skeleton, StatCard, useRange } from '@/features/admin/ui';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 
 interface Behaviour {
@@ -34,14 +35,16 @@ function fillDays(rows: Array<{ day: string; users: number }>, days: number) {
 export default function AdminBehaviourPage() {
   const [range] = useRange();
   const days = range === '7d' ? 7 : range === '90d' ? 90 : 30;
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'behaviour', range], queryFn: () => api<Behaviour>(`/admin/analytics/behaviour?range=${range}`) });
+  const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'behaviour', range], queryFn: () => api<Behaviour>(`/admin/analytics/behaviour?range=${range}`) });
   const phone = data?.devices.find((d) => d.device === 'mobile')?.visitors ?? 0;
   const allDevices = data?.devices.reduce((s, d) => s + d.visitors, 0) ?? 0;
 
   return (
     <>
       <PageHeader title="User behaviour" description="What people do on the site, where they come from and when. Tracked first-party, no third parties." actions={<RangePicker />} />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : !data ? (
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
@@ -53,7 +56,7 @@ export default function AdminBehaviourPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <StatCard label="Sessions" icon={<MousePointerClick className="size-4" />} value={num(data.sessions.count)} hint={`${data.sessions.avgEvents} actions per session`} />
+            <StatCard tone="views" label="Sessions" icon={<MousePointerClick className="size-4" />} value={num(data.sessions.count)} hint={`${data.sessions.avgEvents} actions per session`} />
             <StatCard label="Avg. session" icon={<Clock className="size-4" />} value={`${data.sessions.avgMinutes} min`} hint="First to last action" />
             <StatCard label="On phones" icon={<Smartphone className="size-4" />} value={pct(phone, allDevices, 0)} hint={`${num(phone)} of ${num(allDevices)} visitors`} />
             <StatCard label="Came back" icon={<Repeat className="size-4" />} value={pct(data.retention.returned, data.retention.cohort, 0)} hint={`${num(data.retention.returned)} of ${num(data.retention.cohort)} new users returned on a later day`} />

@@ -118,6 +118,8 @@ export class OpenRouterClient {
       { role: 'user', content: opts.user },
     ];
 
+    // Both tries are paid for, so the cost reported is their sum.
+    let spentUsd: number | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await this.request<{
         model?: string;
@@ -143,7 +145,8 @@ export class OpenRouterClient {
 
       const raw = res.choices[0]?.message.content ?? '';
       const parsed = opts.schema.safeParse(safeJson(raw));
-      const usage: Usage = { costUsd: res.usage?.cost ?? null, model: res.model ?? null };
+      if (res.usage?.cost != null) spentUsd = (spentUsd ?? 0) + res.usage.cost;
+      const usage: Usage = { costUsd: spentUsd, model: res.model ?? null };
       if (parsed.success) return { data: parsed.data, usage };
 
       messages.push(
@@ -223,8 +226,10 @@ export class OpenRouterClient {
     };
   }
 
+  /** Finished files. The API key goes along only to OpenRouter itself, never to another file host. */
   async download(url: string): Promise<Buffer> {
-    const res = await fetch(url, { headers: this.headers(), signal: AbortSignal.timeout(120_000) });
+    const own = new URL(url).origin === new URL(this.baseUrl).origin;
+    const res = await fetch(url, { headers: own ? this.headers() : undefined, signal: AbortSignal.timeout(120_000) });
     if (!res.ok) throw new OpenRouterError(`Download failed (${res.status})`, res.status);
     return Buffer.from(await res.arrayBuffer());
   }

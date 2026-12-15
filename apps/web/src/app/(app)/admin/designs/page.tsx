@@ -6,6 +6,8 @@ import { clsx } from 'clsx';
 import { Clapperboard, Eye, Film, Globe, Play, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { qk } from '@/lib/hooks';
+import { LoadError } from '@/components/ui/load-error';
 import { DesignPoster } from '@/components/invite/design-poster';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -41,7 +43,7 @@ const KEY = ['admin', 'designs'];
  */
 export default function AdminDesignsPage() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: KEY, queryFn: () => api<DesignRow[]>('/admin/designs') });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: KEY, queryFn: () => api<DesignRow[]>('/admin/designs') });
   const [filter, setFilter] = useState<Filter>('all');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export default function AdminDesignsPage() {
     try {
       const rows = await api<DesignRow[]>('/admin/designs', { method: 'PATCH', json: { ids, ...patch } });
       qc.setQueryData(KEY, rows);
-      void qc.invalidateQueries({ queryKey: ['offers'] });
+      void qc.invalidateQueries({ queryKey: qk.offers });
       toast.success(ok);
       setPicked(new Set());
     } catch (e) {
@@ -86,7 +88,9 @@ export default function AdminDesignsPage() {
         description="The painted design packs behind every video invite and invitation website, and the demos on the landing page. Hide a pack, take it off the landing page, or feature it first. Changes go live within a minute."
       />
 
-      {isLoading ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : isLoading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="aspect-[4/5]" />
@@ -128,13 +132,13 @@ export default function AdminDesignsPage() {
                 const design = getSiteDesign(d.id);
                 const on = picked.has(d.id);
                 return (
-                  <li key={d.id} className={clsx('flex flex-col border bg-ink/[0.015] transition-colors', on ? 'border-ink' : 'border-ink/10', d.hidden && 'opacity-70')}>
+                  <li key={d.id} className={clsx('flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition-colors', on ? 'border-primary' : 'border-ink/10', d.hidden && 'opacity-70')}>
                     <div className="relative aspect-video overflow-hidden border-b border-ink/10">
                       {design && <DesignPoster design={design} still />}
-                      <label className="absolute left-2 top-2 grid size-8 cursor-pointer place-items-center bg-ivory/90">
+                      <label className="absolute left-2 top-2 grid size-8 cursor-pointer place-items-center rounded-[6px] bg-surface/90">
                         <input
                           type="checkbox"
-                          className="size-4 accent-[var(--color-ink)]"
+                          className="size-4 accent-[var(--color-primary)]"
                           checked={on}
                           aria-label={`Select ${d.name}`}
                           onChange={() => setPicked((s) => {
@@ -145,14 +149,14 @@ export default function AdminDesignsPage() {
                           })}
                         />
                       </label>
-                      <div className="absolute right-2 top-2 flex gap-1">
+                      <div className="absolute right-2 top-2 flex gap-1 [&>span]:rounded-full [&>span]:bg-surface">
                         {d.featured && <Badge tone="info">Featured</Badge>}
                         {d.hidden ? <Badge tone="bad">Hidden</Badge> : d.hideShowcase ? <Badge tone="warn">Off landing</Badge> : <Badge tone="good">Live</Badge>}
                       </div>
                       <button
                         type="button"
                         onClick={() => setPreview(d.id)}
-                        className="absolute bottom-2 right-2 inline-flex h-8 items-center gap-1.5 bg-ivory/90 px-3 text-xs text-ink transition-colors hover:bg-ivory"
+                        className="absolute bottom-2 right-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-surface/90 px-3 text-xs text-ink transition-colors hover:bg-surface"
                       >
                         <Play className="size-3.5" /> Preview
                       </button>
@@ -216,7 +220,7 @@ export default function AdminDesignsPage() {
 
       {previewDesign && (
         <Dialog open onClose={() => setPreview(null)} title={previewDesign.name} size="lg" focusField={false}>
-          <div className="relative aspect-video overflow-hidden border border-ink/10">
+          <div className="relative aspect-video overflow-hidden rounded-[var(--radius-control)] border border-ink/10">
             <DesignPoster design={previewDesign} />
           </div>
           <p className="mt-3 text-sm text-ink-soft">{previewDesign.blurb}. The same scene drives the 9:16 video and the invitation website.</p>
@@ -228,9 +232,9 @@ export default function AdminDesignsPage() {
 
 function Use({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border border-ink/10 py-1.5">
-      <dd className="font-display text-lg tabular-nums leading-none">{num(value)}</dd>
-      <dt className="mt-1 font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-ink-soft">{label}</dt>
+    <div className="rounded-[var(--radius-control)] border border-ink/10 py-1.5">
+      <dd className="font-display text-lg leading-none">{num(value)}</dd>
+      <dt className="mt-1 text-xs text-ink-soft">{label}</dt>
     </div>
   );
 }

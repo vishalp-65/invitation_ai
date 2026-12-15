@@ -1,24 +1,12 @@
 'use client';
 
-import { BUILTIN_TEMPLATES, designDataFrom, sampleInviteProps, type DesignData, type DesignPage, type TemplateDefinition } from '@cardai/shared';
+import type { DesignPage, TemplateDefinition } from '@cardai/shared';
 import { clsx } from 'clsx';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useState } from 'react';
-import { DesignView } from '@/components/design/design-view';
 
-let sample: DesignData | null = null;
-/** Sample wedding details for live thumbnails of admin-published templates (built once). */
-export function sampleDesignData(): DesignData {
-  if (sample) return sample;
-  const s = sampleInviteProps(BUILTIN_TEMPLATES[0]!, 'en');
-  sample = designDataFrom({
-    content: s.content,
-    functions: s.functions.map((f, i) => ({ name: f.name, startsAt: `2026-12-${12 + i}T19:00:00+05:30`, venueName: f.venue, venueAddress: f.address ?? undefined })),
-    language: 'en',
-    eventType: s.eventType,
-  });
-  return sample;
-}
+const LiveCover = dynamic(() => import('./live-cover').then((m) => m.LiveCover), { loading: () => <div className="skeleton size-full !rounded-none" /> });
 
 export function coverOf(doc: NonNullable<TemplateDefinition['doc']>): DesignPage {
   return doc.pages.find((p) => p.id === 'cover') ?? doc.pages[0]!;
@@ -33,7 +21,7 @@ export function TemplateCover({ id, name, coverPage, className, sizes = '160px',
   if (coverPage) {
     return (
       <div className={clsx('aspect-[9/16] w-full overflow-hidden bg-mist', className)}>
-        <DesignView page={coverPage as DesignPage} data={sampleDesignData()} language="en" lazy />
+        <LiveCover page={coverPage as DesignPage} />
       </div>
     );
   }

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { api, ApiError } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import { track } from '@/lib/track';
 import { useL } from '@/lib/use-l';
 import { Panel } from './panel-ui';
@@ -51,10 +52,9 @@ export function FamilyReview({ event }: { event: EventDto }) {
   const copy = async () => {
     const url = link.data?.url ?? (await open.mutateAsync(false)).url;
     if (!url) return;
-    await navigator.clipboard.writeText(url).then(() => {
-      track('review_link', { props: { via: 'copy' } });
-      toast.success(L('Link copied'));
-    });
+    if (!(await copyText(url))) return;
+    track('review_link', { props: { via: 'copy' } });
+    toast.success(L('Link copied'));
   };
 
   // The dashboard checklist links here (#family-review): bring the panel into view once it is drawn.
@@ -71,14 +71,14 @@ export function FamilyReview({ event }: { event: EventDto }) {
       title={L('Ask family to review')}
       description={L('Send a preview to Papa, Mummy or anyone in the family. They can say “looks good” or suggest a change, without signing in.')}
     >
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button onClick={() => void sendOnWhatsApp()} loading={open.isPending && !link.data?.url}>
           <WhatsAppIcon className="size-4" />
           {L('Send for review on WhatsApp')}
         </Button>
         <Button variant="line" onClick={() => void copy()} aria-label={L('Copy review link')}>
           <Copy className="size-4" aria-hidden />
-          <span className="max-sm:hidden">{L('Copy link')}</span>
+          {L('Copy link')}
         </Button>
       </div>
 
@@ -106,7 +106,7 @@ export function FamilyReview({ event }: { event: EventDto }) {
                     <strong className="font-medium">{f.name}</strong> {f.verdict === 'approve' ? L('says it looks good') : L('suggested a change')}
                     {f.message && <span className="mt-0.5 block whitespace-pre-line text-ink-soft">{f.message}</span>}
                   </span>
-                  <time className="shrink-0 font-mono text-[0.6875rem] text-ink-soft" dateTime={f.createdAt}>
+                  <time className="shrink-0 text-xs text-ink-soft" dateTime={f.createdAt}>
                     {new Date(f.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                   </time>
                 </li>

@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api';
 import { buy } from '@/lib/checkout';
 import { qk } from '@/lib/hooks';
-import { useOffers } from '@/lib/offers';
+import { useOffers, useProducts } from '@/lib/offers';
 import { track } from '@/lib/track';
 import { controlClass } from '@/components/ui/field';
 import { Panel, StatusPill } from './panel-ui';
@@ -50,7 +50,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
   const t = useTranslations('upgrade');
   const [busy, setBusy] = useState<string | null>(null);
   const { data: offers } = useOffers();
-  const products = offers!.products;
+  const products = useProducts();
   // Admin-made plans first (they are usually the campaign bundle), then add-ons after the built-in ones.
   const codes = [
     ...customPlans(products, 'plan').map((p) => p.code),
@@ -193,7 +193,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                 className={clsx(
                   'flex flex-col rounded-[var(--radius-card)] border p-5',
                   hl
-                    ? 'border-plum bg-plum text-white sm:col-span-2 lg:col-span-1 lg:row-span-2 dark:border-gold/40 dark:bg-plum-deep'
+                    ? 'border-[#8c2f6e] bg-[#8c2f6e] text-white sm:col-span-2 lg:col-span-1 lg:row-span-2'
                     : 'border-ink/10 bg-surface',
                   owned && 'opacity-80',
                 )}
@@ -203,7 +203,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                   {owned ? (
                     <StatusPill tone="leaf">{t('unlocked')}</StatusPill>
                   ) : hl ? (
-                    <span className="whitespace-nowrap bg-ink px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-widest text-ivory">
+                    <span className="whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5 text-xs text-white">
                       {t('bestValue')}
                     </span>
                   ) : (

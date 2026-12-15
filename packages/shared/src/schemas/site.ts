@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { EventContent, EventFunctionDto, EventSettings } from './events.js';
 import type { LayoutId, Theme } from '../templates/types.js';
 import type { GuestStay, SiteDoc } from '../site/schema.js';
+import type { SubmitRsvpInput } from './guests.js';
 import type { SiteTier } from '../site/tiers.js';
 
 export interface SiteUpdateDto {
@@ -18,6 +19,9 @@ export interface SiteWishDto {
   message: string;
   createdAt: string;
 }
+
+/** What a guest answered before, so opening their link again starts from it. */
+export type GuestReplyDto = Pick<SubmitRsvpInput, 'responses' | 'mealPreference' | 'needsAccommodation' | 'note'>;
 
 /** Everything the public invitation website needs, in one request. */
 export interface PublicSiteDto {
@@ -58,6 +62,8 @@ export interface PublicSiteDto {
     maxPax: number;
     groupLabel: string | null;
     stay: GuestStay | null;
+    /** Their last RSVP from this personal link, if any. */
+    reply: GuestReplyDto | null;
   } | null;
   /** `gifts`: guests can tell the family what shagun they sent (needs a gifts section). */
   /** `branding`: how Noyta is credited (free: sticky bar, Premium: footer line, Royale: none). */

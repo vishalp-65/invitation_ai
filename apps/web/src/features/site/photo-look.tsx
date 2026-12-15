@@ -179,7 +179,7 @@ function cityOf(address: string | null | undefined): string | undefined {
 
 /** Extra room at the top / bottom of the hero for garlands, lights and the lotus pond. */
 const HERO_PAD: Partial<Record<PhotoLookId, { top?: string; bottom?: string }>> = {
-  genda: { top: 'calc(var(--pw) * 0.36)' },
+  genda: { top: 'calc(var(--pw) * 0.42)' },
   roshni: { top: 'calc(var(--pw) * 0.3)' },
   kamal: { bottom: 'calc(var(--pw) * 0.34)' },
   'gulab-bagh': { top: 'max(13svh, calc(var(--pw) * 0.22))', bottom: '14svh' },

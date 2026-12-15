@@ -101,7 +101,7 @@ export function CardUpload({ onDone }: { onDone: () => void }) {
         <ol className="mt-auto grid gap-2.5 text-sm">
           {[t('how1'), t('how2'), t('how3')].map((line, i) => (
             <li key={line} className="flex items-center gap-3">
-              <span className="grid size-6 shrink-0 place-items-center border border-ink/15 font-mono text-[0.6875rem] text-ink-soft">{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center border border-ink/15 text-xs text-ink-soft">{i + 1}</span>
               {line}
             </li>
           ))}
@@ -151,7 +151,7 @@ export function CardUpload({ onDone }: { onDone: () => void }) {
                       <span className="block h-[12%] w-full animate-scan bg-gradient-to-b from-transparent via-gold/50 to-transparent" style={{ animationDelay: `${i * 0.25}s` }} />
                     </span>
                   )}
-                  <span className="absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 font-mono text-[0.625rem] text-white">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-xs text-white">{String(i + 1).padStart(2, '0')}</span>
                   {!working && (
                     <button
                       type="button"
@@ -251,7 +251,7 @@ function Progress({ stage, progress }: { stage: ScanStage; progress?: number }) 
                 {done ? <Check className="size-3 animate-pop" strokeWidth={3} /> : current ? <span className="size-1.5 animate-pulse rounded-full bg-gold" /> : null}
               </span>
               <span className="flex-1">{t(`stage_${s.id}`)}</span>
-              {current && s.id === 'ocr' && progress != null && <span className="font-mono text-xs tabular-nums text-ink-soft">{Math.round(progress * 100)}%</span>}
+              {current && s.id === 'ocr' && progress != null && <span className="text-xs tabular-nums text-ink-soft">{Math.round(progress * 100)}%</span>}
             </li>
           );
         })}

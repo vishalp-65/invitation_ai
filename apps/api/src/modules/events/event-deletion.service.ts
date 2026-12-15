@@ -2,11 +2,12 @@ import { and, eq, events, sql, type Database, type RenderOutput } from '@cardai/
 import { eventSettingsSchema } from '@cardai/shared';
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../common/auth.decorators.js';
-import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
+import type { DbExecutor, Tx } from '../../common/db.js';
+import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
 import { thumbKeyFor } from '../media/image-process.js';
 import { ShortLinksService } from '../short-links/short-links.service.js';
-import { SitesService } from '../sites/sites.service.js';
 import { EventsService } from './events.service.js';
+import { PublicSiteCache } from './public-site-cache.js';
 
 /** A checkout opened this recently may still be paid; deleting now would take money for nothing. */
 const OPEN_CHECKOUT_MINUTES = 15;
@@ -14,7 +15,21 @@ const OPEN_CHECKOUT_MINUTES = 15;
 const FILE_DELETES_AT_ONCE = 10;
 const UUID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
-type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+/** What an emptied event row keeps: nothing personal, and a slug nobody else will ever want. */
+export function blankEvent(eventId: string, word: 'deleted' | 'erased') {
+  return {
+    title: 'Deleted invitation',
+    content: {} as never,
+    settings: eventSettingsSchema.parse({}),
+    design: null,
+    site: null,
+    status: 'archived' as const,
+    slug: `${word}-${eventId.replaceAll('-', '')}`,
+    shortCode: null,
+    sitePasswordHash: null,
+    updatedAt: new Date(),
+  };
+}
 
 /**
  * The host deleting their invitation: permanent, and its links are free for anyone at once.
@@ -29,10 +44,10 @@ export class EventDeletionService {
 
   constructor(
     @Inject(DB) private readonly db: Database,
-    @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE) private readonly storage: S3Storage,
     private readonly events: EventsService,
     private readonly links: ShortLinksService,
+    private readonly siteCache: PublicSiteCache,
   ) {}
 
   async remove(user: AuthUser, eventId: string): Promise<{ ok: true }> {
@@ -44,46 +59,56 @@ export class EventDeletionService {
       // Locks the row, so a double tap deletes once.
       const [live] = await tx
         .update(events)
-        .set({
-          title: 'Deleted invitation',
-          content: {} as never,
-          settings: eventSettingsSchema.parse({}),
-          design: null,
-          site: null,
-          status: 'archived',
-          slug: `deleted-${eventId.replaceAll('-', '')}`,
-          shortCode: null,
-          sitePasswordHash: null,
-          deletedAt: new Date(),
-          updatedAt: new Date(),
-        })
+        .set({ ...blankEvent(eventId, 'deleted'), deletedAt: new Date() })
         .where(and(eq(events.id, eventId), sql`${events.deletedAt} is null`))
         .returning({ id: events.id });
       if (!live) throw new NotFoundException('Event not found');
       // Again under the row lock: a checkout started since the first look rolls the delete back.
       await this.refuseIfMoneyPending(tx, eventId);
-      return this.erase(tx, eventId, event.userId);
+      return this.empty(tx, eventId, event.userId);
     });
 
-    await Promise.all([this.links.forgetCodes(codes), this.redis.del(SitesService.cacheKey(event.slug))]).catch((err: unknown) =>
-      this.logger.warn({ err, eventId }, 'cache not cleared after delete; it expires within minutes'),
-    );
-    // Files go after the database commit; a failed delete only leaves an orphaned object.
-    void this.deleteFiles(eventId, files);
+    await this.forgetLinks(codes, [event.slug]);
+    void this.deleteFiles(files, `Delete ${eventId}`);
     return { ok: true };
   }
 
-  private async deleteFiles(eventId: string, keys: string[]): Promise<void> {
+  /** Deletes the row as well, for an invitation with no order records. Returns how many files went. */
+  async purge(event: { id: string; slug: string; userId: string }): Promise<number> {
+    const codes = await this.links.codesOfEvent(event.id);
+    const files = await this.db.transaction(async (tx) => {
+      const keys = await this.empty(tx, event.id, event.userId);
+      await tx.delete(events).where(eq(events.id, event.id));
+      return keys;
+    });
+    await this.forgetLinks(codes, [event.slug]);
+    void this.deleteFiles(files, `Purge ${event.id}`);
+    return files.length;
+  }
+
+  /** Drops the cached redirects and website pages of invitations that are gone. */
+  async forgetLinks(codes: string[], slugs: string[]): Promise<void> {
+    await Promise.all([this.links.forgetCodes(codes), this.siteCache.forget(...slugs)]).catch((err: unknown) =>
+      this.logger.warn({ err }, 'link cache not cleared; it expires within minutes'),
+    );
+  }
+
+  /**
+   * Removes stored files, a few at a time. Call it after the database commit: a failed delete then
+   * only leaves an orphaned object. Never throws; `label` names the job in the log.
+   */
+  async deleteFiles(files: string[], label: string): Promise<void> {
+    const keys = [...new Set(files)];
     let next = 0;
     let failed = 0;
     const lane = async () => {
       while (next < keys.length) await this.storage.delete(keys[next++]!).catch(() => void failed++);
     };
     await Promise.all(Array.from({ length: Math.min(FILE_DELETES_AT_ONCE, keys.length) }, lane));
-    if (failed) this.logger.warn(`Delete ${eventId}: ${failed} file(s) could not be removed`);
+    if (failed) this.logger.warn(`${label}: ${failed} file(s) could not be removed`);
   }
 
-  private async refuseIfMoneyPending(db: Pick<Database, 'execute'> | Tx, eventId: string): Promise<void> {
+  private async refuseIfMoneyPending(db: DbExecutor, eventId: string): Promise<void> {
     const res = await db.execute(sql`
       select
         exists(select 1 from print_orders where event_id = ${eventId} and status not in ('delivered', 'cancelled')) as printing,
@@ -98,8 +123,12 @@ export class EventDeletionService {
     }
   }
 
-  /** Removes everything hanging off the event and returns the storage keys to delete. */
-  private async erase(tx: Tx, eventId: string, ownerId: string): Promise<string[]> {
+  /**
+   * Removes everything hanging off the event (guests, replies, gifts, files, links…) and returns the
+   * storage keys to delete once the transaction commits. The event row itself is the caller's: a
+   * host's delete blanks it, erasing an account deletes or blanks it.
+   */
+  async empty(tx: Tx, eventId: string, ownerId: string): Promise<string[]> {
     // First, while co-hosts and files are still listed: it decides which files survive.
     await this.detachAssetsUsedElsewhere(tx, eventId, ownerId);
 

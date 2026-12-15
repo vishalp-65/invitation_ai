@@ -115,7 +115,7 @@ function ShapeIcon({ shape }: { shape: PhotoBgShape }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="mt-4">
-      <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+      <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
         {title}
       </legend>
       {children}
@@ -334,7 +334,7 @@ export function PhotoBgCard({
                       <label className="min-w-0 flex-1 text-sm">
                         <span className="flex justify-between text-ink-soft">
                           {L('Size')}{' '}
-                          <span className="font-mono text-xs">{Math.round(spec.size)}%</span>
+                          <span className="text-xs">{Math.round(spec.size)}%</span>
                         </span>
                         <RangeInput
                           min={30}
@@ -508,7 +508,7 @@ export function PhotoBgCard({
   return compact ? (
     <div>{body}</div>
   ) : (
-    <section className="rounded-[12px] border border-ink/10 p-4">{body}</section>
+    <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6">{body}</section>
   );
 }
 

@@ -10,6 +10,7 @@ export * from './families-heritage.js';
 export * from './families-atelier.js';
 export * from './families-celebration.js';
 export * from './families-occasions.js';
+export * from './occasion-headliners.js';
 export * from './photo-pool.js';
 export * from './paid.js';
 export * from './ops.js';

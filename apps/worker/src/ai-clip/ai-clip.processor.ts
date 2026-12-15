@@ -1,5 +1,5 @@
 import { clipPrompt } from '@cardai/ai';
-import { aiGenerations, and, entitlements, eq, events, mediaAssets, ne, sql } from '@cardai/db';
+import { aiGenerations, and, entitlements, eq, events, inArray, mediaAssets, sql } from '@cardai/db';
 import { AI_CLIP_SECONDS, BUILTIN_TEMPLATES, faithOf, findBuiltinTemplate, getEventType, type AiClipJobData } from '@cardai/shared';
 import type { Job } from 'bullmq';
 import { randomUUID } from 'node:crypto';
@@ -105,18 +105,32 @@ export function createAiClipProcessor(ctx: WorkerContext) {
       log.info('AI clip ready');
     } catch (err) {
       log.error({ err }, 'AI clip failed, refunding credit');
-      // Only the run that actually moves the row to `failed` refunds, so a credit is never returned twice.
-      const [failed] = await ctx.db
-        .update(aiGenerations)
-        .set({ status: 'failed', error: (err as Error).message.slice(0, 500) })
-        .where(and(eq(aiGenerations.id, gen.id), ne(aiGenerations.status, 'failed'), ne(aiGenerations.status, 'completed')))
-        .returning({ id: aiGenerations.id });
-      if (failed) {
-        await ctx.db
-          .update(entitlements)
-          .set({ credits: sql`${entitlements.credits} + 1` })
-          .where(and(eq(entitlements.eventId, gen.eventId), eq(entitlements.feature, 'ai_clip')));
-      }
+      await failClip(ctx, gen.id, (err as Error).message);
     }
   };
+}
+
+/**
+ * Marks a clip failed and returns its credit, in one transaction. Only the call that actually moves
+ * the row refunds, so a credit is never returned twice.
+ */
+async function failClip(ctx: Pick<WorkerContext, 'db'>, generationId: string, reason: string): Promise<void> {
+  await ctx.db.transaction(async (tx) => {
+    const [failed] = await tx
+      .update(aiGenerations)
+      .set({ status: 'failed', error: reason.slice(0, 500) })
+      .where(and(eq(aiGenerations.id, generationId), inArray(aiGenerations.status, ['queued', 'processing'])))
+      .returning({ eventId: aiGenerations.eventId });
+    if (!failed?.eventId) return;
+    await tx
+      .update(entitlements)
+      .set({ credits: sql`${entitlements.credits} + 1` })
+      .where(and(eq(entitlements.eventId, failed.eventId), eq(entitlements.feature, 'ai_clip')));
+  });
+}
+
+/** For a job BullMQ gave up on without running the processor (it stalled too often). */
+export async function settleFailedClip(ctx: Pick<WorkerContext, 'db'>, job: Job<AiClipJobData>): Promise<void> {
+  if ((await job.getState()) !== 'failed') return;
+  await failClip(ctx, job.data.generationId, 'The clip could not be finished.');
 }

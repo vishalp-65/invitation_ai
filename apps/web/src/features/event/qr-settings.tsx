@@ -42,7 +42,7 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
   const set = (patch: Partial<QrSettings>) => save.mutate({ ...qr, ...patch });
 
   return (
-    <section className="rounded-[12px] border border-ink/10 p-4">
+    <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <QrCode className="mt-0.5 size-5 shrink-0" aria-hidden />
         <div className="min-w-0">
@@ -54,7 +54,7 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
       </div>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+        <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
           Show on
         </legend>
         <div className="grid grid-cols-3 gap-2">
@@ -83,7 +83,7 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
       </fieldset>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+        <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
           Opens
         </legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup">
@@ -109,7 +109,7 @@ export function QrSettingsCard({ event, onChange }: { event: EventDto; onChange?
       </fieldset>
 
       <fieldset className="mt-4">
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+        <legend className="mb-2 text-[0.8125rem] font-medium text-ink-soft">
           Corner on the card and video
         </legend>
         <div

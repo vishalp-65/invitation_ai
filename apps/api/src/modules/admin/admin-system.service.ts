@@ -1,22 +1,13 @@
 import {
-  activityDaily,
   adminAlerts,
-  analyticsEvents,
   dataRequests,
   desc,
   eq,
-  events,
   featureFlags,
-  inArray,
-
-  mediaAssets,
   musicTracks,
-  orders,
-  sessions,
   siteMedia,
   sql,
   users,
-  visitorAttribution,
   type Database,
 } from '@cardai/db';
 import {
@@ -35,10 +26,10 @@ import type { z } from 'zod';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { AuthUser } from '../../common/auth.decorators.js';
-import { disabledKey } from '../../common/guards.js';
 import { ENV, type Env } from '../../config/env.js';
-import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
-import { forgetMusicLibrary } from '../media/media.service.js';
+import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
+import { AuditService } from '../audit/audit.service.js';
+import { MediaService } from '../media/media.service.js';
 import { presignUpload } from '../media/upload-signer.js';
 import { ACCESS_TTL_SEC, TokenService } from '../auth/token.service.js';
 import { FlagsService } from '../flags/flags.service.js';
@@ -60,18 +51,15 @@ export class AdminSystemService {
 
   constructor(
     @Inject(DB) private readonly db: Database,
-    @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE) private readonly storage: S3Storage,
     @Inject(ENV) private readonly env: Env,
     private readonly flags: FlagsService,
     private readonly offers: OffersService,
     private readonly tokens: TokenService,
     private readonly ops: OpsService,
+    private readonly library: MediaService,
+    private readonly audit: AuditService,
   ) {}
-
-  private audit(admin: AuthUser, action: string, target?: string, details?: Record<string, unknown>) {
-    void this.db.execute(sql`insert into admin_audit_log (admin_id, action, target, details) values (${admin.id}, ${action}, ${target ?? null}, ${details ? JSON.stringify(details) : null}::jsonb)`).catch(() => undefined);
-  }
 
   // ---------------- Switches ----------------
 
@@ -86,7 +74,7 @@ export class AdminSystemService {
     await this.db.insert(featureFlags).values({ key, ...values }).onConflictDoUpdate({ target: featureFlags.key, set: { ...values, updatedAt: new Date() } });
     this.flags.invalidate();
     this.offers.invalidate();
-    this.audit(admin, input.enabled ? 'flag.on' : 'flag.off', key, { name: key, rolloutPct: input.rolloutPct, message: input.message ?? undefined });
+    this.audit.log(admin, input.enabled ? 'flag.on' : 'flag.off', key, { name: key, rolloutPct: input.rolloutPct, message: input.message ?? undefined });
     return this.listFlags();
   }
 
@@ -94,7 +82,7 @@ export class AdminSystemService {
     if (key in BUILTIN_FLAGS) throw new BadRequestException('Built-in switches cannot be deleted; turn them on or off instead.');
     await this.db.delete(featureFlags).where(eq(featureFlags.key, key));
     this.flags.invalidate();
-    this.audit(admin, 'flag.delete', key, { name: key });
+    this.audit.log(admin, 'flag.delete', key, { name: key });
     return this.listFlags();
   }
 
@@ -106,25 +94,25 @@ export class AdminSystemService {
 
   async resolveAlert(admin: AuthUser, id: string) {
     await this.db.update(adminAlerts).set({ resolvedAt: new Date() }).where(eq(adminAlerts.id, id));
-    this.audit(admin, 'alert.resolve', id);
+    this.audit.log(admin, 'alert.resolve', id);
     return { ok: true };
   }
 
   async runChecks(admin: AuthUser) {
     const raised = await this.ops.check();
-    this.audit(admin, 'ops.check', undefined, { raised: raised.length });
+    this.audit.log(admin, 'ops.check', undefined, { raised: raised.length });
     return { raised: raised.map((a) => ({ kind: a.kind, title: a.title, severity: a.severity })) };
   }
 
   async sendDigest(admin: AuthUser) {
     const r = await this.ops.digest();
-    this.audit(admin, 'ops.digest', undefined, { sentTo: r.sentTo });
+    this.audit.log(admin, 'ops.digest', undefined, { sentTo: r.sentTo });
     return r;
   }
 
   async nightly(admin: AuthUser) {
     const r = await this.ops.nightly();
-    this.audit(admin, 'ops.nightly', undefined, { backfilled: r.backfilled });
+    this.audit.log(admin, 'ops.nightly', undefined, { backfilled: r.backfilled });
     return r;
   }
 
@@ -147,7 +135,7 @@ export class AdminSystemService {
     const ownersAfter = all.filter((a) => !a.disabledAt && (a.id === userId ? list.includes('owner') : a.scopes.includes('owner')));
     if (!ownersAfter.length) throw new ConflictException('Keep at least one owner.');
     await this.db.update(users).set({ adminScopes: list }).where(eq(users.id, userId));
-    this.audit(admin, 'admin.scopes', userId, { scopes: list });
+    this.audit.log(admin, 'admin.scopes', userId, { scopes: list });
     return this.admins();
   }
 
@@ -166,7 +154,7 @@ export class AdminSystemService {
     if (u.role === 'admin') throw new ForbiddenException('You cannot view as another admin.');
     if (u.disabledAt) throw new BadRequestException('This account is disabled.');
     const token = await this.tokens.signAccess({ id: u.id, role: u.role, imp: admin.id }, IMPERSONATION_TTL_SEC);
-    this.audit(admin, 'user.impersonate', userId, { name: u.name ?? u.email });
+    this.audit.log(admin, 'user.impersonate', userId, { name: u.name ?? u.email });
     return { token, label: u.name ?? u.email ?? 'customer' };
   }
 
@@ -201,7 +189,7 @@ export class AdminSystemService {
     await this.db.insert(siteMedia).values({ slot, ...values }).onConflictDoUpdate({ target: siteMedia.slot, set: { ...values, updatedAt: new Date() } });
     if (old && old.storageKey !== key) void this.storage.delete(old.storageKey).catch(() => undefined);
     this.offers.invalidate();
-    this.audit(admin, 'media.update', slot, { name: def.label, bytes: head.bytes });
+    this.audit.log(admin, 'media.update', slot, { name: def.label, bytes: head.bytes });
     return this.media();
   }
 
@@ -209,7 +197,7 @@ export class AdminSystemService {
     const [old] = await this.db.delete(siteMedia).where(eq(siteMedia.slot, slot)).returning();
     if (old) void this.storage.delete(old.storageKey).catch(() => undefined);
     this.offers.invalidate();
-    this.audit(admin, 'media.reset', slot, { name: MEDIA_SLOTS[slot].label });
+    this.audit.log(admin, 'media.reset', slot, { name: MEDIA_SLOTS[slot].label });
     return this.media();
   }
 
@@ -240,8 +228,8 @@ export class AdminSystemService {
     }
     const values = { title: input.title, mood: input.mood, durationSec: input.durationSec, license: input.license, active: input.active, storageKey: input.storageKey ?? existing!.storageKey };
     await this.db.insert(musicTracks).values({ id: input.id, ...values }).onConflictDoUpdate({ target: musicTracks.id, set: values });
-    this.audit(admin, existing ? 'music.update' : 'music.create', input.id, { name: input.title, active: input.active });
-    forgetMusicLibrary();
+    this.audit.log(admin, existing ? 'music.update' : 'music.create', input.id, { name: input.title, active: input.active });
+    this.library.forgetMusicLibrary();
     return this.music();
   }
 
@@ -257,14 +245,14 @@ export class AdminSystemService {
 
   async logRequest(admin: AuthUser, userId: string, kind: 'export' | 'erasure', note?: string | null) {
     const [row] = await this.db.insert(dataRequests).values({ userId, kind, note: note ?? null, handledBy: admin.id }).returning();
-    this.audit(admin, `dpdp.${kind}-request`, userId, { note: note ?? undefined });
+    this.audit.log(admin, `dpdp.${kind}-request`, userId, { note: note ?? undefined });
     return row;
   }
 
   /** Everything we hold about a person, as one JSON file (right to access). */
   async exportData(admin: AuthUser, userId: string) {
     const data = await this.collectData(userId);
-    this.audit(admin, 'dpdp.export', userId, { name: data.profile.name ?? data.profile.email });
+    this.audit.log(admin, 'dpdp.export', userId, { name: data.profile.name ?? data.profile.email });
     await this.db.update(dataRequests).set({ status: 'done', completedAt: new Date() }).where(sql`${dataRequests.userId} = ${userId} and ${dataRequests.kind} = 'export' and ${dataRequests.status} = 'open'`);
     return data;
   }
@@ -306,98 +294,8 @@ export class AdminSystemService {
     };
   }
 
-  /**
-   * Right to erasure. Deletes invitations, guests, RSVPs, files, sessions and analytics; scrubs the
-   * profile. Paid orders stay (amounts and dates only) because tax law requires invoices to be kept,
-   * and their invitations are blanked instead of deleted.
-   */
-  async eraseUser(admin: AuthUser, userId: string) {
-    if (userId === admin.id) throw new ForbiddenException('You cannot erase your own account here.');
-    const result = await this.erase(userId);
-    this.audit(admin, 'dpdp.erase', userId, { invitationsDeleted: result.invitationsDeleted, invitationsBlanked: result.invitationsBlanked, files: result.files });
-    return result;
-  }
-
-  /** The person deleting their own account (Settings → Delete account, confirmed by an emailed code). */
-  async eraseOwnAccount(userId: string) {
-    await this.db.insert(dataRequests).values({ userId, kind: 'erasure', note: 'Self-service deletion' });
-    const result = await this.erase(userId);
-    void this.db.execute(sql`insert into admin_audit_log (admin_id, action, target, details) values (null, 'dpdp.self-erase', ${userId}, ${JSON.stringify({ invitationsDeleted: result.invitationsDeleted, invitationsBlanked: result.invitationsBlanked, files: result.files })}::jsonb)`).catch(() => undefined);
-    return result;
-  }
-
-  private async erase(userId: string) {
-    const [user] = await this.db.select().from(users).where(eq(users.id, userId));
-    if (!user) throw new NotFoundException('User not found');
-    if (user.role === 'admin') throw new ForbiddenException('Remove admin access before erasing this account.');
-
-    const files = await this.db.select({ key: mediaAssets.storageKey }).from(mediaAssets).where(eq(mediaAssets.userId, userId));
-    // Invitations with orders or print orders are kept (blanked): those records must stay.
-    const withOrders = new Set([
-      ...(await this.db.selectDistinct({ id: orders.eventId }).from(orders).where(eq(orders.userId, userId))).map((r) => r.id),
-      ...((await this.db.execute(sql`select distinct event_id as id from print_orders where user_id = ${userId}`)).rows as Array<{ id: string }>).map((r) => r.id),
-    ]);
-    const own = await this.db.select({ id: events.id }).from(events).where(eq(events.userId, userId));
-    const deletable = own.map((e) => e.id).filter((id) => !withOrders.has(id));
-    const keep = own.map((e) => e.id).filter((id) => withOrders.has(id));
-
-    await this.db.transaction(async (tx) => {
-      if (keep.length) {
-        await tx.execute(sql`delete from rsvps where event_id = any(${keep}::uuid[])`);
-        await tx.execute(sql`delete from guests where event_id = any(${keep}::uuid[])`);
-        await tx.execute(sql`delete from site_wishes where event_id = any(${keep}::uuid[])`);
-        await tx.execute(sql`delete from site_updates where event_id = any(${keep}::uuid[])`);
-        await tx.execute(sql`delete from short_aliases where event_id = any(${keep}::uuid[])`);
-        await tx.execute(sql`
-          update events set title = 'Erased invitation', content = '{}'::jsonb, site = null, design = null, status = 'archived',
-                 suspended_at = coalesce(suspended_at, now()), suspended_reason = 'Erased on request', short_code = null,
-                 slug = 'erased-' || replace(id::text, '-', ''), site_password_hash = null
-          where id = any(${keep}::uuid[])`);
-      }
-      if (deletable.length) await tx.delete(events).where(inArray(events.id, deletable));
-      await tx.delete(mediaAssets).where(eq(mediaAssets.userId, userId));
-      await tx.delete(sessions).where(eq(sessions.userId, userId));
-      await tx.delete(analyticsEvents).where(eq(analyticsEvents.userId, userId));
-      await tx.delete(activityDaily).where(eq(activityDaily.userId, userId));
-      await tx.delete(visitorAttribution).where(eq(visitorAttribution.userId, userId));
-      await tx.execute(sql`delete from user_templates where user_id = ${userId}`);
-      await tx
-        .update(users)
-        .set({
-          name: null,
-          email: `erased-${userId.slice(0, 8)}@erased.invalid`,
-          emailVerifiedAt: null,
-          phone: null,
-          googleSub: null,
-          passwordHash: null,
-          avatarUrl: null,
-          adminNote: null,
-          marketingEmails: false,
-          productEmails: false,
-          whatsappOffers: false,
-          whatsappUpdates: false,
-          referredEventId: null,
-          disabledAt: new Date(),
-          role: 'user',
-          adminScopes: [],
-        })
-        .where(eq(users.id, userId));
-      await tx.update(dataRequests).set({ status: 'done', completedAt: new Date() }).where(sql`${dataRequests.userId} = ${userId} and ${dataRequests.kind} = 'erasure' and ${dataRequests.status} = 'open'`);
-    });
-    await this.redis.set(disabledKey(userId), '1', 'EX', ACCESS_TTL_SEC + 60);
-    // Files go after the database commit; a failed delete only leaves an orphaned object.
-    void Promise.allSettled(files.map((f) => this.storage.delete(f.key))).then((r) => {
-      const failed = r.filter((x) => x.status === 'rejected').length;
-      if (failed) this.logger.warn(`Erasure ${userId}: ${failed} file(s) could not be deleted`);
-    });
-    await this.tokens.revokeAll(userId);
-    return { ok: true, invitationsDeleted: deletable.length, invitationsBlanked: keep.length, files: files.length };
-  }
-
   /** Requests still open for longer than 25 days (the Act expects prompt handling). */
   overdueRequests() {
     return this.db.select().from(dataRequests).where(sql`${dataRequests.status} = 'open' and ${dataRequests.createdAt} < now() - interval '25 days'`);
   }
 }
-
-

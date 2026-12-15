@@ -89,7 +89,7 @@ export function DevicesSection({ row }: { row: (label: string, hint: string, con
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[0.9375rem]">
                   {name}
-                  {s.current && <span className="ml-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-leaf">This device</span>}
+                  {s.current && <span className="ml-2 text-xs text-leaf">This device</span>}
                 </p>
                 {/* The session row is renewed about once a day while the device is in use. */}
                 <p className="text-[0.8125rem] text-ink-soft">
@@ -219,7 +219,7 @@ export function DeleteAccountButton() {
               }}
             >
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">
+                <span className="text-xs text-ink-soft">
                   {sent.channel === 'whatsapp' ? 'Code from WhatsApp' : 'Code from the email'} ({sent.to})
                 </span>
                 <input

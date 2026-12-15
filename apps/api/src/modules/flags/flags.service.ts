@@ -1,6 +1,7 @@
 import { featureFlags, type Database } from '@cardai/db';
 import { BUILTIN_FLAG_KEYS, BUILTIN_FLAGS, flagOn, type BuiltinFlag, type FlagDto, type PublicFlagsDto } from '@cardai/shared';
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 
@@ -13,14 +14,13 @@ const CACHE_MS = 10_000;
  */
 @Injectable()
 export class FlagsService {
-  private cache: { at: number; map: Map<string, FlagDto> } | null = null;
-  private loading: Promise<Map<string, FlagDto>> | null = null;
+  private readonly cache = new TtlCache(CACHE_MS, () => this.load());
 
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly bus: CacheBus,
   ) {
-    bus.on('flags', () => (this.cache = null));
+    bus.on('flags', () => this.cache.clear());
   }
 
   /** Drops this cache here and on every other API instance. */
@@ -28,11 +28,8 @@ export class FlagsService {
     this.bus.publish('flags');
   }
 
-  async all(): Promise<Map<string, FlagDto>> {
-    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.map;
-    // One query even when many requests arrive at once after the cache expires.
-    this.loading ??= this.load().finally(() => (this.loading = null));
-    return this.loading;
+  all(): Promise<Map<string, FlagDto>> {
+    return this.cache.get();
   }
 
   private async load(): Promise<Map<string, FlagDto>> {
@@ -55,10 +52,9 @@ export class FlagsService {
         });
       }
     } catch {
-      // Keep defaults (everything working) if the table cannot be read.
-      if (this.cache) return this.cache.map;
+      // Keep the last known switches, else the defaults (everything working), if the table cannot be read.
+      return this.cache.last() ?? map;
     }
-    this.cache = { at: Date.now(), map };
     return map;
   }
 

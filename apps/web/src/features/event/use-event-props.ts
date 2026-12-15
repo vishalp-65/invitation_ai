@@ -3,12 +3,13 @@
 import { buildInviteProps, type EventDto, type InviteProps, type MediaAssetDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { qk } from '@/lib/hooks';
 import { api } from '@/lib/api';
 import { useTemplates } from '@/lib/template-hooks';
 
 export function useEventMedia(eventId: string, enabled = true) {
   return useQuery({
-    queryKey: ['events', eventId, 'media'],
+    queryKey: qk.media(eventId),
     queryFn: () => api<{ items: MediaAssetDto[] }>(`/events/${eventId}/media`),
     select: (d) => d.items,
     enabled: enabled && Boolean(eventId),

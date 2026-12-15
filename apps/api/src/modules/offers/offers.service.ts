@@ -15,6 +15,7 @@ import {
 } from '@cardai/shared';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { DbExecutor } from '../../common/db.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { CacheBus } from '../../infra/cache-bus.js';
 import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
 import { FlagsService } from '../flags/flags.service.js';
@@ -56,7 +57,7 @@ function saleDto(s: SaleRow): SaleDto {
 /** Live prices (admin overrides + running sale), coupons and announcement banners. */
 @Injectable()
 export class OffersService {
-  private cache: { at: number; value: ActiveOffersDto } | null = null;
+  private readonly cache = new TtlCache(CACHE_MS, () => this.load());
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -64,7 +65,7 @@ export class OffersService {
     private readonly flags: FlagsService,
     private readonly bus: CacheBus,
   ) {
-    bus.on('offers', () => (this.cache = null));
+    bus.on('offers', () => this.cache.clear());
   }
 
   /** Drops this cache here and on every other API instance. */
@@ -72,8 +73,11 @@ export class OffersService {
     this.bus.publish('offers');
   }
 
-  async active(): Promise<ActiveOffersDto> {
-    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
+  active(): Promise<ActiveOffersDto> {
+    return this.cache.get();
+  }
+
+  private async load(): Promise<ActiveOffersDto> {
     const now = new Date();
     const [overrides, custom, running, banners, hiddenTemplates, designOv, media, flags] = await Promise.all([
       this.db.select().from(productOverrides),
@@ -102,7 +106,7 @@ export class OffersService {
       this.flags.publicFlags(),
     ]);
     const sale = running[0] ? saleDto(running[0]) : null;
-    const value: ActiveOffersDto = {
+    return {
       products: priceProducts(Object.fromEntries(overrides.map((o) => [o.code, o])), sale, custom.map(customPlanOf)),
       sale,
       announcements: banners.map(
@@ -124,8 +128,6 @@ export class OffersService {
       media: Object.fromEntries(media.map((m) => [m.slot, this.storage.publicUrl(m.key)])),
       flags,
     };
-    this.cache = { at: Date.now(), value };
-    return value;
   }
 
   /** Live price of a plan; unknown or deleted codes are a friendly 400. */

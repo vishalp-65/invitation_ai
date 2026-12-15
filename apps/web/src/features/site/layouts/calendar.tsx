@@ -21,13 +21,16 @@ function ymd(iso: string, tz: string) {
 const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
 
 function useCountdown(target?: string) {
-  const [now, setNow] = useState(() => Date.now());
+  // Starts empty: the server's clock and the phone's never agree on the second.
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (!target) return;
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [target]);
-  const ms = target ? Math.max(0, new Date(target).getTime() - now) : 0;
+  if (target && now === null) return null;
+  const ms = target && now !== null ? Math.max(0, new Date(target).getTime() - now) : 0;
   return { d: Math.floor(ms / 86_400_000), h: Math.floor(ms / 3_600_000) % 24, m: Math.floor(ms / 60_000) % 60, s: Math.floor(ms / 1000) % 60 };
 }
 
@@ -46,6 +49,8 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
   const { data, content: c, t, fmt, fns, first, main } = L;
   const tz = data.event.settings.timezone;
   const left = useCountdown(first?.startsAt);
+  /** The invitation's language, not the phone's (the server renders these too). */
+  const locale = fmt.date.resolvedOptions().locale;
   const [gridRef, gridSeen] = useSeen<HTMLDivElement>();
 
   const day = first ? ymd(first.startsAt, tz) : null;
@@ -53,8 +58,8 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
   const startDow = month ? month.getUTCDay() : 0;
   const daysIn = day ? new Date(Date.UTC(day.y, day.m, 0)).getUTCDate() : 0;
   const marked = new Set(fns.map((f) => ymd(f.startsAt, tz)).filter((x) => day && x.y === day.y && x.m === day.m).map((x) => x.d));
-  const weekdays = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + i))));
-  const monthName = month ? new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(month) : '';
+  const weekdays = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + i))));
+  const monthName = month ? new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(month) : '';
 
   return (
     <section className="inv-cl bg-[var(--inv-bg)] px-4 pb-12 pt-8 text-[var(--inv-text)]" aria-label={L.title}>
@@ -107,13 +112,13 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
         {/* Countdown */}
         <div className="mt-8 grid grid-cols-4 gap-2 text-center">
           {[
-            [left.d, k.text('cl.left')],
-            [left.h, t('hours', 'घंटे')],
-            [left.m, t('minutes', 'मिनट')],
-            [left.s, t('seconds', 'सेकंड')],
+            [left?.d, k.text('cl.left')],
+            [left?.h, t('hours', 'घंटे')],
+            [left?.m, t('minutes', 'मिनट')],
+            [left?.s, t('seconds', 'सेकंड')],
           ].map(([n, label], i) => (
             <div key={i} className="rounded-xl bg-[var(--inv-surface)] py-3">
-              <p className="inv-display text-3xl tabular-nums text-[var(--inv-primary)]">{i === 0 ? n : pad(Number(n))}</p>
+              <p className="inv-display text-3xl tabular-nums text-[var(--inv-primary)]">{n === undefined ? '–' : i === 0 ? n : pad(Number(n))}</p>
               <p className="text-[0.7rem] uppercase tracking-wider opacity-60">{label}</p>
             </div>
           ))}
@@ -138,7 +143,7 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
             return (
               <li key={f.id} className="inv-cl-tear flex items-stretch overflow-hidden rounded-xl bg-white">
                 <div className="flex w-20 shrink-0 flex-col items-center justify-center bg-[var(--inv-primary)] py-2 text-white">
-                  <span className="text-xs uppercase">{new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(x.y, x.m - 1, x.d)))}</span>
+                  <span className="text-xs uppercase">{new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(x.y, x.m - 1, x.d)))}</span>
                   <span className="inv-display text-3xl leading-none">{x.d}</span>
                 </div>
                 <div className="min-w-0 flex-1 px-4 py-3">

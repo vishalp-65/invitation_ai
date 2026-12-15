@@ -1,4 +1,5 @@
 import type { Attire, CoupleStyle } from '@cardai/shared';
+import { r3 } from './round';
 import type { CSSProperties, ReactNode, SVGProps } from 'react';
 import { PaintFilter, useSvgId } from './svg-ids';
 
@@ -223,7 +224,7 @@ function Bride({ o, p, detail, line, ink }: { o: Outfit; p: P; detail: D; line: 
     parts.push(<path key="border" {...p(b.border)} d={`M${108 - flare} 273 Q158 286 ${208 + flare} 273 L${210 + flare} 283 Q158 296 ${106 - flare} 283 Z`} />);
     // Embroidered kalis
     for (let i = -3; i <= 3; i++) parts.push(<path key={`kali${i}`} {...detail(b.border, 0.8)} d={`M${158 + i * 5} 142 L${158 + i * 13} 272`} />);
-    if (b.skirt === 'gown') for (let i = 0; i < 14; i++) parts.push(<circle key={`lace${i}`} cx={118 + i * 6.4} cy={262 + Math.sin(i) * 2} r={1.2} fill={line ? 'none' : '#E7DCCB'} stroke={line ? ink : 'none'} />);
+    if (b.skirt === 'gown') for (let i = 0; i < 14; i++) parts.push(<circle key={`lace${i}`} cx={118 + i * 6.4} cy={r3(262 + Math.sin(i) * 2)} r={1.2} fill={line ? 'none' : '#E7DCCB'} stroke={line ? ink : 'none'} />);
   } else {
     parts.push(<path key="saree" {...p(b.skirtColor)} d="M143 136 L175 136 L186 284 L132 284 Z" />);
     parts.push(<path key="sborder" {...p(b.border)} d="M133 273 L185 273 L186 284 L132 284 Z" />);
@@ -377,7 +378,7 @@ function Garland({ cx, top, depth, width, colors, line, ink }: { cx: number; top
       {Array.from({ length: n }, (_, i) => {
         const t = i / (n - 1);
         const x = cx - width / 2 + width * t;
-        const y = top + depth * Math.sin(Math.PI * t);
+        const y = r3(top + depth * Math.sin(Math.PI * t));
         return <circle key={i} cx={x} cy={y} r={2.9} fill={line ? 'none' : colors[i % 2]} stroke={line ? ink : '#00000026'} strokeWidth={0.6} />;
       })}
     </g>

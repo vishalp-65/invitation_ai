@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { r3 } from './round';
 import type { ArtProps } from './Ornaments';
 import { useSvgId } from './svg-ids';
 
@@ -141,7 +142,7 @@ export function Bandhanwar({ w, h, c, opts }: ArtProps) {
   const jasmine = opts?.flowers === 'jasmine';
   const n = 15;
   const items: ReactNode[] = [];
-  const sag = (x: number) => 26 + Math.sin((x / 1080) * Math.PI) * 28;
+  const sag = (x: number) => r3(26 + Math.sin((x / 1080) * Math.PI) * 28);
   for (let i = 0; i <= n; i++) {
     const x = (i / n) * 1080;
     const y = sag(x);
@@ -218,8 +219,8 @@ export function Peacock({ w, h, c }: ArtProps) {
     const a = 120 + i * 9;
     const len = 210 + (i % 2) * 20;
     const rad = (a * Math.PI) / 180;
-    const x = 170 + Math.cos(rad) * len;
-    const y = 210 + Math.sin(rad) * len * 0.75;
+    const x = r3(170 + Math.cos(rad) * len);
+    const y = r3(210 + Math.sin(rad) * len * 0.75);
     feathers.push(
       <g key={i}>
         <path d={`M170 210 Q${(170 + x) / 2} ${(210 + y) / 2 + 10} ${x} ${y}`} stroke={green} strokeWidth={2} fill="none" />
@@ -284,7 +285,7 @@ export function House({ w, h, c }: ArtProps) {
     <path d="M160 300 V214 a30 30 0 0 1 60 0 V300 Z" fill={roof} stroke={gold} strokeWidth={4} />
     <path d="M150 196 Q190 222 230 196" fill="none" stroke="#2F7D32" strokeWidth={4} />
     {[158, 172, 186, 200, 214, 226].map((x, i) => (
-      <path key={x} d="M0 0 C5 6 5 16 0 24 C-5 16 -5 6 0 0 Z" fill={i % 2 ? '#2F7D32' : '#F28C0F'} transform={`translate(${x} ${200 + Math.sin((i / 5) * Math.PI) * 10})`} />
+      <path key={x} d="M0 0 C5 6 5 16 0 24 C-5 16 -5 6 0 0 Z" fill={i % 2 ? '#2F7D32' : '#F28C0F'} transform={`translate(${x} ${r3(200 + Math.sin((i / 5) * Math.PI) * 10)})`} />
     ))}
     {[84, 252].map((x) => (
       <g key={x}>

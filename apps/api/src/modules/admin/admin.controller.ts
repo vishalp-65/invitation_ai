@@ -39,6 +39,10 @@ import { ACCESS_COOKIE } from '../../common/guards.js';
 import { AdminGuard, AdminMfaExempt, AdminMfaService, AdminScopes, MFA_COOKIE } from './admin-access.js';
 import { AdminAnalyticsService } from './admin-analytics.service.js';
 import { AdminInsightsService } from './admin-insights.service.js';
+import { AccountErasureService } from './account-erasure.service.js';
+import { AdminCatalogService } from './admin-catalog.service.js';
+import { AdminOffersService } from './admin-offers.service.js';
+import { AdminUsersService } from './admin-users.service.js';
 import { AdminService } from './admin.service.js';
 import { AdminSystemService, IMPERSONATION_TTL_SEC } from './admin-system.service.js';
 
@@ -83,9 +87,13 @@ const catalogEdit = z.object({
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly accounts: AdminUsersService,
+    private readonly gallery: AdminCatalogService,
+    private readonly offers: AdminOffersService,
     private readonly stats: AdminAnalyticsService,
     private readonly insights: AdminInsightsService,
     private readonly system: AdminSystemService,
+    private readonly erasure: AccountErasureService,
     private readonly mfa: AdminMfaService,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -179,7 +187,7 @@ export class AdminController {
   @Post('catalog')
   @AdminScopes('content')
   publish(@CurrentUser() user: AuthUser, @ZBody(publishTemplateSchema) body: z.output<typeof publishTemplateSchema>) {
-    return this.admin.publishTemplate(user, body);
+    return this.gallery.publishTemplate(user, body);
   }
 
   @Post('catalog/bulk')
@@ -187,37 +195,37 @@ export class AdminController {
   @AdminScopes('content')
   bulkTemplates(@CurrentUser() user: AuthUser, @ZBody(bulkTemplateSchema) body: z.infer<typeof bulkTemplateSchema>) {
     const { ids, ...patch } = body;
-    return this.admin.bulkTemplates(user, ids, patch);
+    return this.gallery.bulkTemplates(user, ids, patch);
   }
 
   @Patch('catalog/:id')
   @AdminScopes('content')
   override(@CurrentUser() user: AuthUser, @Param('id') id: string, @ZBody(templateOverrideSchema) body: z.infer<typeof templateOverrideSchema>) {
-    return this.admin.overrideTemplate(user, templateIdParam.parse(id), body);
+    return this.gallery.overrideTemplate(user, templateIdParam.parse(id), body);
   }
 
   @Put('catalog/:id/details')
   @AdminScopes('content')
   editCatalog(@CurrentUser() user: AuthUser, @Param('id') id: string, @ZBody(catalogEdit) body: z.infer<typeof catalogEdit>) {
-    return this.admin.updateCatalogTemplate(user, templateIdParam.parse(id), body);
+    return this.gallery.updateCatalogTemplate(user, templateIdParam.parse(id), body);
   }
 
   @Delete('catalog/:id')
   @AdminScopes('content')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string, @ZQuery(z.object({ permanent: z.enum(['true', 'false']).optional() })) q: { permanent?: 'true' | 'false' }) {
-    return this.admin.deleteTemplate(user, templateIdParam.parse(id), q.permanent === 'true');
+    return this.gallery.deleteTemplate(user, templateIdParam.parse(id), q.permanent === 'true');
   }
 
   @Get('designs')
   designs() {
-    return this.admin.listDesigns();
+    return this.gallery.listDesigns();
   }
 
   @Patch('designs')
   @AdminScopes('content')
   updateDesigns(@CurrentUser() user: AuthUser, @ZBody(designBulk) body: z.infer<typeof designBulk>) {
     const { ids, ...patch } = body;
-    return this.admin.overrideDesigns(user, ids, patch);
+    return this.gallery.overrideDesigns(user, ids, patch);
   }
 
   @Get('media')
@@ -279,7 +287,7 @@ export class AdminController {
   @Get('users')
   @AdminScopes('support', 'marketing')
   users(@ZQuery(usersQuery) q: z.infer<typeof usersQuery>) {
-    return this.admin.listUsers(q);
+    return this.accounts.listUsers(q);
   }
 
   @Get('users/export')
@@ -288,13 +296,13 @@ export class AdminController {
   @Header('Cache-Control', 'no-store')
   @Header('Content-Disposition', 'attachment; filename="noyta-users.csv"')
   exportUsers(@CurrentUser() me: AuthUser) {
-    return this.admin.exportUsers(me);
+    return this.accounts.exportUsers(me);
   }
 
   @Get('users/:id')
   @AdminScopes('support', 'marketing')
   user(@UuidParam('id') id: string) {
-    return this.admin.userDetail(id);
+    return this.accounts.userDetail(id);
   }
 
   @Patch('users/:id')
@@ -302,14 +310,14 @@ export class AdminController {
   updateUser(@CurrentUser() me: AuthUser, @Req() req: AdminReq, @UuidParam('id') id: string, @ZBody(adminUserUpdateSchema) body: z.infer<typeof adminUserUpdateSchema>) {
     // Making or removing admins is an owner decision.
     if (body.role !== undefined && !req.adminScopes?.includes('owner')) throw new BadRequestException('Only an owner can change roles.');
-    return this.admin.updateUser(me, id, body);
+    return this.accounts.updateUser(me, id, body);
   }
 
   @Post('users/:id/grant')
   @HttpCode(200)
   @AdminScopes('support')
   grant(@CurrentUser() me: AuthUser, @UuidParam('id') id: string, @ZBody(adminGrantSchema) body: z.infer<typeof adminGrantSchema>) {
-    return this.admin.grant(me, id, body);
+    return this.accounts.grant(me, id, body);
   }
 
   /** Read-only "view as this customer" for 15 minutes; any refresh returns to the admin's session. */
@@ -353,7 +361,7 @@ export class AdminController {
   @AdminScopes('owner')
   @RateLimit({ limit: 10, windowSec: 3600, by: 'user' })
   erase(@CurrentUser() me: AuthUser, @UuidParam('id') id: string, @ZBody(erasureConfirmSchema) _body: z.infer<typeof erasureConfirmSchema>) {
-    return this.system.eraseUser(me, id);
+    return this.erasure.eraseUser(me, id);
   }
 
   // ---- Offers & plans (marketing) ----
@@ -361,119 +369,119 @@ export class AdminController {
   @Get('coupons')
   @AdminScopes('marketing')
   coupons() {
-    return this.admin.listCoupons();
+    return this.offers.listCoupons();
   }
 
   @Post('coupons')
   @AdminScopes('marketing')
   createCoupon(@CurrentUser() me: AuthUser, @ZBody(couponInputSchema) body: z.output<typeof couponInputSchema>) {
-    return this.admin.saveCoupon(me, body);
+    return this.offers.saveCoupon(me, body);
   }
 
   @Post('coupons/bulk')
   @AdminScopes('marketing')
   bulkCoupons(@CurrentUser() me: AuthUser, @ZBody(couponBulkSchema) body: z.output<typeof couponBulkSchema>) {
-    return this.admin.bulkCoupons(me, body);
+    return this.offers.bulkCoupons(me, body);
   }
 
   @Post('coupons/bulk-action')
   @HttpCode(200)
   @AdminScopes('marketing')
   bulkCouponAction(@CurrentUser() me: AuthUser, @ZBody(couponBulkAction) body: z.infer<typeof couponBulkAction>) {
-    return this.admin.bulkCouponAction(me, body.ids, body.action);
+    return this.offers.bulkCouponAction(me, body.ids, body.action);
   }
 
   @Put('coupons/:id')
   @AdminScopes('marketing')
   updateCoupon(@CurrentUser() me: AuthUser, @UuidParam('id') id: string, @ZBody(couponInputSchema) body: z.output<typeof couponInputSchema>) {
-    return this.admin.saveCoupon(me, body, id);
+    return this.offers.saveCoupon(me, body, id);
   }
 
   @Delete('coupons/:id')
   @HttpCode(204)
   @AdminScopes('marketing')
   deleteCoupon(@CurrentUser() me: AuthUser, @UuidParam('id') id: string) {
-    return this.admin.deleteCoupon(me, id);
+    return this.offers.deleteCoupon(me, id);
   }
 
   @Get('sales')
   @AdminScopes('marketing')
   sales() {
-    return this.admin.listSales();
+    return this.offers.listSales();
   }
 
   @Post('sales')
   @AdminScopes('marketing')
   createSale(@CurrentUser() me: AuthUser, @ZBody(saleInputSchema) body: z.output<typeof saleInputSchema>) {
-    return this.admin.saveSale(me, body);
+    return this.offers.saveSale(me, body);
   }
 
   @Put('sales/:id')
   @AdminScopes('marketing')
   updateSale(@CurrentUser() me: AuthUser, @UuidParam('id') id: string, @ZBody(saleInputSchema) body: z.output<typeof saleInputSchema>) {
-    return this.admin.saveSale(me, body, id);
+    return this.offers.saveSale(me, body, id);
   }
 
   @Delete('sales/:id')
   @HttpCode(204)
   @AdminScopes('marketing')
   deleteSale(@CurrentUser() me: AuthUser, @UuidParam('id') id: string) {
-    return this.admin.deleteSale(me, id);
+    return this.offers.deleteSale(me, id);
   }
 
   @Get('announcements')
   @AdminScopes('marketing')
   announcements() {
-    return this.admin.listAnnouncements();
+    return this.offers.listAnnouncements();
   }
 
   @Post('announcements')
   @AdminScopes('marketing')
   createAnnouncement(@CurrentUser() me: AuthUser, @ZBody(announcementInputSchema) body: z.output<typeof announcementInputSchema>) {
-    return this.admin.saveAnnouncement(me, body);
+    return this.offers.saveAnnouncement(me, body);
   }
 
   @Put('announcements/:id')
   @AdminScopes('marketing')
   updateAnnouncement(@CurrentUser() me: AuthUser, @UuidParam('id') id: string, @ZBody(announcementInputSchema) body: z.output<typeof announcementInputSchema>) {
-    return this.admin.saveAnnouncement(me, body, id);
+    return this.offers.saveAnnouncement(me, body, id);
   }
 
   @Delete('announcements/:id')
   @HttpCode(204)
   @AdminScopes('marketing')
   deleteAnnouncement(@CurrentUser() me: AuthUser, @UuidParam('id') id: string) {
-    return this.admin.deleteAnnouncement(me, id);
+    return this.offers.deleteAnnouncement(me, id);
   }
 
   @Get('prices')
   @AdminScopes('marketing')
   prices() {
-    return this.admin.prices();
+    return this.offers.prices();
   }
 
   @Put('prices/:code')
   @AdminScopes('marketing')
   setPrice(@CurrentUser() me: AuthUser, @Param('code') code: string, @ZBody(productOverrideSchema) body: z.output<typeof productOverrideSchema>) {
-    return this.admin.setPrice(me, z.enum(PRODUCT_CODES).parse(code) as ProductCode, body);
+    return this.offers.setPrice(me, z.enum(PRODUCT_CODES).parse(code) as ProductCode, body);
   }
 
   @Post('plans')
   @AdminScopes('marketing')
   createPlan(@CurrentUser() me: AuthUser, @ZBody(customPlanInputSchema) body: z.output<typeof customPlanInputSchema>) {
-    return this.admin.createPlan(me, body);
+    return this.offers.createPlan(me, body);
   }
 
   @Put('plans/:code')
   @AdminScopes('marketing')
   updatePlan(@CurrentUser() me: AuthUser, @Param('code') code: string, @ZBody(customPlanInputSchema) body: z.output<typeof customPlanInputSchema>) {
-    return this.admin.updatePlan(me, code, body);
+    return this.offers.updatePlan(me, code, body);
   }
 
   @Delete('plans/:code')
   @AdminScopes('marketing')
   deletePlan(@CurrentUser() me: AuthUser, @Param('code') code: string) {
-    return this.admin.deletePlan(me, code);
+    return this.offers.deletePlan(me, code);
   }
 
   // ---- Orders ----

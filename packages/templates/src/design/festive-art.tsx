@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { r3 } from '../art/round';
 import type { AssetRenderProps } from './assets';
 
 /**
@@ -70,14 +71,14 @@ export const ColorBurst: Art = ({ w, h, c }) =>
           <circle cx={x} cy={y} r={r} fill={c[k!]} opacity="0.55" />
           {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((j) => {
             const a = (j / 9) * Math.PI * 2 + i;
-            return <circle key={j} cx={x! + Math.cos(a) * r! * 0.95} cy={y! + Math.sin(a) * r! * 0.95} r={r! * 0.22} fill={c[k!]} opacity="0.6" />;
+            return <circle key={j} cx={r3(x! + Math.cos(a) * r! * 0.95)} cy={r3(y! + Math.sin(a) * r! * 0.95)} r={r! * 0.22} fill={c[k!]} opacity="0.6" />;
           })}
         </g>
       ))}
       {[...Array(26)].map((_, i) => {
         const a = i * 2.39;
         const d = 120 + (i % 5) * 7;
-        return <circle key={i} cx={150 + Math.cos(a) * d} cy={150 + Math.sin(a) * d * 0.9} r={2 + (i % 3)} fill={c[i % 4]} />;
+        return <circle key={i} cx={r3(150 + Math.cos(a) * d)} cy={r3(150 + Math.sin(a) * d * 0.9)} r={2 + (i % 3)} fill={c[i % 4]} />;
       })}
     </>
   ));
@@ -96,11 +97,11 @@ export const Fireworks: Art = ({ w, h, c, t }) =>
           <g key={i} transform={`translate(${x} ${y}) scale(${pulse})`}>
             {[...Array(16)].map((_, j) => {
               const a = (j / 16) * Math.PI * 2;
-              return <line key={j} x1={Math.cos(a) * r! * 0.25} y1={Math.sin(a) * r! * 0.25} x2={Math.cos(a) * r!} y2={Math.sin(a) * r!} stroke={c[k!]} strokeWidth="3" strokeLinecap="round" />;
+              return <line key={j} x1={r3(Math.cos(a) * r! * 0.25)} y1={r3(Math.sin(a) * r! * 0.25)} x2={r3(Math.cos(a) * r!)} y2={r3(Math.sin(a) * r!)} stroke={c[k!]} strokeWidth="3" strokeLinecap="round" />;
             })}
             {[...Array(8)].map((_, j) => {
               const a = (j / 8) * Math.PI * 2 + 0.2;
-              return <circle key={j} cx={Math.cos(a) * r! * 1.15} cy={Math.sin(a) * r! * 1.15} r="3" fill={c[k!]} />;
+              return <circle key={j} cx={r3(Math.cos(a) * r! * 1.15)} cy={r3(Math.sin(a) * r! * 1.15)} r="3" fill={c[k!]} />;
             })}
           </g>
         );
@@ -339,7 +340,7 @@ export const Champagne: Art = ({ w, h, c, t }) =>
       </g>
       {[...Array(12)].map((_, i) => {
         const y = (30 - ((t * 40 + i * 23) % 60)) + 10;
-        return <circle key={i} cx={60 + (i % 4) * 12 + Math.sin(i) * 6} cy={y + i * 2} r={3 + (i % 3)} fill={c[2]} opacity="0.85" />;
+        return <circle key={i} cx={r3(60 + (i % 4) * 12 + Math.sin(i) * 6)} cy={y + i * 2} r={3 + (i % 3)} fill={c[2]} opacity="0.85" />;
       })}
     </>
   ));

@@ -1,8 +1,8 @@
-import { sql, type Database } from '@cardai/db';
+import { sql } from '@cardai/db';
 import type { SQL } from 'drizzle-orm';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { SITE_DESIGNS, type AnalyticsRange } from '@cardai/shared';
-import { DB_READ, REDIS, type Redis } from '../../infra/infra.module.js';
+import { AdminReportStore } from './admin-report-store.js';
 import { TemplatesService } from '../templates/templates.service.js';
 
 export const RANGE_DAYS: Record<AnalyticsRange, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365 };
@@ -15,7 +15,6 @@ const TZ = sql.raw(`'Asia/Kolkata'`);
 const TODAY = sql`(now() at time zone ${TZ})::date`;
 /** Charts longer than 90 days are drawn per week, so a year is 53 points, not 365. */
 const unitFor = (days: number) => sql.raw(days > 90 ? `'week'` : `'day'`);
-const CACHE_SEC = 60;
 
 interface Kpis {
   visitors: number;
@@ -35,30 +34,10 @@ const round1 = (v: unknown) => Math.round(n(v) * 10) / 10;
 
 @Injectable()
 export class AdminAnalyticsService {
-  private readonly logger = new Logger(AdminAnalyticsService.name);
-
   constructor(
-    @Inject(DB_READ) private readonly db: Database,
-    @Inject(REDIS) private readonly redis: Redis,
+    private readonly store: AdminReportStore,
     private readonly templates: TemplatesService,
   ) {}
-
-  private async rows<T>(q: SQL): Promise<T[]> {
-    return (await this.db.execute(q)).rows as T[];
-  }
-
-  /**
-   * Dashboards are read far more often than the numbers change: every report is computed at most
-   * once a minute and shared by all admins (Redis), so a busy console never loads the database.
-   */
-  private async cached<T>(key: string, fn: () => Promise<T>, ttl = CACHE_SEC): Promise<T> {
-    const k = `admin:stats:v2:${key}`;
-    const hit = await this.redis.get(k).catch(() => null);
-    if (hit) return JSON.parse(hit) as T;
-    const value = await fn();
-    void this.redis.set(k, JSON.stringify(value), 'EX', ttl).catch((e: Error) => this.logger.warn(`stats cache: ${e.message}`));
-    return value;
-  }
 
   /** Window = the `days` days ending `offset` days ago (today counts as day one). */
   private async kpis(offset: number, days: number): Promise<Kpis> {
@@ -66,7 +45,7 @@ export class AdminAnalyticsService {
     const to = sql`now() - make_interval(days => ${offset})`;
     const d0 = sql`${TODAY} - ${offset + days}::int`;
     const d1 = sql`${TODAY} - ${offset}::int`;
-    const [r] = await this.rows<Record<keyof Kpis, string | number | null>>(sql`
+    const [r] = await this.store.rows<Record<keyof Kpis, string | number | null>>(sql`
       with o as (
         select user_id, amount_paise - refunded_paise as amount_paise, discount_paise from orders where status in ('paid', 'refunded') and paid_at >= ${from} and paid_at < ${to}
       ), a as (
@@ -91,7 +70,7 @@ export class AdminAnalyticsService {
   private async series(days: number) {
     const unit = unitFor(days);
     const from = sql`now() - make_interval(days => ${days})`;
-    const rows = await this.rows<{ day: string; visitors: string; signups: string; orders: string; revenue: string }>(sql`
+    const rows = await this.store.rows<{ day: string; visitors: string; signups: string; orders: string; revenue: string }>(sql`
       with b as (
         select distinct date_trunc(${unit}, g)::date as b
         from generate_series((${TODAY} - ${days - 1}::int)::timestamp, ${TODAY}::timestamp, interval '1 day') g
@@ -116,24 +95,24 @@ export class AdminAnalyticsService {
   }
 
   overview(range: AnalyticsRange) {
-    return this.cached(`overview:${range}`, async () => {
+    return this.store.cached(`overview:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const [current, previous, totals, series, funnel, products, recentOrders, topTemplates] = await Promise.all([
         this.kpis(0, days),
         this.kpis(days, days),
-        this.rows<{ users: string; events: string; revenue: string; orders: string; paying: string }>(sql`
+        this.store.rows<{ users: string; events: string; revenue: string; orders: string; paying: string }>(sql`
           select (select count(*) from users) as users, (select count(*) from events) as events,
                  (select coalesce(sum(amount_paise - refunded_paise),0) from orders where status in ('paid', 'refunded')) as revenue,
                  (select count(*) from orders where status='paid') as orders,
                  (select count(distinct user_id) from orders where status='paid') as paying`),
         this.series(days),
         this.funnel(from),
-        this.rows<{ code: string; orders: string; revenue: string }>(sql`
+        this.store.rows<{ code: string; orders: string; revenue: string }>(sql`
           select product_code as code, count(*) as orders, coalesce(sum(amount_paise - refunded_paise), 0) as revenue
           from orders where status in ('paid', 'refunded') and paid_at >= ${from}
           group by product_code order by revenue desc`),
-        this.rows<{ id: string; product: string; amount: number; name: string | null; email: string | null; paidAt: string; coupon: string | null }>(sql`
+        this.store.rows<{ id: string; product: string; amount: number; name: string | null; email: string | null; paidAt: string; coupon: string | null }>(sql`
           select o.id, o.product_code as product, o.amount_paise as amount, u.name, u.email, o.paid_at as "paidAt", o.coupon_code as coupon
           from orders o join users u on u.id = o.user_id
           where o.status = 'paid' order by o.paid_at desc limit 8`),
@@ -160,12 +139,12 @@ export class AdminAnalyticsService {
    * window, hit an error, and paid — plus orders, net revenue, discounts and refunds per plan.
    */
   plans(range: AnalyticsRange) {
-    return this.cached(`plans:${range}`, async () => {
+    return this.store.cached(`plans:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const who = sql.raw(`coalesce(user_id::text, visitor_id)`);
       const [steps, panel, sold, reasons] = await Promise.all([
-        this.rows<{ code: string; started: string; dismissed: string; errors: string; couponTried: string }>(sql`
+        this.store.rows<{ code: string; started: string; dismissed: string; errors: string; couponTried: string }>(sql`
           select props->>'product' as code,
             count(distinct ${who}) filter (where name = 'checkout_start') as started,
             count(distinct ${who}) filter (where name = 'checkout_dismissed') as dismissed,
@@ -174,11 +153,11 @@ export class AdminAnalyticsService {
           from analytics_events
           where created_at >= ${from} and name in ('checkout_start', 'checkout_dismissed', 'checkout_error') and props ? 'product'
           group by 1`),
-        this.rows<{ viewed: string; coupon: string }>(sql`
+        this.store.rows<{ viewed: string; coupon: string }>(sql`
           select count(distinct ${who}) filter (where name = 'upgrade_view') as viewed,
                  count(distinct ${who}) filter (where name = 'coupon_applied') as coupon
           from analytics_events where created_at >= ${from} and name in ('upgrade_view', 'coupon_applied')`),
-        this.rows<{ code: string; orders: string; buyers: string; revenue: string; discount: string; couponOrders: string; refunds: string; abandoned: string; name: string | null }>(sql`
+        this.store.rows<{ code: string; orders: string; buyers: string; revenue: string; discount: string; couponOrders: string; refunds: string; abandoned: string; name: string | null }>(sql`
           select product_code as code,
             count(*) filter (where status in ('paid', 'refunded')) as orders,
             count(distinct user_id) filter (where status in ('paid', 'refunded')) as buyers,
@@ -189,7 +168,7 @@ export class AdminAnalyticsService {
             count(*) filter (where status = 'failed' or (status = 'created' and created_at < now() - interval '30 minutes')) as abandoned,
             max(plan_snapshot->>'name') as name
           from orders where created_at >= ${from} group by product_code`),
-        this.rows<{ reason: string; count: string }>(sql`
+        this.store.rows<{ reason: string; count: string }>(sql`
           select coalesce(props->>'reason', 'Unknown') as reason, count(*) as count
           from analytics_events where created_at >= ${from} and name = 'checkout_error'
           group by 1 order by 2 desc limit 8`),
@@ -238,7 +217,7 @@ export class AdminAnalyticsService {
 
   /** Distinct visitors reaching each step in the window (users counted via their linked visitor id). */
   private async funnel(from: SQL) {
-    const [r] = await this.rows<Record<string, string>>(sql`
+    const [r] = await this.store.rows<Record<string, string>>(sql`
       select
         count(distinct visitor_id) filter (where name = 'page_view') as visited,
         count(distinct visitor_id) filter (where name = 'template_view') as "viewedTemplate",
@@ -284,11 +263,11 @@ export class AdminAnalyticsService {
   async templateStats(range: AnalyticsRange) {
     const days = RANGE_DAYS[range];
     const [usage, activity, sales] = await Promise.all([
-      this.rows<{ id: string; total: string; recent: string }>(sql`
+      this.store.rows<{ id: string; total: string; recent: string }>(sql`
         select template_id as id, count(*) as total,
                count(*) filter (where created_at >= now() - make_interval(days => ${days})) as recent
         from events group by template_id`),
-      this.rows<{ id: string; views: string; selects: string; last7: string; prev7: string }>(sql`
+      this.store.rows<{ id: string; views: string; selects: string; last7: string; prev7: string }>(sql`
         select template_id as id,
           count(*) filter (where name = 'template_view' and created_at >= now() - make_interval(days => ${days})) as views,
           count(*) filter (where name = 'template_select' and created_at >= now() - make_interval(days => ${days})) as selects,
@@ -296,7 +275,7 @@ export class AdminAnalyticsService {
           count(*) filter (where name in ('template_select', 'event_created') and created_at >= now() - interval '14 days' and created_at < now() - interval '7 days') as prev7
         from analytics_events where template_id is not null and created_at >= now() - make_interval(days => ${Math.max(days, 14)})
         group by template_id`),
-      this.rows<{ id: string; orders: string; revenue: string }>(sql`
+      this.store.rows<{ id: string; orders: string; revenue: string }>(sql`
         select e.template_id as id, count(*) as orders, coalesce(sum(o.amount_paise), 0) as revenue
         from orders o join events e on e.id = o.event_id
         where o.status = 'paid' group by e.template_id`),
@@ -335,9 +314,9 @@ export class AdminAnalyticsService {
 
   /** Invitations per occasion, all time and in the window. */
   eventTypeStats(range: AnalyticsRange) {
-    return this.cached(`event-types:${range}`, async () => {
+    return this.store.cached(`event-types:${range}`, async () => {
       const days = RANGE_DAYS[range];
-      const rows = await this.rows<{ type: string; total: string; recent: string; paid: string }>(sql`
+      const rows = await this.store.rows<{ type: string; total: string; recent: string; paid: string }>(sql`
         select e.type, count(*) as total,
                count(*) filter (where e.created_at >= now() - make_interval(days => ${days})) as recent,
                count(*) filter (where exists (select 1 from orders o where o.event_id = e.id and o.status = 'paid')) as paid
@@ -348,36 +327,36 @@ export class AdminAnalyticsService {
 
   /** How people use the product: actions, pages, devices, sources, sessions, and when they come. */
   behaviour(range: AnalyticsRange) {
-    return this.cached(`behaviour:${range}`, async () => {
+    return this.store.cached(`behaviour:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const [actions, pages, devices, referrers, heat, sessions, dau, retention] = await Promise.all([
-        this.rows<{ name: string; count: string; people: string }>(sql`
+        this.store.rows<{ name: string; count: string; people: string }>(sql`
           select name, count(*) as count, count(distinct coalesce(user_id::text, visitor_id)) as people
           from analytics_events where created_at >= ${from} group by name order by count desc`),
-        this.rows<{ path: string; views: string; visitors: string }>(sql`
+        this.store.rows<{ path: string; views: string; visitors: string }>(sql`
           select path, count(*) as views, count(distinct visitor_id) as visitors
           from analytics_events where name = 'page_view' and path is not null and created_at >= ${from}
           group by path order by views desc limit 12`),
-        this.rows<{ device: string; visitors: string }>(sql`
+        this.store.rows<{ device: string; visitors: string }>(sql`
           select coalesce(device, 'unknown') as device, count(distinct visitor_id) as visitors
           from activity_daily where page_views > 0 and day > ${TODAY} - ${days}::int group by 1 order by 2 desc`),
-        this.rows<{ source: string; visitors: string }>(sql`
+        this.store.rows<{ source: string; visitors: string }>(sql`
           select coalesce(referrer, 'Direct') as source, count(distinct visitor_id) as visitors
           from analytics_events where name = 'page_view' and created_at >= ${from} group by 1 order by 2 desc limit 8`),
-        this.rows<{ dow: number; hour: number; count: string }>(sql`
+        this.store.rows<{ dow: number; hour: number; count: string }>(sql`
           select extract(isodow from created_at at time zone ${TZ})::int as dow, extract(hour from created_at at time zone ${TZ})::int as hour, count(*) as count
           from analytics_events where name = 'page_view' and created_at >= ${from} group by 1, 2`),
-        this.rows<{ sessions: string; avgEvents: string; avgMinutes: string }>(sql`
+        this.store.rows<{ sessions: string; avgEvents: string; avgMinutes: string }>(sql`
           select count(*) as sessions, coalesce(avg(n), 0) as "avgEvents", coalesce(avg(mins), 0) as "avgMinutes" from (
             select session_id, count(*) as n, extract(epoch from max(created_at) - min(created_at)) / 60 as mins
             from analytics_events where session_id is not null and created_at >= ${from} group by session_id
           ) s`),
-        this.rows<{ day: string; users: string }>(sql`
+        this.store.rows<{ day: string; users: string }>(sql`
           select to_char(day, 'YYYY-MM-DD') as day, count(distinct user_id) as users
           from activity_daily where user_id is not null and day > ${TODAY} - ${days}::int group by day order by day`),
         // Of the people who signed up in the window, how many came back on a later day.
-        this.rows<{ cohort: string; returned: string }>(sql`
+        this.store.rows<{ cohort: string; returned: string }>(sql`
           select count(*) as cohort, count(*) filter (where back) as returned from (
             select u.id, exists (
               select 1 from activity_daily a where a.user_id = u.id and a.day > (u.created_at at time zone ${TZ})::date
@@ -406,7 +385,7 @@ export class AdminAnalyticsService {
    * conversion by source, device and landing page.
    */
   growth(range: AnalyticsRange) {
-    return this.cached(`growth:${range}`, async () => {
+    return this.store.cached(`growth:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const unit = unitFor(days);
       const from = sql`now() - make_interval(days => ${days})`;
@@ -417,7 +396,7 @@ export class AdminAnalyticsService {
         from activity_daily where day > ${TODAY} - 365 group by 1, 3`;
 
       const [active, time, timeSeries, dist, repeatV, repeatBuy, repeatMake, cohortSize, cohortCells, conv, convSeries] = await Promise.all([
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select
             count(distinct visitor_id) filter (where day = ${TODAY}) as "dVisitors",
             count(distinct visitor_id) filter (where day > ${TODAY} - 7) as "wVisitors",
@@ -429,7 +408,7 @@ export class AdminAnalyticsService {
             count(distinct user_id) as "yUsers",
             (select count(*) from (select distinct day, user_id from activity_daily where user_id is not null and day > ${TODAY} - 30) x) / 30.0 as "avgDailyUsers30"
           from activity_daily where day > ${TODAY} - 365`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           with p as (${personDays}), e as (select * from p where s > 0)
           select
             (select avg(s) from e where day > ${TODAY} - 30) as "perDay",
@@ -442,12 +421,12 @@ export class AdminAnalyticsService {
             (select avg(t) from (select who, date_trunc('month', day::timestamp), sum(s) as t from e where member group by 1, 2) m) as "memberPerMonth",
             (select avg(t) from (select who, sum(s) as t from e where member group by 1) y) as "memberPerYear",
             (select coalesce(sum(s), 0) from e where day > ${start}) as "totalInRange"`),
-        this.rows<{ day: string; seconds: string; people: string; personDays: string }>(sql`
+        this.store.rows<{ day: string; seconds: string; people: string; personDays: string }>(sql`
           with p as (${personDays})
           select to_char(date_trunc(${unit}, day::timestamp), 'YYYY-MM-DD') as day, sum(s) as seconds,
                  count(distinct who) as people, count(*) filter (where s > 0) as "personDays"
           from p where day > ${start} group by 1 order by 1`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           with p as (${personDays})
           select
             count(*) filter (where s < 60) as "lt1",
@@ -458,7 +437,7 @@ export class AdminAnalyticsService {
             count(*) filter (where s >= 3600) as "h1plus"
           from p where day > ${start}`),
         // Visitors in the window: how many days they came, and whether they had been here before it.
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           with v as (
             select visitor_id, min(day) as first_day, count(*) filter (where day > ${start}) as days
             from activity_daily where page_views > 0 group by visitor_id
@@ -474,21 +453,21 @@ export class AdminAnalyticsService {
             count(*) filter (where days between 6 and 10) as d6to10,
             count(*) filter (where days > 10) as d11plus
           from v`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           with b as (select user_id, count(*) as n, max(paid_at) as last_paid from orders where status = 'paid' group by user_id)
           select count(*) as payers, count(*) filter (where n >= 2) as repeat,
                  count(*) filter (where last_paid >= ${from}) as "payersInRange",
                  count(*) filter (where last_paid >= ${from} and n >= 2) as "repeatInRange",
                  coalesce(avg(n), 0) as "ordersPerPayer"
           from b`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select count(*) as creators, count(*) filter (where n >= 2) as repeat, coalesce(avg(n), 0) as "perCreator"
           from (select user_id, count(*) as n from events group by user_id) c`),
-        this.rows<{ cohort: string; size: string }>(sql`
+        this.store.rows<{ cohort: string; size: string }>(sql`
           select to_char(date_trunc('week', created_at at time zone ${TZ}), 'YYYY-MM-DD') as cohort, count(*) as size
           from users where created_at at time zone ${TZ} >= date_trunc('week', now() at time zone ${TZ}) - interval '7 weeks'
           group by 1 order by 1`),
-        this.rows<{ cohort: string; week: number; active: string }>(sql`
+        this.store.rows<{ cohort: string; week: number; active: string }>(sql`
           with c as (
             select id, date_trunc('week', created_at at time zone ${TZ})::date as wk from users
             where created_at at time zone ${TZ} >= date_trunc('week', now() at time zone ${TZ}) - interval '7 weeks'
@@ -501,7 +480,7 @@ export class AdminAnalyticsService {
           from c join a on a.user_id = c.id and a.wk >= c.wk
           group by 1, 2 order by 1, 2`),
         // First touch of each visitor in the window, then who signed up, grouped three ways at once.
-        this.rows<{ dim: 'source' | 'device' | 'landing'; key: string; visitors: string; signups: string }>(sql`
+        this.store.rows<{ dim: 'source' | 'device' | 'landing'; key: string; visitors: string; signups: string }>(sql`
           with f as (
             select distinct on (visitor_id) visitor_id, coalesce(referrer, 'Direct') as source, coalesce(device, 'unknown') as device, coalesce(path, '/') as landing
             from analytics_events where name = 'page_view' and created_at >= ${from}
@@ -597,13 +576,13 @@ export class AdminAnalyticsService {
 
   /** Video / website design packs: invitations using each, published sites and finished films. */
   designStats() {
-    return this.cached('designs', async () => {
+    return this.store.cached('designs', async () => {
       const [sites, films] = await Promise.all([
-        this.rows<{ id: string; events: string; published: string; recent: string }>(sql`
+        this.store.rows<{ id: string; events: string; published: string; recent: string }>(sql`
           select site->>'design' as id, count(*) as events, count(*) filter (where status = 'published') as published,
                  count(*) filter (where created_at >= now() - interval '30 days') as recent
           from events where site is not null and site->>'design' is not null group by 1`),
-        this.rows<{ id: string; films: string }>(sql`
+        this.store.rows<{ id: string; films: string }>(sql`
           select e.site->>'design' as id, count(*) as films
           from renders r join events e on e.id = r.event_id
           where r.format = 'site_video' and r.status = 'completed' and e.site->>'design' is not null group by 1`),
@@ -618,28 +597,28 @@ export class AdminAnalyticsService {
 
   /** System health: render queue, failures, AI spend, storage and the biggest tables. */
   operations(range: AnalyticsRange) {
-    return this.cached(`ops:${range}`, async () => {
+    return this.store.cached(`ops:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const [renders, stuck, failures, ai, storage, invites, tables] = await Promise.all([
-        this.rows<{ format: string; status: string; count: string; secs: string | null }>(sql`
+        this.store.rows<{ format: string; status: string; count: string; secs: string | null }>(sql`
           select format, status, count(*) as count,
                  avg(extract(epoch from completed_at - created_at)) filter (where status = 'completed' and completed_at is not null) as secs
           from renders where created_at >= ${from} group by 1, 2`),
-        this.rows<{ count: string }>(sql`
+        this.store.rows<{ count: string }>(sql`
           select count(*) as count from renders where status in ('queued', 'processing') and created_at < now() - interval '15 minutes'`),
-        this.rows<{ id: string; format: string; error: string | null; createdAt: string; eventId: string; title: string; email: string | null }>(sql`
+        this.store.rows<{ id: string; format: string; error: string | null; createdAt: string; eventId: string; title: string; email: string | null }>(sql`
           select r.id, r.format, left(r.error, 300) as error, r.created_at as "createdAt", e.id as "eventId", e.title, u.email
           from renders r join events e on e.id = r.event_id left join users u on u.id = r.user_id
           where r.status = 'failed' and r.created_at >= ${from} order by r.created_at desc limit 12`),
-        this.rows<{ kind: string; status: string; count: string; cost: string }>(sql`
+        this.store.rows<{ kind: string; status: string; count: string; cost: string }>(sql`
           select kind, status, count(*) as count, coalesce(sum(cost_usd), 0) as cost
           from ai_generations where created_at >= ${from} group by 1, 2`),
-        this.rows<{ kind: string; files: string; bytes: string }>(sql`
+        this.store.rows<{ kind: string; files: string; bytes: string }>(sql`
           select kind, count(*) as files, coalesce(sum(bytes), 0) as bytes from media_assets where ready group by 1 order by 3 desc`),
-        this.rows<{ status: string; count: string; suspended: string }>(sql`
+        this.store.rows<{ status: string; count: string; suspended: string }>(sql`
           select status, count(*) as count, count(*) filter (where suspended_at is not null) as suspended from events group by 1`),
-        this.rows<{ name: string; rows: string; bytes: string }>(sql`
+        this.store.rows<{ name: string; rows: string; bytes: string }>(sql`
           select relname as name, n_live_tup as rows, pg_total_relation_size(relid) as bytes
           from pg_stat_user_tables order by pg_total_relation_size(relid) desc limit 10`),
       ]);

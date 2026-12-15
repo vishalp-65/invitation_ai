@@ -17,7 +17,7 @@ export function MovieLayout({ doc }: { doc: SiteDoc }) {
   const k = useKit(doc, 'movie');
   const backdrop = k.photo('backdrop');
   const [trailer, setTrailer] = useState(false);
-  const year = first ? new Date(first.startsAt).getFullYear() : new Date().getFullYear();
+  const year = new Intl.DateTimeFormat('en-GB', { timeZone: data.event.settings.timezone, year: 'numeric' }).format(first ? new Date(first.startsAt) : new Date());
   const days = daysUntil(first?.startsAt);
   const videoSection = doc.sections.find((s) => s.type === 'video' && !s.hidden);
   const trailerUrl = (videoSection?.type === 'video' && videoSection.url) || data.media.videoUrl || null;

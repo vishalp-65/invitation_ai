@@ -412,7 +412,7 @@ const BASE: Record<string, SceneDef> = {
     near: (c, t) => (
       <g>
         {Array.from({ length: 9 }, (_, i) => (
-          <Garland key={i} x={20 + i * 45} y={0} len={110 + ((i * 37) % 70)} color={c.bloom[i % 2]!} dark={c.bloom[2]!} time={t} phase={i * 0.13} />
+          <Garland key={i} x={20 + i * 45} y={0} len={58 + (i - 4) ** 2 * 8} color={c.bloom[i % 2]!} dark={c.bloom[2]!} time={t} phase={i * 0.13} />
         ))}
         <ellipse cx={200} cy={790} rx={70} ry={14} fill={c.trim} />
         {Array.from({ length: 7 }, (_, i) => (

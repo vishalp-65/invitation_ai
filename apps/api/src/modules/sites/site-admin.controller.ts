@@ -31,7 +31,7 @@ export class SiteAdminController {
   @Put()
   @RateLimit({ limit: 600, windowSec: 3600 })
   save(@CurrentUser() user: AuthUser, @UuidParam('eventId') eventId: string, @ZBody(saveSiteSchema) body: SaveSiteInput) {
-    return this.admin.save(user, eventId, body.site);
+    return this.admin.save(user, eventId, body);
   }
 
   @Get('preview')

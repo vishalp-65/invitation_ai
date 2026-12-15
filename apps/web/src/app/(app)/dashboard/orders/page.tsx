@@ -6,6 +6,8 @@ import { clsx } from 'clsx';
 import { ArrowUpRight, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/load-error';
+import { StatGrid } from '@/components/ui/stats';
 import { StatusPill, type Tone } from '@/features/event/panel-ui';
 import { api } from '@/lib/api';
 
@@ -44,7 +46,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day
 
 /** Printed-card orders placed from any invitation's Print tab. */
 export default function OrdersPage() {
-  const { data, isLoading } = useQuery({ queryKey: ['print-orders'], queryFn: () => api<PrintOrder[]>('/print/orders') });
+  const { data, isLoading, refetch } = useQuery({ queryKey: ['print-orders'], queryFn: () => api<PrintOrder[]>('/print/orders') });
 
   const open = data?.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length ?? 0;
   const delivered = data?.filter((o) => o.status === 'delivered').length ?? 0;
@@ -64,9 +66,11 @@ export default function OrdersPage() {
         </div>
       )}
 
+      {!isLoading && !data && <LoadError className="mt-8" onRetry={refetch} />}
+
       {data && data.length === 0 && (
-        <div className="mt-8 flex flex-col items-center border border-dashed border-ink/15 px-6 py-16 text-center">
-          <span className="grid size-11 place-items-center border border-ink/15">
+        <div className="mt-8 flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-ink/15 px-6 py-16 text-center">
+          <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
             <Printer className="size-[1.1rem]" strokeWidth={1.6} aria-hidden />
           </span>
           <p className="mt-5 text-lg">No print orders yet</p>
@@ -79,39 +83,35 @@ export default function OrdersPage() {
 
       {data && data.length > 0 && (
         <>
-          <dl className="mt-8 grid grid-cols-3 border-l border-t border-ink/10">
-            {[
+          <StatGrid
+            className="mt-8"
+            items={[
               { label: 'In progress', value: open },
               { label: 'Delivered', value: delivered },
               { label: 'Cards ordered', value: cards },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex flex-col-reverse gap-1.5 border-b border-r border-ink/10 px-4 py-4 sm:px-5">
-                <dt className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft sm:text-[0.6875rem]">{label}</dt>
-                <dd className="font-display text-2xl tabular-nums leading-none sm:text-[1.75rem]">{value.toLocaleString('en-IN')}</dd>
-              </div>
-            ))}
-          </dl>
+            ]}
+          />
 
-          <ul className="mt-8 border-t border-ink/10">
+          <ul className="mt-6 divide-y divide-ink/10 overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
             {data.map((o) => {
               const s = STATUS[o.status];
               const at = o.status === 'cancelled' ? -1 : STAGES.indexOf(o.status);
               return (
-                <li key={o.id} className="border-b border-ink/10">
-                  <Link href={`/dashboard/events/${o.eventId}?tab=print`} className="group block py-5 transition-colors hover:bg-ink/[0.02] sm:px-4">
-                    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <li key={o.id}>
+                  <Link href={`/dashboard/events/${o.eventId}?tab=print`} className="group block px-5 py-5 transition-colors hover:bg-ink/[0.025] sm:px-6">
+                    <div className="flex items-start gap-x-6 gap-y-3 max-sm:flex-col">
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">
+                        <p className="text-xs text-ink-soft">
                           #{o.id.slice(0, 8)} · {fmtDate(o.createdAt)}
                         </p>
                         <p className="mt-1.5 text-[0.9375rem]">
                           {o.quantity.toLocaleString('en-IN')} cards <span className="text-ink-soft">on {o.paperType}</span>
                         </p>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-right">
-                          <span className="block font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">Quote</span>
-                          <span className="font-display text-lg tabular-nums">{o.quotePaise != null ? formatINR(o.quotePaise) : '—'}</span>
+                      <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
+                        <span className="max-sm:flex max-sm:items-baseline max-sm:gap-2 sm:text-right">
+                          <span className="block text-xs text-ink-soft">Quote</span>
+                          <span className="font-display text-lg">{o.quotePaise != null ? formatINR(o.quotePaise) : '–'}</span>
                         </span>
                         <StatusPill tone={s.tone}>{s.label}</StatusPill>
                         <ArrowUpRight
@@ -122,11 +122,11 @@ export default function OrdersPage() {
                     </div>
 
                     {o.status !== 'cancelled' && (
-                      <ol className="mt-4 grid grid-cols-6 gap-1" aria-label={`Order progress: ${s.label}`}>
+                      <ol className="mt-4 grid grid-cols-6 gap-0.5 sm:gap-1" aria-label={`Order progress: ${s.label}`}>
                         {STAGES.map((st, i) => (
                           <li key={st} className="min-w-0">
-                            <span className={clsx('block h-px transition-colors', i <= at ? 'bg-ink' : 'bg-ink/15', i === at && o.status !== 'delivered' && '!bg-gold')} />
-                            <span className={clsx('mt-1.5 block truncate font-mono text-[0.5625rem] uppercase tracking-[0.06em] max-sm:hidden', i <= at ? 'text-ink' : 'text-ink-soft/70')}>
+                            <span className={clsx('block h-1.5 rounded-full transition-colors', i <= at ? (o.status === 'delivered' ? 'bg-reply-yes' : 'bg-primary') : 'bg-ink/10')} />
+                            <span className={clsx('mt-1.5 block truncate text-xs max-sm:hidden', i === at ? 'font-medium text-ink' : 'text-ink-soft')}>
                               {STAGE_LABEL[st]}
                             </span>
                           </li>

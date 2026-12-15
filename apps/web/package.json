@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src && npm run check:messages",
+    "check:messages": "node scripts/check-messages.mjs",
     "check:links": "node scripts/check-links.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "test:e2e": "playwright test"

@@ -29,9 +29,11 @@ import { PhotoBgForEvent } from './photo-bg-settings';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { ProgressBar } from '@/components/ui/stats';
 import { Dialog } from '@/components/ui/dialog';
 import { ProtectedMedia } from '@/components/ui/protected-media';
 import { api, ApiError } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import { qk, useCreateRender, useRenders } from '@/lib/hooks';
 import { track } from '@/lib/track';
 import { FamilyReview } from './family-review';
@@ -48,13 +50,30 @@ const FORMATS: Array<{ format: RenderDto['format']; icon: typeof ImageIcon; feat
   { format: 'print_pdf', icon: Printer, feature: 'print_pdf' },
 ];
 
-/** Shares the actual file (not a link) — on Android this opens WhatsApp with the image attached. */
-async function shareFile(url: string, name: string, contentType: string, eventId?: string) {
-  track('share', { props: { kind: 'file', eventId: eventId ?? null } });
-  const blob = await (await fetch(url)).blob();
+/**
+ * Shares the actual file (not a link) — on Android this opens WhatsApp with the image attached.
+ * The share sheet opens only shortly after a tap, so a video that took longer to fetch asks for
+ * one more tap instead of doing nothing.
+ */
+async function shareFile(url: string, name: string, contentType: string, eventId: string, t: (key: 'fetching' | 'startFailed' | 'fullReady' | 'hubShareFile') => string) {
+  track('share', { props: { kind: 'file', eventId } });
+  const note = toast.loading(t('fetching'));
+  const blob = await fetch(url)
+    .then((r) => (r.ok ? r.blob() : null))
+    .catch(() => null);
+  if (!blob) return void toast.error(t('startFailed'), { id: note });
+  toast.dismiss(note);
   const file = new File([blob], name, { type: contentType });
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file] });
+    const closed = await navigator.share({ files: [file] }).then(
+      () => true,
+      (err: Error) => err.name !== 'NotAllowedError',
+    );
+    if (!closed)
+      toast.success(t('fullReady'), {
+        action: { label: t('hubShareFile'), onClick: () => void navigator.share({ files: [file] }).catch(() => undefined) },
+        duration: 30_000,
+      });
     return;
   }
   const a = document.createElement('a');
@@ -71,7 +90,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
   const { data: renders } = useRenders(event.id);
   const create = useCreateRender(event.id);
   const site = useQuery({
-    queryKey: ['site', event.id],
+    queryKey: qk.site(event.id),
     queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`),
   });
   const siteUrl =
@@ -116,7 +135,8 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
   }
 
   const copy = () =>
-    navigator.clipboard.writeText(siteUrl).then(() => {
+    copyText(siteUrl).then((ok) => {
+      if (!ok) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     });
@@ -198,7 +218,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
     if (!r) return;
     if (!o) return;
     const ext = o.contentType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin';
-    void shareFile(o.url, `${event.slug}-${r.format}.${ext}`, o.contentType, event.id);
+    void shareFile(o.url, `${event.slug}-${r.format}.${ext}`, o.contentType, event.id, t);
   };
 
   return (
@@ -340,7 +360,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
               ) : undefined
             }
           >
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <ButtonLink
                 size="sm"
                 href={`/builder/${event.id}`}
@@ -472,13 +492,8 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
 
                 {busy && (
                   <div aria-live="polite" className="sm:pl-[3.375rem]">
-                    <div className="h-px overflow-hidden bg-ink/10">
-                      <div
-                        className="h-full rounded-full bg-primary transition-[width] duration-500"
-                        style={{ width: `${Math.max(r.progress, 5)}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-xs text-ink-soft">
+                    <ProgressBar value={Math.max(r.progress, 5)} label={label} />
+                    <p className="mt-1.5 text-xs text-ink-soft">
                       {r.status === 'queued'
                         ? t('waiting')
                         : (() => {
@@ -504,7 +519,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
                         >
                           <button
                             type="button"
-                            onClick={() => void shareFile(o.url, name, o.contentType, event.id)}
+                            onClick={() => void shareFile(o.url, name, o.contentType, event.id, t)}
                             className="inline-flex h-8 items-center gap-1.5 px-3 text-[0.8125rem] font-medium hover:bg-ink/[0.04]"
                           >
                             <Share2 className="size-3.5" aria-hidden />
@@ -652,7 +667,7 @@ function OutputTile({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-ink/10 p-4">
+    <div className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4">
       <div className="flex items-start gap-3">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -668,12 +683,13 @@ function OutputTile({
           <IconTile icon={Icon} />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="text-[1rem] leading-tight">{title}</h3>
-          <div className="flex flex-wrap gap-1">
-            <StatusPill tone={tone}>{status}</StatusPill>
-            {badge && <StatusPill tone="muted">{badge}</StatusPill>}
-          </div>
+          <h3 className="flex min-h-10 items-center text-base leading-tight">{title}</h3>
         </div>
+      </div>
+      {/* Own row: beside the icon a longer status ran past the edge of a narrow tile. */}
+      <div className="flex flex-wrap gap-1">
+        <StatusPill tone={tone}>{status}</StatusPill>
+        {badge && <StatusPill tone="muted">{badge}</StatusPill>}
       </div>
       <p className="flex-1 text-sm text-ink-soft">{help}</p>
       {children}
@@ -716,7 +732,7 @@ function UpgradeNudge({ eventId, visitors, views, canPay, onUpgrade }: { eventId
       : t('nudgeSiteNear', { n: visitors, max: FREE_PLAN.siteVisitors })
     : t('nudgeOpened', { n: views });
   return (
-    <div role="status" className={`flex flex-wrap items-center gap-3 border px-4 py-3 ${full ? 'border-sindoor/40 bg-sindoor/[0.06]' : 'border-gold/40 bg-gold/[0.06]'}`}>
+    <div role="status" className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border px-4 py-3 ${full ? 'border-sindoor/40 bg-sindoor/[0.06]' : 'border-gold/40 bg-gold/[0.06]'}`}>
       <Crown className="size-4 shrink-0 text-gold" aria-hidden />
       <p className="min-w-0 flex-1 text-sm">{text}</p>
       <Button

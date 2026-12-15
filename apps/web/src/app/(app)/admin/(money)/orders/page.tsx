@@ -5,18 +5,23 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Download, Mail, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/ui/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Toggle } from '@/features/admin/ui';
 import { Drawer, Facts, Section } from '@/features/admin/drawer';
-import { InvitationDrawer } from '@/features/admin/invitation-drawer';
+import { FEATURE_LABEL } from '@/features/admin/feature-label';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMe } from '@/lib/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { Badge, dateTime, downloadCsv, Empty, inr, num, PageHeader, Pager, Segmented, Skeleton, Table } from '@/features/admin/ui';
+import { Badge, dateTime, downloadCsv, Empty, inr, num, PageHeader, Pager, Segmented, Skeleton, statusWord, Table } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm';
+
+/** Opened from a row; not part of the first load. */
+const InvitationDrawer = dynamic(() => import('@/features/admin/invitation-drawer').then((m) => m.InvitationDrawer), { ssr: false });
 
 interface OrderRow {
   id: string;
@@ -56,7 +61,7 @@ function ResendReceipt({ id }: { id: string }) {
     }
   };
   return (
-    <Button size="xs" variant="line" loading={busy} onClick={() => void resend()} title="Email the receipt to the customer again">
+    <Button size="sm" variant="line" className="h-8 px-3" loading={busy} onClick={() => void resend()} title="Email the receipt to the customer again">
       <Mail className="size-3.5" /> Receipt
     </Button>
   );
@@ -67,7 +72,7 @@ export default function AdminOrdersPage() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
   const qs = new URLSearchParams({ page: String(page), ...(status !== 'all' ? { status } : {}) });
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'orders', qs.toString()],
     queryFn: () => api<{ items: OrderRow[]; total: number; paidPaise: number; pageSize: number }>(`/admin/orders?${qs}`),
     placeholderData: keepPreviousData,
@@ -81,9 +86,9 @@ export default function AdminOrdersPage() {
         actions={
           <>
             {data && (
-              <span className="flex items-baseline gap-2 border border-ink/15 px-4 py-2">
-                <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">Collected</span>
-                <span className="font-display text-lg tabular-nums">{inr(data.paidPaise)}</span>
+              <span className="flex items-baseline gap-2 rounded-[var(--radius-control)] border border-ink/10 bg-surface px-4 py-2">
+                <span className="text-xs text-ink-soft">Collected</span>
+                <span className="font-display text-lg">{inr(data.paidPaise)}</span>
               </span>
             )}
             <Button
@@ -115,8 +120,10 @@ export default function AdminOrdersPage() {
           ]}
         />
       </div>
-      <section className="border border-ink/10 bg-ink/[0.015]">
-        {isLoading ? (
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface">
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading ? (
           <Skeleton className="m-5 h-48" />
         ) : !data?.items.length ? (
           <div className="p-5">
@@ -124,27 +131,29 @@ export default function AdminOrdersPage() {
           </div>
         ) : (
           <>
-            <Table head={['Customer', 'Product', 'Invitation', 'Charged', 'Discount', 'When', 'Status', '']}>
+            <Table head={['Customer', 'Plan', 'Charged', 'When', 'Status', '']}>
               {data.items.map((o) => (
                 <tr key={o.id} onClick={() => setOpen(o.id)} className="cursor-pointer">
                   <td>
                     <p className="font-medium">{o.userName ?? 'No name'}</p>
                     <p className="text-xs text-ink-soft">{o.userEmail ?? '—'}</p>
                   </td>
-                  <td>{PRODUCTS[o.productCode as ProductCode]?.name ?? o.productCode}</td>
-                  <td className="max-w-44 truncate text-ink-soft" title={o.eventTitle ?? ''}>
-                    {o.eventTitle ?? '—'}
+                  <td className="max-w-52">
+                    <p>{PRODUCTS[o.productCode as ProductCode]?.name ?? o.productCode}</p>
+                    {o.eventTitle && (
+                      <p className="truncate text-xs text-ink-soft" title={o.eventTitle}>
+                        {o.eventTitle}
+                      </p>
+                    )}
                   </td>
                   <td className="font-medium tabular-nums">
                     {inr(o.amountPaise)}
                     {o.refundedPaise > 0 && <span className="block text-xs font-normal text-sindoor" title={o.refundReason ?? ''}>− {inr(o.refundedPaise)} refunded</span>}
                     {o.paymentMethod && <span className="block text-xs font-normal uppercase text-ink-soft">{o.paymentMethod}</span>}
-                  </td>
-                  <td className="whitespace-nowrap text-ink-soft">
-                    {o.discountPaise > 0 ? `−${inr(o.discountPaise)}` : '—'}
-                    {o.couponCode && (
-                      <span className="ml-1.5">
-                        <Badge tone="info">{o.couponCode}</Badge>
+                    {(o.discountPaise > 0 || o.couponCode) && (
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-normal text-ink-soft">
+                        {o.discountPaise > 0 && <span className="whitespace-nowrap">−{inr(o.discountPaise)} discount</span>}
+                        {o.couponCode && <Badge tone="info">{o.couponCode}</Badge>}
                       </span>
                     )}
                   </td>
@@ -153,7 +162,7 @@ export default function AdminOrdersPage() {
                     <Badge tone={TONE[o.status]}>{LABEL[o.status]}</Badge>
                   </td>
                   <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex justify-end gap-1">
+                    <div className="flex items-center justify-end gap-1.5">
                       {o.status === 'created' && <CancelOrder id={o.id} />}
                       {o.status === 'paid' && <ResendReceipt id={o.id} />}
                       {o.status === 'paid' && o.provider !== 'admin' && <RefundButton order={o} />}
@@ -222,7 +231,7 @@ function RefundButton({ order }: { order: OrderRow }) {
               {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} minLength={3} maxLength={200} required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Event cancelled, render failed" />}
             </Field>
             {full && (
-              <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+              <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3 text-sm">
                 <span>
                   Also remove what it unlocked
                   <span className="block text-xs text-ink-soft">Watermark returns, premium site features switch off</span>
@@ -281,14 +290,16 @@ interface OrderDetail {
 }
 
 function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data } = useQuery({ queryKey: ['admin', 'order', id], queryFn: () => api<OrderDetail>(`/admin/orders/${id}`) });
+  const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'order', id], queryFn: () => api<OrderDetail>(`/admin/orders/${id}`) });
   const [invite, setInvite] = useState<string | null>(null);
   const o = data?.order;
   const n = (k: string) => Number(o?.[k] ?? 0);
   return (
     <Drawer title="Order" onClose={onClose}>
-      {!o ? (
-        <div className="h-40 animate-pulse bg-ink/[0.05] m-5" />
+      {!data && isError ? (
+        <LoadError className="m-5" onRetry={refetch} />
+      ) : !o ? (
+        <Skeleton className="m-5 h-40" />
       ) : (
         <>
           <div className="p-5">
@@ -321,7 +332,7 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 ['Method', String(o.payment_method ?? '—').toUpperCase()],
                 ['Created', dateTime(String(o.created_at))],
                 ['Paid', o.paid_at ? dateTime(String(o.paid_at)) : '—'],
-                ['Gateway', String(o.provider)],
+                ['Gateway', statusWord(String(o.provider))],
               ]}
             />
           </div>
@@ -338,8 +349,8 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             {data.unlocked.length ? (
               <ul className="flex flex-wrap gap-2 text-xs">
                 {data.unlocked.map((u) => (
-                  <li key={u.feature} className="border border-ink/15 px-2.5 py-1">
-                    {u.feature.replace(/_/g, ' ')}
+                  <li key={u.feature} className="rounded-[var(--radius-control)] border border-ink/15 px-2.5 py-1">
+                    {FEATURE_LABEL[u.feature] ?? statusWord(u.feature)}
                     {u.credits > 0 ? ` · ${u.credits}` : ''}
                   </li>
                 ))}

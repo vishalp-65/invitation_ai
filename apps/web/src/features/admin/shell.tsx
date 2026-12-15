@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { MfaGate } from './mfa-gate';
 import { ThemeToggle } from '@/lib/theme';
@@ -71,12 +72,12 @@ const ALL = GROUPS.flatMap((g) => g.items);
 const ALSO = new Map(ALL.map((i) => [i.href, i.also ?? []]));
 const allowed = (item: NavItem, scopes: string[]) => !item.scopes || scopes.includes('owner') || item.scopes.some((x) => scopes.includes(x));
 
-/** Wordmark + a quiet mono "Admin" tag. */
+/** Wordmark + a quiet "Admin" tag. */
 function AdminMark() {
   return (
     <Link href="/admin" className="flex shrink-0 items-center gap-2.5">
       <span className="font-display text-xl uppercase leading-none">{BRAND.name}</span>
-      <span className="border border-ink/20 px-1.5 py-0.5 font-mono text-[0.5625rem] uppercase leading-none tracking-[0.1em] text-ink-soft">Admin</span>
+      <span className="rounded-[6px] bg-primary/12 px-1.5 py-1 text-xs font-medium leading-none text-primary">Admin</span>
     </Link>
   );
 }
@@ -86,7 +87,7 @@ function AdminMark() {
  * so the console isn't advertised. The API re-checks the admin role on every request regardless.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, isError, refetch } = useMe();
   const pathname = usePathname();
 
   if (isLoading) {
@@ -106,11 +107,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // No answer is not "not an admin": a dropped connection offers a retry.
+  if (me === undefined && isError) return <LoadError className="m-6" onRetry={refetch} />;
+
   if (me?.role !== 'admin') {
     return (
       <main className="grid min-h-dvh place-items-center bg-ivory px-6 text-center">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-ink-soft">Error 404</p>
+          <p className="text-xs text-ink-soft">Error 404</p>
           <p className="mt-3 text-2xl">This page could not be found.</p>
           <Link href="/" className="mt-6 inline-block text-sm underline underline-offset-4">
             Go home
@@ -127,16 +131,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const NAV = ALL.filter((i) => allowed(i, scopes));
 
   return (
-    <div className="min-h-dvh bg-ivory lg:flex">
+    <div className="app-ui min-h-dvh bg-ivory lg:flex">
       {/* Sidebar (desktop) */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink/10 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink/10 bg-surface lg:flex">
         <div className="flex h-16 shrink-0 items-center border-b border-ink/10 px-5">
           <AdminMark />
         </div>
         <nav className="thin-scroll flex flex-1 flex-col overflow-y-auto px-3 pb-4" aria-label="Admin">
           {groups.map((g) => (
             <div key={g.label} className="flex flex-col gap-0.5">
-              <p className="px-3 pb-1.5 pt-5 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-ink-soft/80">{g.label}</p>
+              <p className="px-3 pb-1.5 pt-5 text-xs text-ink-soft/80">{g.label}</p>
               {g.items.map(({ href, label, icon: Icon }) => {
                 const on = active(href);
                 return (
@@ -145,11 +149,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     href={href}
                     aria-current={on ? 'page' : undefined}
                     className={clsx(
-                      'relative flex h-9 shrink-0 items-center gap-3 border px-3 text-sm transition-colors',
-                      on ? 'border-ink/20 bg-ink/[0.04] text-ink' : 'border-transparent text-ink-soft hover:border-ink/10 hover:text-ink',
+                      'flex h-9 shrink-0 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm transition-colors',
+                      on ? 'bg-primary/12 font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
                     )}
                   >
-                    <span aria-hidden className={clsx('absolute -left-3 bottom-2 top-2 w-[2px] bg-gold transition-transform duration-300 ease-[var(--ease-out-quint)]', on ? 'scale-y-100' : 'scale-y-0')} />
                     <Icon className="size-[1.05rem] shrink-0" strokeWidth={1.75} aria-hidden />
                     <span className="truncate">{label}</span>
                   </Link>
@@ -160,14 +163,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="border-t border-ink/10 p-4">
           <div className="mb-3 flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center border border-ink/15 font-mono text-xs">{(me.name ?? me.email ?? 'A').slice(0, 1).toUpperCase()}</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium text-primary">{(me.name ?? me.email ?? 'A').slice(0, 1).toUpperCase()}</span>
             <div className="min-w-0 text-sm">
               <p className="truncate">{me.name ?? 'Admin'}</p>
-              <p className="truncate font-mono text-[0.6875rem] text-ink-soft">{me.email}</p>
+              <p className="truncate text-xs text-ink-soft">{me.email}</p>
             </div>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <Link href="/dashboard" className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft transition-colors hover:text-ink">
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs text-ink-soft transition-colors hover:text-ink">
               <ArrowLeft className="size-3.5" aria-hidden /> Back to app
             </Link>
             <ThemeToggle compact />
@@ -181,7 +184,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <AdminMark />
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle compact />
-            <Link href="/dashboard" className="ml-1 inline-flex items-center gap-1 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">
+            <Link href="/dashboard" className="ml-1 inline-flex items-center gap-1 text-xs text-ink-soft">
               <ArrowLeft className="size-3.5" aria-hidden /> App
             </Link>
           </div>
@@ -196,12 +199,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 aria-current={on ? 'page' : undefined}
                 className={clsx(
                   'relative flex h-10 shrink-0 items-center gap-1.5 px-3 text-[0.8125rem] transition-colors',
-                  on ? 'text-ink' : 'text-ink-soft hover:text-ink',
+                  on ? 'font-medium text-primary' : 'text-ink-soft hover:text-ink',
                 )}
               >
                 <Icon className="size-3.5" strokeWidth={1.75} aria-hidden />
                 {label}
-                <span aria-hidden className={clsx('absolute inset-x-3 -bottom-px h-px bg-ink transition-transform duration-300 ease-[var(--ease-out-quint)]', on ? 'scale-x-100' : 'scale-x-0')} />
+                <span aria-hidden className={clsx('absolute inset-x-3 -bottom-px h-0.5 bg-primary transition-transform duration-300 ease-[var(--ease-out-quint)]', on ? 'scale-x-100' : 'scale-x-0')} />
               </Link>
             );
           })}

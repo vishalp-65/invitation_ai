@@ -19,7 +19,7 @@ export function BoardingLayout({ doc }: { doc: SiteDoc }) {
   const { content: c, t, fmt, fns, names, first, greeting } = L;
   const from = k.text('bp.from');
   const to = k.text('bp.to', L.occasion);
-  const flight = `${initialsOf(names) || 'NY'}${first ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit' }).format(new Date(first.startsAt)).replace('/', '') : ''}`;
+  const flight = `${initialsOf(names) || 'NY'}${first ? new Intl.DateTimeFormat('en-GB', { timeZone: L.data.event.settings.timezone, day: '2-digit', month: '2-digit' }).format(new Date(first.startsAt)).replace('/', '') : ''}`;
   const days = daysUntil(first?.startsAt);
   const [passRef, passSeen] = useSeen<HTMLDivElement>();
 

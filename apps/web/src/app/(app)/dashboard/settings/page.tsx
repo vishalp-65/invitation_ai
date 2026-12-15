@@ -46,19 +46,19 @@ export default function SettingsPage() {
       <p className="mt-2 max-w-2xl text-ink-soft">Your profile, how Noyta looks, and your session.</p>
 
       {/* Identity strip */}
-      <div className="mt-8 flex items-center gap-4 border border-ink/10 bg-ink/[0.015] px-5 py-4 sm:px-6">
+      <div className="mt-8 flex items-center gap-4 rounded-[var(--radius-card)] border border-ink/10 bg-surface px-5 py-4 sm:px-6">
         <Avatar size="size-11" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.95rem]">{me?.name || 'Your account'}</p>
-          <p className="truncate font-mono text-xs text-ink-soft">{me?.email ?? 'Signed in'}</p>
+          <p className="truncate text-[0.8125rem] text-ink-soft">{me?.email ?? 'Signed in'}</p>
         </div>
-        <span className="hidden font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft sm:inline">
+        <span className="hidden text-xs text-ink-soft sm:inline">
           <span className="mr-1.5 inline-block size-1.5 rounded-full bg-leaf align-middle" aria-hidden />
           Signed in
         </span>
       </div>
 
-      <div className="mt-10 flex flex-col">
+      <div className="mt-5 flex flex-col gap-5">
         <Section title="Profile" hint="The name shown on your dashboard and to the people you invite.">
           <form onSubmit={save} className="flex flex-col gap-4">
             <Field label="Name">
@@ -74,8 +74,8 @@ export default function SettingsPage() {
               />
             </Field>
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">Email</span>
-              <p className="flex h-10 items-center border border-dashed border-ink/15 px-3 font-mono text-[0.8125rem] text-ink-soft">{me?.email ?? '—'}</p>
+              <span className="text-xs text-ink-soft">Email</span>
+              <p className="flex h-10 items-center rounded-[var(--radius-control)] border border-dashed border-ink/15 px-3 text-[0.9375rem] text-ink-soft">{me?.email ?? '—'}</p>
               <span className="text-xs text-ink-soft">Used to sign in. It can&apos;t be changed here.</span>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -102,7 +102,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={locale.switchTo}
-              className="press inline-flex h-9 items-center gap-1.5 border border-ink/15 px-3 text-[0.8125rem] transition-colors hover:bg-ink/[0.04]"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-ink/15 px-3 text-[0.8125rem] transition-colors hover:bg-ink/[0.04]"
             >
               <Languages className="size-3.5" strokeWidth={1.75} aria-hidden /> Switch to {locale.label}
             </button>
@@ -142,7 +142,7 @@ export default function SettingsPage() {
           </Row>
         </Section>
 
-        <Section title="Session" hint="Sign out of Noyta on this device." last>
+        <Section title="Session" hint="Sign out of Noyta on this device.">
           <Row label="Log out" hint="Your invitations stay safe; sign in again any time.">
             <Button
               variant="line"
@@ -185,9 +185,9 @@ function MarketingToggle({ me, field = 'marketingEmails' }: { me?: MeResponse | 
 }
 
 /** One settings group: title and hint on the left, controls on the right (stacked on phones). */
-function Section({ title, hint, last, children }: { title: string; hint: string; last?: boolean; children: ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <section className={`grid gap-5 border-t border-ink/10 py-8 md:grid-cols-[13rem_1fr] md:gap-10 ${last ? 'border-b' : ''}`}>
+    <section className="grid gap-5 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6 md:grid-cols-[13rem_1fr] md:gap-10">
       <div>
         <h2 className="text-base font-medium">{title}</h2>
         <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-soft">{hint}</p>
@@ -200,7 +200,7 @@ function Section({ title, hint, last, children }: { title: string; hint: string;
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">{label}</span>
+      <span className="text-xs text-ink-soft">{label}</span>
       {children}
     </label>
   );

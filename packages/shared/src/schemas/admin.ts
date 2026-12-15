@@ -301,9 +301,6 @@ export const eventModerationSchema = z.object({
   reason: z.string().trim().max(300).nullish(),
 });
 
-export const ANALYTICS_RANGES = ['7d', '30d', '90d', '1y'] as const;
-export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
-
 // ---------- Admin access ----------
 
 /**

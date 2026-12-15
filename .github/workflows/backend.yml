@@ -80,6 +80,8 @@ jobs:
       # Every *.int.test.ts (payments, invitation deletion, ...).
       - run: npx vitest run .int.test
         working-directory: apps/api
+      - run: npx vitest run .int.test
+        working-directory: apps/worker
 
   build:
     needs: [verify, integration]

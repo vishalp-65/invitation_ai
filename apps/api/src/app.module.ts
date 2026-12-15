@@ -6,6 +6,7 @@ import { redactQuery, redactUrl } from './common/http-hardening.js';
 import { AuthGuard, RateLimitGuard, RolesGuard } from './common/guards.js';
 import { InfraModule } from './infra/infra.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
 import { FlagsModule, MaintenanceGuard } from './modules/flags/flags.module.js';
 import { OpsModule } from './modules/ops/ops.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
@@ -50,6 +51,7 @@ const isDev = process.env.NODE_ENV !== 'production';
       },
     }),
     InfraModule,
+    AuditModule,
     FlagsModule,
     MailModule,
     AnalyticsModule,

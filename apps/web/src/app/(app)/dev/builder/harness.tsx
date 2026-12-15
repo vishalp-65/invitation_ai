@@ -36,6 +36,7 @@ const EVENT = {
 } as unknown as EventDto;
 
 let DOC: ReturnType<typeof defaultSiteDoc> | null = null;
+let REV = 1;
 
 /** Stubs `/api/*` and storage uploads so the website builder runs without the backend. */
 function installStub() {
@@ -91,12 +92,16 @@ function installStub() {
       if (b.settings) Object.assign(EVENT.settings, b.settings);
       return json(EVENT);
     }
-    if (path === `/api/events/${ID}/site` && method === 'GET') return json({ site: DOC, isDefault: false, tier: 'premium', shortUrl: 'https://noyta.in/s/demo', vanityAlias: null, vanityUrl: null, hasPassword: false, expiresAt: null, updatedAt: null, visitors: 0 });
+    if (path === `/api/events/${ID}/site` && method === 'GET') return json({ site: DOC, rev: String(REV), isDefault: false, tier: 'premium', shortUrl: 'https://noyta.in/s/demo', vanityAlias: null, vanityUrl: null, hasPassword: false, expiresAt: null, updatedAt: null, visitors: 0 });
     if (path === `/api/events/${ID}/site` && method === 'PUT') {
-      DOC = (body() as { site: typeof DOC }).site;
-      return json({ ok: true });
+      const b = body() as { site: typeof DOC; base?: string };
+      if (b.base !== String(REV)) return json({ message: 'Changed elsewhere', details: { rev: String(REV), site: DOC } }, 409);
+      DOC = b.site;
+      return json({ updatedAt: now(), rev: String(++REV) });
     }
     if (path === `/api/events/${ID}/site/preview`) return json(preview());
+    // ?fail: photos and saved templates can't be fetched (checks the retry states).
+    if (new URLSearchParams(location.search).has('fail') && /\/(media|templates)$/.test(path) && method === 'GET') return json({ message: 'Down' }, 500);
     if (path === `/api/events/${ID}/media`) return json({ items: [...MEDIA].reverse() });
     if (path === `/api/events/${ID}/guests`) return json({ items: [] });
     if (path.startsWith('/api/templates/')) return json(BUILTIN_TEMPLATES[0]);

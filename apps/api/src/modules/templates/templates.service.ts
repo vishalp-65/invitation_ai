@@ -11,6 +11,7 @@ import {
 } from '@cardai/shared';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 import { FilterTagsService } from '../filter-tags/filter-tags.module.js';
@@ -37,7 +38,6 @@ export interface ListBody {
 }
 
 interface Snapshot {
-  at: number;
   items: AdminTemplate[];
   /** Customer-visible, featured first. */
   visible: TemplateDefinition[];
@@ -54,10 +54,7 @@ const BUILTIN_BY_ID = new Map(ALL_BUILTIN_TEMPLATES.map((t) => [t.id, t]));
  */
 @Injectable()
 export class TemplatesService {
-  private cache: Snapshot | null = null;
-  /** The rebuild in flight, so a burst of requests after expiry runs the queries once. */
-  private loading: Promise<Snapshot> | null = null;
-  private generation = 0;
+  private readonly cache = new TtlCache(CACHE_MS, () => this.snapshotNow());
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -66,51 +63,41 @@ export class TemplatesService {
   ) {
     // An admin editing a filter tag changes which designs carry it. Filter-tag changes already
     // reach every instance, so this drops only the local copy.
-    this.filterTags.onChange(() => this.clearLocal());
-    bus.on('templates', () => this.clearLocal());
+    this.filterTags.onChange(() => this.cache.clear());
+    bus.on('templates', () => this.cache.clear());
   }
 
   /** What customers can see: hidden templates are left out. Featured ones come first. */
   async all(): Promise<TemplateDefinition[]> {
-    return (await this.snapshot()).visible;
+    return (await this.cache.get()).visible;
   }
 
   /** Every template including hidden ones (admin console). */
   async everything(): Promise<AdminTemplate[]> {
-    return (await this.snapshot()).items;
+    return (await this.cache.get()).items;
   }
 
-  private async snapshot(): Promise<Snapshot> {
-    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache;
-    if (this.loading) return this.loading;
-    const gen = this.generation;
-    const run = this.load()
-      .then((items) => {
-        const visible = items.filter((t) => !t.hidden);
-        const snap: Snapshot = {
-          at: Date.now(),
-          items,
-          visible: [...visible.filter((t) => t.featured), ...visible.filter((t) => !t.featured)],
-          byId: new Map(items.map((t) => [t.id, t])),
-          lists: new Map(),
-        };
-        // An invalidate() during the load means this data may already be stale: serve it to the
-        // requests waiting on it, but don't keep it.
-        if (gen === this.generation) this.cache = snap;
-        return snap;
-      })
-      .finally(() => {
-        if (this.loading === run) this.loading = null;
-      });
-    this.loading = run;
-    return run;
+  private async snapshotNow(): Promise<Snapshot> {
+    const items = await this.load();
+    const visible = items.filter((t) => !t.hidden);
+    return {
+      items,
+      visible: [...visible.filter((t) => t.featured), ...visible.filter((t) => !t.featured)],
+      byId: new Map(items.map((t) => [t.id, t])),
+      lists: new Map(),
+    };
   }
 
   private async load(): Promise<AdminTemplate[]> {
-    const [overrides, published, usage] = await Promise.all([
+    const [overrides, published, usage, rows] = await Promise.all([
       this.db.select().from(templateOverrides),
       this.db.select().from(catalogTemplates).where(eq(catalogTemplates.status, 'published')),
       this.db.select({ id: events.templateId, n: count() }).from(events).groupBy(events.templateId),
+      this.db
+        .select({ t: marketplaceTemplates, designerName: users.name })
+        .from(marketplaceTemplates)
+        .innerJoin(users, eq(users.id, marketplaceTemplates.designerId))
+        .where(eq(marketplaceTemplates.status, 'approved')),
     ]);
     const uses = new Map(usage.map((u) => [u.id, Number(u.n)]));
     const byBase = new Map(ALL_BUILTIN_TEMPLATES.map((t) => [t.id, t]));
@@ -135,12 +122,6 @@ export class TemplatesService {
         },
       ];
     });
-    const rows = await this.db
-      .select({ t: marketplaceTemplates, designerName: users.name })
-      .from(marketplaceTemplates)
-      .innerJoin(users, eq(users.id, marketplaceTemplates.designerId))
-      .where(eq(marketplaceTemplates.status, 'approved'));
-
     const marketplace: TemplateDefinition[] = rows.map(({ t, designerName }) => ({
       id: t.templateKey,
       name: t.name,
@@ -169,14 +150,8 @@ export class TemplatesService {
     this.bus.publish('templates');
   }
 
-  private clearLocal() {
-    this.cache = null;
-    this.loading = null;
-    this.generation++;
-  }
-
   async list(filter: TemplateFilter): Promise<TemplateDefinition[]> {
-    return this.filter((await this.snapshot()).visible, filter);
+    return this.filter((await this.cache.get()).visible, filter);
   }
 
   private filter(visible: TemplateDefinition[], filter: TemplateFilter): TemplateDefinition[] {
@@ -190,7 +165,7 @@ export class TemplatesService {
    * sends built-ins as references (the web bundle has their full definitions).
    */
   async listBody(filter: TemplateFilter, compact: boolean): Promise<ListBody> {
-    const snap = await this.snapshot();
+    const snap = await this.cache.get();
     const key = JSON.stringify([compact, filter.eventType, filter.community, filter.q?.trim().toLowerCase(), filter.premium, filter.styles, filter.colors]);
     const hit = snap.lists.get(key);
     if (hit) return hit;
@@ -204,7 +179,7 @@ export class TemplatesService {
 
   /** Hidden templates still resolve, so invitations already made with them keep working. */
   async resolve(id: string): Promise<TemplateDefinition> {
-    const found = (await this.snapshot()).byId.get(id);
+    const found = (await this.cache.get()).byId.get(id);
     if (!found) throw new NotFoundException(`Template "${id}" not found`);
     return found;
   }

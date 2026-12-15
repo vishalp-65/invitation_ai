@@ -43,6 +43,7 @@ import {
   X,
 } from 'lucide-react';
 import Image from 'next/image';
+import { LoadError } from '@/components/ui/load-error';
 import { coverOf, TemplateCover } from '@/components/invite/template-cover';
 import { useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -173,7 +174,7 @@ function TemplatesPanel({ event, data, close }: PanelProps) {
 function MyTemplates({ event, data, close }: Pick<PanelProps, 'event' | 'data' | 'close'>) {
   const L = useL();
   const qc = useQueryClient();
-  const { data: mine, isLoading } = useQuery({
+  const { data: mine, isLoading, isError, refetch } = useQuery({
     queryKey: MY_TEMPLATES_KEY,
     queryFn: () => api<{ items: UserTemplateDto[] }>('/me/templates'),
     select: (d) => d.items,
@@ -217,6 +218,7 @@ function MyTemplates({ event, data, close }: Pick<PanelProps, 'event' | 'data' |
         ))}
       </div>
     );
+  if (isError && !mine) return <LoadError className="!py-8" onRetry={refetch} />;
   if (!items.length)
     return (
       <div className="rounded-xl border border-dashed border-ink/10 p-5 text-center text-sm text-ink-soft">
@@ -662,7 +664,7 @@ function ElementsPanel({ close, pickImage, event }: PanelProps) {
 
 function PhotosPanel({ event, pickImage, close }: PanelProps) {
   const L = useL();
-  const { data: media } = useEventMedia(event.id);
+  const { data: media, isError, refetch } = useEventMedia(event.id);
   const pool = usePhotoPool(event);
   const photos = (media ?? []).filter((m) => m.contentType.startsWith('image/'));
   const onCard = new Set(event.settings.photoAssetIds);
@@ -724,7 +726,15 @@ function PhotosPanel({ event, pickImage, close }: PanelProps) {
       >
         <ImagePlus className="size-5" /> {L('Upload a photo')}
       </button>
-      {photos.length > 0 ? (
+      {isError && !media ? (
+        <LoadError className="!py-8" onRetry={refetch} />
+      ) : !media ? (
+        <div className="grid grid-cols-3 gap-2" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton aspect-square rounded-lg" />
+          ))}
+        </div>
+      ) : photos.length > 0 ? (
         <>
           <ul className="grid grid-cols-3 gap-2">
             {photos.map((m) => {

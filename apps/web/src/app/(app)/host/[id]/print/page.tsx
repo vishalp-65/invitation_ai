@@ -5,9 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { qk, useEvent } from '@/lib/hooks';
 import { Select } from '@/components/ui/select';
+import { LoadError } from '@/components/ui/load-error';
 import { PageSkeleton } from '@/components/ui/skeletons';
 
 /**
@@ -17,11 +18,12 @@ import { PageSkeleton } from '@/components/ui/skeletons';
 export default function PrintListPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('day');
-  const { data: event, error } = useEvent(id);
-  const { data: guests } = useQuery({ queryKey: qk.guests(id), queryFn: () => api<{ items: GuestDto[] }>(`/events/${id}/guests`), select: (d) => d.items });
+  const { data: event, error, refetch } = useEvent(id);
+  const { data: guests, isError: guestsFailed, refetch: refetchGuests } = useQuery({ queryKey: qk.guests(id), queryFn: () => api<{ items: GuestDto[] }>(`/events/${id}/guests`), select: (d) => d.items });
   const [fnId, setFnId] = useState<string>('all');
 
-  if (error) return <p className="p-8">{t('signIn')}</p>;
+  if (!event && error instanceof ApiError && error.status < 500) return <p className="p-8">{t('signIn')}</p>;
+  if ((!event && error) || (!guests && guestsFailed)) return <LoadError className="m-8" onRetry={() => Promise.all([refetch(), refetchGuests()])} />;
   if (!event || !guests) return <PageSkeleton variant="list" />;
 
   const fns = event.functions;

@@ -3,7 +3,9 @@ import type { MediaAssetDto, PresignUploadInput } from '@cardai/shared';
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { AuthUser } from '../../common/auth.decorators.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { ENV, type Env } from '../../config/env.js';
+import { CacheBus } from '../../infra/cache-bus.js';
 import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
 import { EventsService } from '../events/events.service.js';
 import { looksLikeAudio } from './audio-check.js';
@@ -25,11 +27,6 @@ export type AssetRow = typeof mediaAssets.$inferSelect;
 type MusicTrackRow = typeof musicTracks.$inferSelect;
 
 const LIBRARY_TTL_MS = 60_000;
-let libraryCache: { at: number; rows: Promise<MusicTrackRow[]> } | null = null;
-/** Call after an admin adds, edits or removes a track. */
-export function forgetMusicLibrary() {
-  libraryCache = null;
-}
 
 const isFocus = (v: unknown): v is { x: number; y: number } => typeof v === 'object' && v !== null && typeof (v as { x?: unknown }).x === 'number' && typeof (v as { y?: unknown }).y === 'number';
 
@@ -39,13 +36,23 @@ export const USER_STORAGE_QUOTA_BYTES = 2 * 1024 ** 3;
 @Injectable()
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
+  /** Every track (active or not): each website view needs it, and only an admin changes it. */
+  private readonly tracks = new TtlCache<MusicTrackRow[]>(LIBRARY_TTL_MS, async () => this.db.select().from(musicTracks));
 
   constructor(
     @Inject(DB) private readonly db: Database,
     @Inject(STORAGE) private readonly storage: S3Storage,
     @Inject(ENV) private readonly env: Env,
     private readonly events: EventsService,
-  ) {}
+    private readonly bus: CacheBus,
+  ) {
+    bus.on('music', () => this.tracks.clear());
+  }
+
+  /** Call after an admin adds, edits or removes a track: drops the list on every API instance. */
+  forgetMusicLibrary() {
+    this.bus.publish('music');
+  }
 
   /** Step 1: reserve an asset row and hand the browser a presigned PUT URL. */
   async presign(user: AuthUser, input: PresignUploadInput) {
@@ -77,15 +84,19 @@ export class MediaService {
    * copy and the focal point that lists and crops use.
    */
   async complete(user: AuthUser, assetId: string): Promise<MediaAssetDto> {
-    const asset = await this.getOwnedAsset(user, assetId);
+    return this.toDto(await this.finishUpload(await this.getOwnedAsset(user, assetId)));
+  }
+
+  /** Step 2 for a row the caller has already checked access to (also guests' album photos). */
+  async finishUpload(asset: AssetRow): Promise<AssetRow> {
     const head = await this.storage.head(asset.storageKey);
     if (!head) throw new BadRequestException('Upload not found, please try again');
     if (asset.bytes && head.bytes > asset.bytes) throw new BadRequestException('Uploaded file is larger than declared');
     let patch: Partial<AssetRow> = { ready: true, bytes: head.bytes };
     if (asset.contentType.startsWith('image/')) patch = { ...patch, ...(await this.inspectImage(asset)) };
     if (asset.contentType.startsWith('audio/')) await this.inspectAudio(asset);
-    const [row] = await this.db.update(mediaAssets).set(patch).where(eq(mediaAssets.id, assetId)).returning();
-    return this.toDto(row!);
+    const [row] = await this.db.update(mediaAssets).set(patch).where(eq(mediaAssets.id, asset.id)).returning();
+    return row!;
   }
 
   /** Validates and cleans a stored photo. A fake image is deleted and refused; other trouble just skips the extras. */
@@ -163,8 +174,12 @@ export class MediaService {
   }
 
   async remove(user: AuthUser, assetId: string): Promise<void> {
-    const asset = await this.getOwnedAsset(user, assetId);
-    await this.db.delete(mediaAssets).where(eq(mediaAssets.id, assetId));
+    await this.discard(await this.getOwnedAsset(user, assetId));
+  }
+
+  /** Deletes a file the caller has already checked access to (row first; a leftover object is harmless). */
+  async discard(asset: AssetRow): Promise<void> {
+    await this.db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
     await this.storage.delete(asset.storageKey).catch(() => undefined);
     if (asset.meta.thumb) await this.storage.delete(thumbKeyFor(asset.storageKey)).catch(() => undefined);
   }
@@ -212,24 +227,8 @@ export class MediaService {
     return { urls, thumbs };
   }
 
-  /**
-   * Every track (active or not), kept in memory for a minute: each website view needs it, and the
-   * list only changes when an admin edits it (which clears it here; other API instances catch up
-   * within the minute).
-   */
-  private tracks(): Promise<MusicTrackRow[]> {
-    if (!libraryCache || libraryCache.at < Date.now() - LIBRARY_TTL_MS) {
-      // Promise.resolve runs the query once (a Drizzle query re-runs on every `then`).
-      const rows = Promise.resolve(this.db.select().from(musicTracks));
-      libraryCache = { at: Date.now(), rows };
-      // A failed query must not stay cached.
-      rows.catch(() => (libraryCache = null));
-    }
-    return libraryCache.rows;
-  }
-
   async musicLibrary() {
-    const rows = (await this.tracks()).filter((t) => t.active);
+    const rows = (await this.tracks.get()).filter((t) => t.active);
     return { items: rows.map((t) => ({ id: t.id, title: t.title, mood: t.mood, durationSec: t.durationSec, url: this.storage.publicUrl(t.storageKey) })) };
   }
 
@@ -237,14 +236,14 @@ export class MediaService {
   async musicUrls(only?: Iterable<string | null | undefined>): Promise<Record<string, string>> {
     const want = only ? new Set([...only].filter((x): x is string => Boolean(x))) : null;
     const out: Record<string, string> = {};
-    for (const t of await this.tracks()) if (t.active && (!want || want.has(t.id))) out[t.id] = this.storage.publicUrl(t.storageKey);
+    for (const t of await this.tracks.get()) if (t.active && (!want || want.has(t.id))) out[t.id] = this.storage.publicUrl(t.storageKey);
     return out;
   }
 
   /** The card's track (Edit tab). Hidden tracks keep playing for events that already chose them. */
   async musicUrl(trackId: string | undefined): Promise<string | null> {
     if (!trackId) return null;
-    const t = (await this.tracks()).find((x) => x.id === trackId);
+    const t = (await this.tracks.get()).find((x) => x.id === trackId);
     return t ? this.storage.publicUrl(t.storageKey) : null;
   }
 

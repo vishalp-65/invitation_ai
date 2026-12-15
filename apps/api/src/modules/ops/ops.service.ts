@@ -273,31 +273,25 @@ export class OpsService implements OnApplicationBootstrap {
       select ensure_analytics_partitions(2) as made, drop_old_analytics_partitions(${this.env.ANALYTICS_RETENTION_MONTHS}::int) as dropped`);
     // Alerts older than a week are history.
     await this.db.execute(sql`update admin_alerts set resolved_at = now() where resolved_at is null and created_at < now() - interval '7 days'`);
-    const purged = await this.purgeDeadRows();
+    const purgedSessions = await this.purgeDeadSessions();
     this.logger.log(
       `Nightly: metrics for ${y!.y} (+${missing.length} backfilled), partitions +${p?.made ?? 0} / −${p?.dropped ?? 0}, ` +
-        `purged ${purged.sessions} sessions, ${purged.uploads} unconfirmed uploads`,
+        `purged ${purgedSessions} sessions`,
     );
-    return { day: y!.y, backfilled: missing.length, partitions: p, purged };
+    return { day: y!.y, backfilled: missing.length, partitions: p, purgedSessions };
   }
 
   /**
-   * Rows nothing reads any more: sessions expired or revoked over 30 days ago, and presigned
-   * uploads never confirmed within 2 days (their object, if any part arrived, is deleted too).
-   * Batched so one night never holds long locks.
+   * Sessions expired or revoked over 30 days ago: nothing reads them any more. Batched so one night
+   * never holds long locks. (Unconfirmed uploads go in the 10-minute check, `purgeStaleUploads`.)
    */
-  private async purgeDeadRows(): Promise<{ sessions: number; uploads: number }> {
-    const sessions = await this.db.execute(sql`
+  private async purgeDeadSessions(): Promise<number> {
+    const res = await this.db.execute(sql`
       delete from sessions where id in (
         select id from sessions
         where expires_at < now() - interval '30 days' or revoked_at < now() - interval '30 days'
         limit 5000)`);
-    const uploads = await this.rows<{ storage_key: string }>(sql`
-      delete from media_assets where id in (
-        select id from media_assets where ready = false and created_at < now() - interval '2 days' limit 500)
-      returning storage_key`);
-    await Promise.allSettled(uploads.map((u) => this.storage.delete(u.storage_key)));
-    return { sessions: sessions.rowCount ?? 0, uploads: uploads.length };
+    return res.rowCount ?? 0;
   }
 
   // ---------------- Daily digest ----------------

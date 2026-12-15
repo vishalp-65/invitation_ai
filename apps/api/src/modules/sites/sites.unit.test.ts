@@ -9,11 +9,12 @@ vi.mock('../../infra/infra.module.js', () => ({
 }));
 
 const { SitesService, capSite } = await import('./sites.service.js');
+const { SiteVisitorsService } = await import('./site-visitors.service.js');
 
 type Mode = 'link' | 'password' | 'guests';
 const env = { JWT_ACCESS_SECRET: 'x'.repeat(32) };
 const none = {} as never;
-const sites = new SitesService(env as never, none, none, none, none, none, none, none, none, none, none);
+const sites = new SitesService(env as never, none, none, none, none, none, none, none, none, none, none, none);
 const event = { id: 'e1', sitePasswordHash: 'scrypt$salt$hash' } as never;
 const doc = (mode: Mode) => ({ access: { mode } }) as never;
 const guest = { id: 'g1' } as never;
@@ -52,8 +53,8 @@ describe('free website visitor limit', () => {
   // db.select(...).from(...).where(...) resolving to one row.
   const withRow = (row: { count: number; n: number | null }) => {
     const db = { select: () => ({ from: () => ({ where: async () => [row] }) }) };
-    const s = new SitesService(env as never, db as never, none, none, none, none, none, none, none, none, none);
-    return (visitor: string | null) => (s as unknown as { overVisitorLimit: (e: string, v: string | null) => Promise<boolean> }).overVisitorLimit('e1', visitor);
+    const s = new SiteVisitorsService(db as never, none, none, none);
+    return (visitor: string | null) => s.overLimit('e1', visitor);
   };
 
   it('is open below the limit, even for new people', async () => {

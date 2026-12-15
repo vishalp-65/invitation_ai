@@ -3,16 +3,20 @@
 import { EVENT_TYPES, getSiteDesign } from '@cardai/shared';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, ExternalLink, MailOpen, RotateCcw, Search } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/ui/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
-import { InvitationDrawer } from '@/features/admin/invitation-drawer';
 import { ago, Badge, Empty, num, PageHeader, Pager, Segmented, Skeleton, Table } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
+
+/** Opened from a row; not part of the first load. */
+const InvitationDrawer = dynamic(() => import('@/features/admin/invitation-drawer').then((m) => m.InvitationDrawer), { ssr: false });
 
 interface Invitation {
   id: string;
@@ -66,7 +70,7 @@ export default function AdminInvitationsPage() {
   if (status !== 'all') params.set('status', status);
   if (debounced) params.set('q', debounced);
   const key = ['admin', 'invitations', status, debounced, page];
-  const { data, isLoading, isFetching } = useQuery({ queryKey: key, queryFn: () => api<ListResponse>(`/admin/invitations?${params}`), placeholderData: keepPreviousData });
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({ queryKey: key, queryFn: () => api<ListResponse>(`/admin/invitations?${params}`), placeholderData: keepPreviousData });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'invitations'] });
 
   async function restore(inv: Invitation) {
@@ -105,8 +109,10 @@ export default function AdminInvitationsPage() {
         </label>
       </div>
 
-      <section className="border border-ink/10 bg-ink/[0.015]" aria-busy={isFetching}>
-        {isLoading ? (
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface" aria-busy={isFetching}>
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading ? (
           <Skeleton className="m-5 h-64" />
         ) : !data?.items.length ? (
           <div className="p-5">
@@ -119,13 +125,13 @@ export default function AdminInvitationsPage() {
             <Table head={['Invitation', 'Owner', 'Status', 'Views', 'Guests', 'Paid', 'Created', '']}>
               {data.items.map((inv) => (
                 <tr key={inv.id} onClick={() => setOpen(inv.id)} className="cursor-pointer">
-                  <td className="max-w-64">
+                  <td className="max-w-56">
                     <p className="truncate font-medium">{inv.title}</p>
                     <p className="truncate text-xs text-ink-soft">
                       {typeLabel(inv.type)} · {inv.siteDesign ? (getSiteDesign(inv.siteDesign)?.name ?? inv.siteDesign) : inv.templateId}
                     </p>
                   </td>
-                  <td className="max-w-48">
+                  <td className="max-w-44">
                     <Link href={`/admin/users?user=${inv.userId}`} onClick={(e) => e.stopPropagation()} className="block truncate underline-offset-4 hover:underline">
                       {inv.userName ?? inv.userEmail ?? 'Unknown'}
                     </Link>
@@ -147,7 +153,7 @@ export default function AdminInvitationsPage() {
                   <td>
                     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                       {inv.status === 'published' && !inv.suspendedAt && (
-                        <a href={`/i/${inv.slug}`} target="_blank" rel="noreferrer" aria-label="Open website" data-tip="Open website" className="grid size-8 place-items-center text-ink-soft hover:bg-ink/[0.05] hover:text-ink">
+                        <a href={`/i/${inv.slug}`} target="_blank" rel="noreferrer" aria-label="Open website" data-tip="Open website" className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-soft transition-colors hover:bg-ink/[0.05] hover:text-ink">
                           <ExternalLink className="size-4" />
                         </a>
                       )}

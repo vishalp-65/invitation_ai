@@ -1,13 +1,13 @@
 'use client';
 
-import { designPaidUses, FREE_DESIGN, PAID_KEY_LABELS, type PaidKey, type SyncDesignConflict } from '@cardai/shared';
+import { designPaidUses, FREE_DESIGN, PAID_KEY_LABELS, type PaidKey } from '@cardai/shared';
 import { clsx } from 'clsx';
-import { Crown, Laptop, Smartphone } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Dialog } from '@/components/ui/dialog';
 import { useL } from '@/lib/use-l';
 import { useEditor } from './store';
+import { ProgressBar } from '@/components/ui/stats';
 
 /** Paid keys the open design uses, as a stable string (so the badge only redraws when it changes). */
 function usePaidKeys(): PaidKey[] {
@@ -19,7 +19,7 @@ function usePaidKeys(): PaidKey[] {
 export function ProMark({ className }: { className?: string }) {
   const L = useL();
   return (
-    <span className={clsx('pointer-events-none inline-flex items-center gap-0.5 rounded bg-gold/90 px-1 py-px font-mono text-[0.5625rem] font-semibold uppercase leading-none text-ink', className)} aria-label={L('Premium')}>
+    <span className={clsx('pointer-events-none inline-flex items-center gap-0.5 rounded bg-gold/90 px-1 py-px text-[0.625rem] font-semibold leading-none text-ink', className)} aria-label={L('Premium')}>
       <Crown className="size-2.5" aria-hidden /> Pro
     </span>
   );
@@ -88,7 +88,7 @@ export function PaidBadge({ features, onUnlock }: { features: string[]; onUnlock
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-gold-deep hover:underline">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1 whitespace-nowrap text-xs text-gold-deep hover:underline">
         <Crown className="size-3" /> {L('Premium design')}
       </button>
       {open && (
@@ -115,27 +115,6 @@ export function PaidBadge({ features, onUnlock }: { features: string[]; onUnlock
         </div>
       )}
     </div>
-  );
-}
-
-/** Asked when the design was saved from another device since this one last synced. */
-export function ConflictDialog({ conflict, onResolve }: { conflict: SyncDesignConflict | null; onResolve: (c: 'mine' | 'theirs') => void }) {
-  const L = useL();
-  return (
-    <Dialog open={Boolean(conflict)} onClose={() => undefined} title={L('This design changed on another device')}>
-      <div className="flex flex-col gap-3 p-6">
-        <p className="text-sm text-ink-soft">{L('It was saved somewhere else while you were editing here. Which copy should we keep?')}</p>
-        <button type="button" onClick={() => onResolve('mine')} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-on-primary hover:bg-primary-hover">
-          <Smartphone className="size-4" /> {L('Keep this copy')}
-        </button>
-        {conflict?.design && (
-          <button type="button" onClick={() => onResolve('theirs')} className="flex h-12 items-center justify-center gap-2 rounded-lg border border-ink/15 font-medium hover:border-ink/40">
-            <Laptop className="size-4" /> {L('Use the other saved copy')}
-          </button>
-        )}
-        <p className="text-xs text-ink-soft">{L('The copy you don’t keep is replaced. You can still undo changes in this editor.')}</p>
-      </div>
-    </Dialog>
   );
 }
 
@@ -173,9 +152,7 @@ export function FreeMeter({ kind, features }: { kind: 'photos' | 'pages'; featur
         <span className={clsx(over ? 'text-gold-deep' : 'text-ink-soft')}>{label}</span>
         {over && <ProMark />}
       </div>
-      <div className="h-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
-        <div className={clsx('h-full rounded-full', over ? 'bg-gold' : 'bg-primary')} style={{ width: `${Math.min(100, (used / free) * 100)}%` }} />
-      </div>
+      <ProgressBar value={used} max={free} label={label} />
       {over && (
         <p className="text-xs text-ink-soft">
           {kind === 'photos'

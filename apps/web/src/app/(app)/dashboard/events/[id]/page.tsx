@@ -10,11 +10,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Suspense, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { InvitationLoadError } from '@/features/event/invitation-load-error';
 import { PageSkeleton } from '@/components/ui/skeletons';
 import { useMediaQuery } from '@/lib/use-media-query';
-import { EventDesignPreview } from '@/features/event/design-preview';
 import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
-import { useEvent, useRenders } from '@/lib/hooks';
+import { useEvent, useRenders, qk } from '@/lib/hooks';
 import { api, ApiError } from '@/lib/api';
 import { toast } from 'sonner';
 import { track } from '@/lib/track';
@@ -22,6 +22,10 @@ import { withCredit } from '@/lib/share-credit';
 
 /** Only the open tab is shown, so each panel is its own chunk, fetched when its tab is first opened. */
 const panelLoading = () => <PageSkeleton variant="form" />;
+// The card drawing (all art and recipes) follows the page, so the tabs can be used first.
+const EventDesignPreview = dynamic(() => import('@/features/event/design-preview').then((m) => m.EventDesignPreview), {
+  loading: () => <div className="skeleton aspect-[9/16] w-full rounded-xl" />,
+});
 const SharePanel = dynamic(() => import('@/features/event/share-panel').then((m) => m.SharePanel), { loading: panelLoading });
 const EditPanel = dynamic(() => import('@/features/event/edit-panel').then((m) => m.EditPanel), { loading: panelLoading });
 const GuestsPanel = dynamic(() => import('@/features/event/guests-panel').then((m) => m.GuestsPanel), { loading: panelLoading });
@@ -66,7 +70,7 @@ function EventWorkspace() {
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
   const router = useRouter();
-  const { data: event, isLoading, error } = useEvent(id);
+  const { data: event, isLoading, error, refetch } = useEvent(id);
   const askedTab = search.get('tab') ?? '';
   const initialTab = TAB_ALIASES[askedTab] ?? TABS.find((t) => t.id === askedTab)?.id;
   const [tab, setTab] = useState<TabId>(search.get('upgrade') ? 'upgrade' : (initialTab ?? 'share'));
@@ -81,7 +85,8 @@ function EventWorkspace() {
   const t = useTranslations('event');
 
   if (isLoading) return <PageSkeleton variant="workspace" />;
-  if (error || !event) return <p className="text-sindoor">This invitation could not be found.</p>;
+  // With the invitation already on screen, a failed background refresh changes nothing.
+  if (!event) return <InvitationLoadError error={error} onRetry={refetch} />;
 
   const canEdit = event.access === 'owner' || event.access === 'editor';
   const tabs = TABS.filter((t) => canEdit || !t.edit);
@@ -101,7 +106,7 @@ function EventWorkspace() {
     <div>
       <Link
         href="/dashboard"
-        className="group inline-flex items-center gap-1.5 font-mono text-xs text-ink-soft transition-colors hover:text-ink"
+        className="group inline-flex items-center gap-1.5 text-xs text-ink-soft transition-colors hover:text-ink"
       >
         <ChevronLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden />
         {t('back')}
@@ -119,7 +124,7 @@ function EventWorkspace() {
 
           {/* Underline tabs on a solid strip: sticky under the header, no blur. */}
           <div className="sticky top-14 z-10 lg:top-0 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-            <div role="tablist" aria-label="Invitation tools" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-7">
+            <div role="tablist" aria-label="Invitation tools" className="relative -mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] max-[420px]:gap-4 sm:gap-7">
               {tabs.filter((tb) => PRIMARY_TABS.has(tb.id)).map((tb) => (
                 <button
                   key={tb.id}
@@ -127,14 +132,14 @@ function EventWorkspace() {
                   role="tab"
                   aria-selected={current === tb.id}
                   onClick={() => setTab(tb.id)}
-                  className="inline-flex h-12 shrink-0 items-center gap-2 border-b border-transparent text-sm text-ink-soft transition-colors hover:text-ink aria-selected:border-ink aria-selected:text-ink"
+                  className="inline-flex h-12 shrink-0 items-center gap-2 border-b-2 border-transparent text-sm text-ink-soft transition-colors hover:text-ink aria-selected:border-primary aria-selected:text-ink"
                 >
                   <tb.icon className="size-[0.95rem] max-[420px]:hidden" strokeWidth={1.6} aria-hidden />
                   {t(`tabs.${tb.id}`)}
                 </button>
               ))}
               {contextTab && (
-                <span className="inline-flex h-12 shrink-0 items-center gap-2 border-b border-ink text-sm text-ink" role="tab" aria-selected>
+                <span className="inline-flex h-12 shrink-0 items-center gap-2 border-b-2 border-primary text-sm text-ink" role="tab" aria-selected>
                   <contextTab.icon className="size-[0.95rem] max-[420px]:hidden" strokeWidth={1.6} aria-hidden />
                   {t(`tabs.${contextTab.id}`)}
                   <button
@@ -169,7 +174,7 @@ function EventWorkspace() {
                       role="radio"
                       aria-checked={guestView === v}
                       onClick={() => setGuestView(v)}
-                      className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors ${guestView === v ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink'}`}
+                      className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors ${guestView === v ? 'bg-primary text-on-primary' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink'}`}
                     >
                       <Icon className="size-4" aria-hidden />
                       {label}
@@ -203,7 +208,7 @@ function EventWorkspace() {
           <div className={`${showPreview ? 'mt-4 block' : 'hidden'} sticky top-24 mx-auto lg:top-16 max-w-[280px] lg:mt-0 lg:block lg:max-w-none`}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="kicker max-lg:!hidden">{t('preview')}</span>
-              <div className="grid grid-cols-2 border border-ink/15" role="radiogroup" aria-label="Preview type">
+              <div className="grid grid-cols-2 rounded-[var(--radius-control)] border border-ink/15" role="radiogroup" aria-label="Preview type">
                 {(['card', 'video'] as const).map((m) => (
                   <button
                     key={m}
@@ -211,7 +216,7 @@ function EventWorkspace() {
                     role="radio"
                     aria-checked={mode === m}
                     onClick={() => setMode(m)}
-                    className="h-8 px-4 text-xs capitalize text-ink-soft transition-colors hover:text-ink aria-checked:bg-ink aria-checked:text-ivory"
+                    className="h-8 px-4 text-xs capitalize text-ink-soft transition-colors hover:text-ink aria-checked:bg-primary aria-checked:text-on-primary"
                   >
                     {t(m)}
                   </button>
@@ -236,7 +241,7 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
   const days = first ? daysTo(first.startsAt) : null;
   const tShare = useTranslations('share');
   // The same link as the Share tab (short or custom link when there is one).
-  const site = useQuery({ queryKey: ['site', event.id], queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`), enabled: live });
+  const site = useQuery({ queryKey: qk.site(event.id), queryFn: () => api<SiteSettingsDto>(`/events/${event.id}/site`), enabled: live });
   // Phones: share the card image with the link in one go (people open a picture far more than a
   // bare link). The file is fetched ahead so the share sheet opens within the tap.
   const { data: renders } = useRenders(event.id);
@@ -280,21 +285,21 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
 
   return (
     <section className="border-b border-ink/10 pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className={`inline-flex h-6 items-center gap-2 px-2 font-mono text-[0.6875rem] uppercase tracking-wider ${live ? 'bg-gold/10 text-gold' : 'bg-ink/10 text-ink-soft'}`}>
-              <span className={`size-1.5 rounded-full ${live ? 'animate-pulse bg-gold' : 'bg-ink-soft/50'}`} aria-hidden />
+            <span className={`inline-flex h-6 items-center gap-2 rounded-full px-2.5 text-xs ${live ? 'bg-reply-yes/12 text-reply-yes' : 'bg-ink/10 text-ink-soft'}`}>
+              <span className={`size-1.5 rounded-full ${live ? 'animate-pulse bg-current' : 'bg-ink-soft/50'}`} aria-hidden />
               {live ? t('live') : t('draft')}
             </span>
-            <span className="font-mono text-xs text-ink-soft">
+            <span className="text-xs text-ink-soft">
               <span aria-hidden>{type.emoji}</span> {type.label.split(' / ')[0]}
             </span>
             {event.access !== 'owner' && (
-              <span className="inline-flex h-6 items-center bg-ink/10 px-2 font-mono text-[0.6875rem] uppercase tracking-wider text-ink-soft">{t('coHost')}</span>
+              <span className="inline-flex h-6 items-center rounded-full bg-ink/10 px-2.5 text-xs text-ink-soft">{t('coHost')}</span>
             )}
             {event.settings.saveTheDate && (
-              <span className="inline-flex h-6 items-center bg-gold/10 px-2 font-mono text-[0.6875rem] uppercase tracking-wider text-gold">{t('saveTheDate')}</span>
+              <span className="inline-flex h-6 items-center rounded-full bg-gold/10 px-2.5 text-xs text-gold">{t('saveTheDate')}</span>
             )}
           </div>
           <h1 className="page-title mt-4" lang={event.language}>
@@ -315,7 +320,7 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
               </li>
             )}
             {days !== null && days >= 0 && (
-              <li className="inline-flex items-center gap-1.5 font-mono text-xs text-ink sm:hidden">
+              <li className="inline-flex items-center gap-1.5 text-xs text-ink sm:hidden">
                 <span className="size-1.5 rounded-full bg-gold" aria-hidden />
                 {days === 0 ? t('today') : days === 1 ? t('dayToGoN1') : t('daysToGoN', { n: days })}
               </li>
@@ -332,9 +337,9 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
           </ul>
         </div>
         {days !== null && days >= 0 && (
-          <div className="border-l border-ink/10 pl-6 max-sm:hidden">
-            <p className="font-display text-4xl leading-none tabular-nums">{days === 0 ? t('today') : days}</p>
-            {days > 0 && <p className="mt-2 font-mono text-[0.6875rem] text-ink-soft">{days === 1 ? t('dayToGo') : t('daysToGo')}</p>}
+          <div className="shrink-0 rounded-[var(--radius-card)] bg-primary/10 px-4 py-3 text-center text-primary max-sm:hidden">
+            <p className="font-display text-4xl font-medium leading-none">{days === 0 ? t('today') : days}</p>
+            {days > 0 && <p className="mt-1.5 text-[0.8125rem]">{days === 1 ? t('dayToGo') : t('daysToGo')}</p>}
           </div>
         )}
       </div>
@@ -372,7 +377,7 @@ function EventHeader({ event, onFamily, onUpgrade }: { event: NonNullable<Return
         )}
         {/* The next function or occasion (reception, mundan): same names, family and venues, occasion asked again. */}
         {event.access === 'owner' && (
-          <Link href={`/create?from=${event.id}`} className={buttonClass('line', 'md', 'press')}>
+          <Link href={`/create?from=${event.id}`} className={buttonClass('line', 'md', 'press col-span-2')}>
             <CopyPlus className="size-4" aria-hidden />
             {t('reuseDetails')}
           </Link>
@@ -418,14 +423,14 @@ function ReadyBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="mt-5 animate-fade-up rounded-[var(--radius-card)] border border-ink/10 border-l-2 border-l-gold bg-ink/[0.02] p-4 sm:p-5" role="status">
       <div className="flex items-start gap-4">
-        <span className="grid size-9 shrink-0 place-items-center border border-ink/15">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
           <PartyPopper className="size-4" strokeWidth={1.6} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-ink">{t('savedTitle')}</p>
           <p className="mt-0.5 text-sm text-ink-soft">{t('savedBody')}</p>
         </div>
-        <button type="button" className="font-mono text-xs text-ink-soft underline underline-offset-4 hover:text-ink" onClick={onDismiss}>
+        <button type="button" className="text-xs text-ink-soft underline underline-offset-4 hover:text-ink" onClick={onDismiss}>
           {t('dismiss')}
         </button>
       </div>

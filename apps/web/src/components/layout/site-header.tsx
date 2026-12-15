@@ -463,7 +463,7 @@ export function Avatar({ size = 'size-9' }: { size?: string }) {
     <span
       className={clsx(
         size,
-        'grid shrink-0 place-items-center rounded-full bg-mist text-xs font-medium text-ink ring-1 ring-inset ring-hairline',
+        'grid shrink-0 place-items-center rounded-full bg-mist text-xs font-medium text-ink ring-1 ring-inset ring-hairline in-[.app-ui]:bg-primary/12 in-[.app-ui]:text-primary in-[.app-ui]:ring-transparent',
       )}
     >
       {initials(me.name, me.email)}

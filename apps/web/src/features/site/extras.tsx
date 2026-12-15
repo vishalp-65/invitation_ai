@@ -214,7 +214,7 @@ export function LiveBar({ doc, nowOverride }: { doc: SiteDoc; nowOverride?: numb
   const mapUrl = safeHref(focus.mapUrl) ?? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([focus.venueName, focus.venueAddress].filter(Boolean).join(', '))}`;
   const when = (f: EventFunctionDto) => {
     const d = new Date(f.startsAt);
-    const sameDay = new Date(now).toDateString() === d.toDateString();
+    const sameDay = fmt.short.format(now) === fmt.short.format(d);
     return `${sameDay ? t('Today', 'आज') : fmt.short.format(d)} · ${fmt.time.format(d)}`;
   };
 

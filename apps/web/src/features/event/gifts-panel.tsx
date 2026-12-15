@@ -2,13 +2,15 @@
 
 import { GIFT_METHODS, type EventDto, type GiftDto, type GiftMethod } from '@cardai/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Download, Gift, Trash2 } from 'lucide-react';
+import { Download, Gift, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button, buttonClass } from '@/components/ui/button';
+import { StatGrid } from '@/components/ui/stats';
 import { Field, Input } from '@/components/ui/field';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { Panel, StatusPill, tableHead } from './panel-ui';
 import { Select } from '@/components/ui/select';
@@ -23,7 +25,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
   const t = useTranslations('gifts');
   const key = ['events', event.id, 'gifts'] as const;
   const canManage = event.access !== 'viewer';
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: key,
     queryFn: () =>
       api<{ items: GiftDto[]; totalAmount: number; thanked: number }>(`/events/${event.id}/gifts`),
@@ -94,27 +96,20 @@ export function GiftsPanel({ event }: { event: EventDto }) {
         }
       >
         {data && (
-          <dl className="grid grid-cols-3 border-l border-t border-ink/10">
-            {(
-              [
-                [t('entries'), items.length],
-                [t('total'), rupees(data.totalAmount)],
-                [t('thanked'), `${data.thanked} / ${items.length}`],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="border-b border-r border-ink/10 px-4 py-3.5">
-                <dd className="font-display text-2xl tabular-nums leading-tight">{value}</dd>
-                <dt className="mt-1 font-mono text-[0.6875rem] text-ink-soft">{label}</dt>
-              </div>
-            ))}
-          </dl>
+          <StatGrid
+            items={[
+              { label: t('entries'), value: items.length },
+              { label: t('total'), value: rupees(data.totalAmount) },
+              { label: t('thanked'), value: `${data.thanked} / ${items.length}` },
+            ]}
+          />
         )}
         <p className="mt-4 text-sm text-ink-soft">{t('tip')}</p>
       </Panel>
 
       {canManage && (
         <form
-          className="grid gap-3 border border-ink/10 bg-ink/[0.015] p-5 sm:grid-cols-2 2xl:grid-cols-[1.4fr_0.8fr_0.8fr_1fr_auto] 2xl:items-end"
+          className="grid gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:grid-cols-2 sm:p-6"
           onSubmit={(e) => {
             e.preventDefault();
             record.mutate();
@@ -148,8 +143,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
           <label className="flex flex-col gap-1.5 text-sm">
             <span>{t('how')}</span>
             <Select
-              aria-label="Gift type"
-              className="h-11 w-auto min-w-36"
+              className="h-11 w-full"
               value={form.method}
               onChange={(e) => setForm({ ...form, method: e.target.value as GiftMethod })}
             >
@@ -171,17 +165,20 @@ export function GiftsPanel({ event }: { event: EventDto }) {
               />
             )}
           </Field>
-          <Button type="submit" loading={record.isPending}>
+          <Button type="submit" className="sm:col-span-2 sm:justify-self-start" loading={record.isPending}>
             {t('add')}
           </Button>
         </form>
       )}
 
-      <section className="overflow-clip border border-ink/10 bg-ink/[0.015]">
+      <section className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
+        {!data && isError && <LoadError className="m-4" onRetry={refetch} />}
         {isLoading && <div className="skeleton m-4 h-14" />}
         {data && items.length === 0 && (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <Gift className="size-6 text-ink-soft" strokeWidth={1.6} aria-hidden />
+            <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+              <Gift className="size-5" strokeWidth={1.6} aria-hidden />
+            </span>
             <p className="mt-3">{t('emptyTitle')}</p>
             <p className="mt-1 max-w-md text-sm text-ink-soft">{t('emptyBody')}</p>
           </div>
@@ -203,7 +200,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
                 <tr key={g.id}>
                   <td className="px-4 py-3 sm:px-6">
                     <p>{g.name}</p>
-                    <p className="font-mono text-[0.6875rem] text-ink-soft">
+                    <p className="text-xs text-ink-soft">
                       {t(g.method)} · {g.source === 'guest' ? t('byGuest') : t('byFamily')}
                     </p>
                   </td>
@@ -215,7 +212,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
                     <div className="flex justify-end gap-1">
                       {g.thankedAt ? (
                         <StatusPill tone="leaf">
-                          <Check className="size-3" aria-hidden /> {t('thanked')}
+                          {t('thanked')}
                         </StatusPill>
                       ) : (
                         canManage && (

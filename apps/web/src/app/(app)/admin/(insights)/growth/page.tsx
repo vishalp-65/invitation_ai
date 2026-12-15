@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { clsx } from 'clsx';
 import { CalendarDays, Clock, Hourglass, Magnet, Repeat, ShoppingCart, UserCheck, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { BarList, TrendChart } from '@/features/admin/charts';
+import { BarList, TrendChart } from '@/components/ui/charts';
+import { ShadeCell, statLabel } from '@/components/ui/stats';
 import { Card, duration, num, PageHeader, pct, RangePicker, Segmented, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 
 type Period = 'day' | 'week' | 'month' | 'year';
@@ -52,7 +53,7 @@ const weekLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('e
 export default function AdminGrowthPage() {
   const [range] = useRange();
   const [who, setWho] = useState<'everyone' | 'members'>('everyone');
-  const { data, isLoading } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['admin', 'growth', range],
     queryFn: () => api<Growth>(`/admin/analytics/growth?range=${range}`),
     staleTime: 60_000,
@@ -65,7 +66,9 @@ export default function AdminGrowthPage() {
         description="Who comes back, how long they stay, and which channels turn visitors into accounts. Time counts only while the tab is open and someone is using it."
         actions={<RangePicker />}
       />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : !data ? (
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {Array.from({ length: 8 }, (_, i) => (
@@ -134,6 +137,7 @@ export default function AdminGrowthPage() {
             <SectionTitle title="Repeat rate" hint="Do people come back, and do they buy again" />
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <StatCard
+                tone="views"
                 label="Returning visitors"
                 icon={<Repeat />}
                 value={pct(data.repeat.returning, data.repeat.visitors, 0)}
@@ -146,6 +150,7 @@ export default function AdminGrowthPage() {
                 hint={`${data.repeat.avgDays} visit days per visitor`}
               />
               <StatCard
+                tone="people"
                 label="Repeat buyers"
                 icon={<ShoppingCart />}
                 value={pct(data.repeat.repeatPayers, data.repeat.payers, 0)}
@@ -216,8 +221,8 @@ function SectionTitle({ title, hint, action }: { title: string; hint?: string; a
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-ink/10 px-3 py-2.5">
-      <p className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">{label}</p>
+    <div className="rounded-[var(--radius-control)] border border-ink/10 px-3 py-2.5">
+      <p className={statLabel}>{label}</p>
       <p className="mt-1 text-lg tabular-nums">{value}</p>
     </div>
   );
@@ -252,7 +257,7 @@ function Cohorts({ cohorts }: { cohorts: Growth['cohorts'] }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] border-collapse text-sm">
         <thead>
-          <tr className="border-b border-ink/10 bg-ink/[0.02] font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">
+          <tr className="border-b border-ink/10 bg-ink/[0.02] text-xs text-ink-soft">
             <th className="px-5 py-2.5 text-left font-normal">Week of</th>
             <th className="px-3 py-2.5 text-right font-normal">Users</th>
             {Array.from({ length: cols }, (_, i) => (
@@ -275,13 +280,9 @@ function Cohorts({ cohorts }: { cohorts: Growth['cohorts'] }) {
                   const share = c.size ? active / c.size : 0;
                   return (
                     <td key={w} className="px-1 py-1">
-                      <div
-                        title={`${num(active)} of ${num(c.size)} active`}
-                        className={clsx('grid h-8 place-items-center font-mono text-[0.6875rem] tabular-nums', share > 0.5 ? 'text-ivory' : 'text-ink')}
-                        style={{ background: `color-mix(in oklab, var(--color-ink) ${Math.round(share * 85) + (share > 0 ? 6 : 3)}%, transparent)` }}
-                      >
+                      <ShadeCell share={share} title={`${num(active)} of ${num(c.size)} active`}>
                         {c.size ? `${Math.round(share * 100)}%` : '—'}
-                      </div>
+                      </ShadeCell>
                     </td>
                   );
                 })}

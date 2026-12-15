@@ -2,6 +2,7 @@ import { and, desc, eq, guests, siteGifts, type Database } from '@cardai/db';
 import { guestMessage, whatsappShareUrl, type GiftDto, type GiftMethod, type RecordGiftInput } from '@cardai/shared';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../common/auth.decorators.js';
+import { toExcelCsv } from '../../common/csv.js';
 import { DB } from '../../infra/infra.module.js';
 import { EventsService } from '../events/events.service.js';
 
@@ -75,13 +76,8 @@ export class GiftsService {
 
   async exportCsv(user: AuthUser, eventId: string): Promise<string> {
     const { items } = await this.list(user, eventId);
-    const cell = (v: unknown) => {
-      const t = String(v ?? '');
-      return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
-    };
     const header = ['Name', 'Phone', 'Amount (₹)', 'Method', 'Note', 'Added by', 'Thanked', 'Date'];
-    const lines = items.map((g) => [g.name, g.phone, g.amount ?? '', g.method, g.note, g.source, g.thankedAt ? 'yes' : '', g.createdAt].map(cell).join(','));
-    return '\uFEFF' + [header.join(','), ...lines].join('\n');
+    return toExcelCsv(header, items.map((g) => [g.name, g.phone, g.amount, g.method, g.note, g.source, g.thankedAt ? 'yes' : '', g.createdAt]));
   }
 }
 

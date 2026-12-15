@@ -45,8 +45,10 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { ConflictDialog } from '@/components/ui/conflict-dialog';
 import { Dialog } from '@/components/ui/dialog';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import { qk, useEvent } from '@/lib/hooks';
 import { useTemplate } from '@/lib/template-hooks';
 import { AiPanel, LivePanel, LookPanel, SharePanel } from './panels';
@@ -60,6 +62,7 @@ import { PhotoField, SectionEditor, type EditorCtx } from './section-editor';
 import { CanvasToolbar } from './canvas-toolbar';
 import { SectionsList } from './sections-list';
 import { deleteSection, duplicateSection, moveSection, patchEdit, photoSlot, writeText } from './edit-map';
+import { useSiteAutosave } from './use-site-autosave';
 import { track } from '@/lib/track';
 
 /** The builder is a short path: pick a design, fill the page, fine-tune, publish; Live is for the day. */
@@ -183,7 +186,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
   const { data: event } = useEvent(eventId);
   // The card's design family: its matching website/video pack leads the design picker.
   const { data: cardTemplate } = useTemplate(event?.templateId);
-  const settings = useQuery({ queryKey: ['site', eventId], queryFn: () => api<SiteSettingsDto>(`/events/${eventId}/site`) });
+  const settings = useQuery({ queryKey: qk.site(eventId), queryFn: () => api<SiteSettingsDto>(`/events/${eventId}/site`), refetchOnMount: 'always' });
   const preview = useQuery({ queryKey: ['site', eventId, 'preview'], queryFn: () => api<PublicSiteDto>(`/events/${eventId}/site/preview`) });
   const media = useEventMedia(eventId);
   const guests = useQuery({ queryKey: qk.guests(eventId), queryFn: () => api<{ items: GuestDto[] }>(`/events/${eventId}/guests`), select: (d) => d.items });
@@ -205,9 +208,8 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
   /** What dragging a photo does (kept while the host moves between photos). */
   const [photoMode, setPhotoMode] = useState<PhotoMode>('move');
   const [assets, setAssets] = useState<Record<string, string>>({});
-  const [save, setSave] = useState<'saved' | 'saving' | 'dirty' | 'error'>('saved');
+  const { state: save, start, changed, flush, conflict, resolve } = useSiteAutosave(eventId);
   const [, setHistoryTick] = useState(0);
-  const dirty = useRef(false);
   const docRef = useRef<SiteDoc | null>(null);
   docRef.current = doc;
   const history = useRef<{ past: SiteDoc[]; future: SiteDoc[]; at: number }>({ past: [], future: [], at: 0 });
@@ -221,22 +223,16 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  /** Saves pending edits now (the AI draft builds on the saved page). */
-  const flush = useCallback(async () => {
-    if (!dirty.current || !docRef.current) return;
-    setSave('saving');
-    await api(`/events/${eventId}/site`, { method: 'PUT', json: { site: docRef.current } });
-    dirty.current = false;
-    setSave('saved');
-  }, [eventId]);
-
   // First load: start from the saved (or default) document. A brand-new page starts on "Design".
+  // Waits for a fresh copy: one left in the cache may be older than what the server has, and the
+  // first edit would save it over the newer page.
   useEffect(() => {
-    if (settings.data && !doc) {
+    if (settings.data && settings.isFetchedAfterMount && !doc) {
+      start(settings.data.rev);
       setDocState(settings.data.site);
       if (settings.data.isDefault) setTab('design');
     }
-  }, [settings.data, doc]);
+  }, [settings.data, settings.isFetchedAfterMount, doc, start]);
 
   // Picking another opening plays it in the preview straight away.
   const openingKind = doc?.opening.kind;
@@ -264,11 +260,10 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     h.at = now;
     h.future = [];
     docRef.current = next;
-    dirty.current = true;
-    setSave('dirty');
+    changed(next);
     setDocState(next);
     setHistoryTick((t) => t + 1);
-  }, []);
+  }, [changed]);
 
   const step = useCallback((dir: 'undo' | 'redo') => {
     const h = history.current;
@@ -280,11 +275,20 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     to.push(current);
     h.at = 0;
     docRef.current = next;
-    dirty.current = true;
-    setSave('dirty');
+    changed(next);
     setDocState(next);
     setHistoryTick((t) => t + 1);
-  }, []);
+  }, [changed]);
+
+  /** The page was saved elsewhere meanwhile. Taking the other copy is one undo step, so nothing is lost. */
+  const settle = (choice: 'mine' | 'theirs') => {
+    const theirs = resolve(choice);
+    if (!theirs) return;
+    if (docRef.current) history.current = { past: [...history.current.past, docRef.current].slice(-HISTORY_MAX), future: [], at: 0 };
+    docRef.current = theirs;
+    setDocState(theirs);
+    setCanvasSel(null);
+  };
 
   // Undo / redo / Esc from the keyboard (the canvas forwards its own).
   useEffect(() => {
@@ -303,34 +307,12 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [step]);
 
-  // Debounced autosave.
-  useEffect(() => {
-    if (!doc || !dirty.current) return;
-    const t = setTimeout(async () => {
-      setSave('saving');
-      try {
-        await api(`/events/${eventId}/site`, { method: 'PUT', json: { site: doc } });
-        dirty.current = false;
-        setSave('saved');
-      } catch (err) {
-        setSave('error');
-        toast.error(err instanceof ApiError ? err.message : 'Could not save. Check your connection.');
-      }
-    }, 800);
-    return () => clearTimeout(t);
-  }, [doc, eventId]);
-
-  // Warn before leaving with unsaved edits.
-  useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirty.current) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
-
   const publish = useMutation({
-    mutationFn: () => api(`/events/${eventId}/publish`, { method: 'POST' }),
+    mutationFn: async () => {
+      // What goes live is the page as it looks now, last edit included.
+      await flush();
+      return api(`/events/${eventId}/publish`, { method: 'POST' });
+    },
     onSuccess: () => {
       track('site_published');
       toast.success('Your website is live');
@@ -407,7 +389,8 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     onKey: step,
   };
 
-  if (settings.error || preview.error) {
+  // Only before the first load: a failed background refresh must not close an open builder.
+  if ((settings.error && !settings.data) || (preview.error && !previewData)) {
     return (
       <div className="grid min-h-svh place-items-center bg-workspace px-6 text-center text-ink">
         <div>
@@ -452,7 +435,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
     setTab('content');
   };
 
-  const saveLabel = save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved' : save === 'error' ? 'Not saved' : 'Saved';
+  const saveLabel = save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved' : save === 'error' || save === 'conflict' ? 'Not saved' : 'Saved';
 
   const panel = (
     <div className="flex flex-col gap-6 p-5">
@@ -640,7 +623,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
         </Button>
         {event.status === 'published' ? (
           <>
-            <Button size="sm" variant="line" className="max-lg:!hidden" onClick={() => navigator.clipboard.writeText(liveUrl).then(() => toast.success('Link copied'))}>
+            <Button size="sm" variant="line" className="max-lg:!hidden" onClick={() => copyText(liveUrl).then((ok) => ok && toast.success('Link copied'))}>
               <Copy className="size-4" /> Copy link
             </Button>
             <ButtonLink size="sm" href={liveUrl} target="_blank" variant="primary">
@@ -792,6 +775,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
           </div>
         )}
       </Dialog>
+      <ConflictDialog open={conflict !== null} hasOther onResolve={settle} />
     </div>
   );
 }

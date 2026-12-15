@@ -46,7 +46,7 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [buying, setBuying] = useState(false);
-  const { data: quota } = useQuery({ queryKey: ['ai-quota', event.id], queryFn: () => api<Quota>(`/ai/quota/${event.id}`), staleTime: 60_000 });
+  const { data: quota } = useQuery({ queryKey: qk.aiQuota(event.id), queryFn: () => api<Quota>(`/ai/quota/${event.id}`), staleTime: 60_000 });
   const left = quota?.background.remaining;
   const out = left === 0;
 
@@ -56,11 +56,11 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
       const asset = await api<MediaAssetDto>('/ai/images', { method: 'POST', json: { eventId: event.id, kind: 'background', prompt: prompt.trim() || undefined } });
       onImage(asset.url);
       toast.success(L('AI background added'), { description: L('Use Undo if you prefer the old one.') });
-      void qc.invalidateQueries({ queryKey: ['ai-quota', event.id] });
-      void qc.invalidateQueries({ queryKey: ['events', event.id, 'media'] });
+      void qc.invalidateQueries({ queryKey: qk.aiQuota(event.id) });
+      void qc.invalidateQueries({ queryKey: qk.media(event.id) });
     } catch (e) {
       const err = e instanceof ApiError ? e : null;
-      if (err?.status === 402) void qc.invalidateQueries({ queryKey: ['ai-quota', event.id] });
+      if (err?.status === 402) void qc.invalidateQueries({ queryKey: qk.aiQuota(event.id) });
       toast.error(err?.message ?? L('Could not make a background. Try again.'));
     } finally {
       setBusy(false);
@@ -72,7 +72,7 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
     try {
       if (await buy(event.id, 'ai_backgrounds')) {
         toast.success(`${pack.credits!.ai_background} more AI backgrounds added`);
-        await qc.invalidateQueries({ queryKey: ['ai-quota', event.id] });
+        await qc.invalidateQueries({ queryKey: qk.aiQuota(event.id) });
         void qc.invalidateQueries({ queryKey: qk.event(event.id) });
       }
     } catch (e) {

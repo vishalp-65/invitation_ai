@@ -57,7 +57,7 @@ export function VideoSitePick({ compact }: { compact?: boolean } = {}) {
         <DesignPoster design={current} still />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] uppercase tracking-wider text-ink-soft">
+        <p className="flex items-center gap-1.5 text-xs text-ink-soft">
           <Film className="size-3" aria-hidden />
           <Globe className="size-3" aria-hidden />
           {t('vsTitle')}

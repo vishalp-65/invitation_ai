@@ -1,6 +1,7 @@
 import { BUILTIN_TEMPLATES, EVENT_TYPES, faithOf, getEventType, LANGUAGES, templateFaithClash, templateSupportsEvent, type EventTypeId, type LanguageCode } from '@cardai/shared';
 import { and, desc, eq, events, ne, users, type Database } from '@cardai/db';
-import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, HttpException, Inject, Injectable, Logger } from '@nestjs/common';
+import { bumpCounter } from '../../common/redis.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, type Redis } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
@@ -48,6 +49,21 @@ export function hostCommand(text: string, replyId?: string): 'status' | 'remind'
   return null;
 }
 
+/**
+ * Anyone with the number can message the bot, so each phone has an hourly allowance: every message
+ * costs a reply, and every voice note an AI transcription.
+ */
+const MAX_MESSAGES_PER_HOUR = 60;
+const MAX_VOICE_PER_HOUR = 10;
+/** How long one card may take to write before another tap may start it again. */
+const MAKING_TTL_SEC = 180;
+
+/** The AI's date and time (free text) as an India-time start; anything unreadable gets a default. */
+export function functionStart(date: string | null, time: string | null, now = Date.now()): string {
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : new Date(now + 14 * 86_400_000).toISOString().slice(0, 10);
+  return `${day}T${time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '18:00'}:00+05:30`;
+}
+
 const QUICK_LANGS: LanguageCode[] = ['hi', 'en', 'mr', 'gu', 'ta', 'te', 'bn', 'kn', 'pa', 'ml'];
 
 /**
@@ -89,6 +105,9 @@ export class BotService {
     const phone = `+${msg.from}`;
     try {
       let text = msg.text?.trim() ?? '';
+      // Opt-out from Noyta's own WhatsApp notifications (offers, updates, reports, notices): always heard.
+      if (STOP_WORDS.has(text.toLowerCase())) return await this.optOut(phone);
+      if (!(await this.allowed(phone, msg.type))) return;
       if (msg.type === 'audio' && msg.audioId) {
         const media = await this.wa.downloadMedia(msg.audioId);
         text = await this.ai.transcribe(media.buffer, media.mimeType.includes('ogg') ? 'ogg' : 'mp3', phone);
@@ -96,37 +115,57 @@ export class BotService {
       const state = await this.load(phone);
       const lower = text.toLowerCase();
 
-      // Opt-out from Noyta's own WhatsApp notifications (offers, updates, reports, notices).
-      if (STOP_WORDS.has(lower)) return this.optOut(phone);
       if (lower === 'start') await this.optIn(phone);
 
       // Hosts who already have invitations can check RSVPs and send reminders right here.
       const cmd = hostCommand(text, msg.replyId);
-      if (cmd === 'new') return this.askType(phone);
+      if (cmd === 'new') return await this.askType(phone);
       if (cmd && (!state || state.step === 'done' || state.step === 'confirm' || state.step === 'type')) {
         const host = await this.hostEvent(phone);
-        if (host) return this.onHost(phone, cmd, host);
+        if (host) return await this.onHost(phone, cmd, host);
       }
 
       if (!state || ['hi', 'hello', 'namaste', 'start', 'menu', 'नमस्ते'].includes(lower) || msg.replyId === 'restart') {
-        return this.askType(phone);
+        return await this.askType(phone);
       }
       switch (state.step) {
         case 'type':
-          return this.onType(phone, msg.replyId);
+          return await this.onType(phone, msg.replyId);
         case 'details':
-          return this.onDetails(phone, state, text);
+          return await this.onDetails(phone, state, text);
         case 'language':
-          return this.onLanguage(phone, state, msg.replyId);
+          return await this.onLanguage(phone, state, msg.replyId);
         case 'confirm':
-          return this.onConfirm(phone, state, msg.replyId);
+          return await this.onConfirm(phone, state, msg.replyId);
         default:
-          return this.askType(phone);
+          return await this.askType(phone);
       }
     } catch (err) {
+      // Said on purpose for the person (daily AI limit, sign-ups paused…): pass it on as it is.
+      if (err instanceof HttpException && (err.getStatus() === 429 || err.getStatus() === 503)) {
+        await this.wa.sendText(phone, err.message).catch(() => undefined);
+        return;
+      }
       this.logger.error({ err }, 'bot failure');
       await this.wa.sendText(phone, 'Sorry, something went wrong. Type "menu" to start again. 🙏').catch(() => undefined);
     }
+  }
+
+  /** False (after saying why, once) for a disabled account or a phone over its hourly allowance. */
+  private async allowed(phone: string, type: InboundMessage['type']): Promise<boolean> {
+    const n = await bumpCounter(this.redis, `bot:n:${phone}`, 3600);
+    if (n > MAX_MESSAGES_PER_HOUR) {
+      if (n === MAX_MESSAGES_PER_HOUR + 1) await this.wa.sendText(phone, 'That is a lot of messages 🙏 Please try again in an hour.');
+      return false;
+    }
+    if (type === 'audio' && (await bumpCounter(this.redis, `bot:voice:${phone}`, 3600)) > MAX_VOICE_PER_HOUR) {
+      await this.wa.sendText(phone, 'Too many voice notes in one hour. Please type the details instead 🙏');
+      return false;
+    }
+    const [user] = await this.db.select({ disabledAt: users.disabledAt }).from(users).where(eq(users.phone, phone));
+    if (!user?.disabledAt) return true;
+    await this.wa.sendText(phone, 'This account has been disabled. Please contact support.');
+    return false;
   }
 
   private async optOut(phone: string) {
@@ -204,6 +243,18 @@ export class BotService {
   private async onLanguage(phone: string, state: BotState, replyId?: string) {
     const code = replyId?.replace('lang:', '') as LanguageCode | undefined;
     if (!code || !LANGUAGES.some((l) => l.code === code)) return this.onDetails(phone, state, state.details ?? '');
+    // Writing the card takes a while, and a second tap would make (and pay for) a second invitation.
+    const making = `bot:making:${phone}`;
+    if (!(await this.redis.set(making, '1', 'EX', MAKING_TTL_SEC, 'NX'))) return;
+    try {
+      // The first tap may have finished between this message's load and now.
+      if ((await this.load(phone))?.step === 'language') await this.makeCard(phone, state, code);
+    } finally {
+      await this.redis.del(making);
+    }
+  }
+
+  private async makeCard(phone: string, state: BotState, code: LanguageCode) {
     await this.wa.sendText(phone, '✨ Creating your invitation…');
 
     const { user } = await this.auth.upsertUserByPhone(phone);
@@ -223,7 +274,6 @@ export class BotService {
     const fns = intent.functions.length
       ? intent.functions
       : [{ name: getEventType(eventType).defaultFunctions[0] ?? 'Event', date: null, time: null, venue: null }];
-    const fallbackDate = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
     // First design for the occasion, preferring one drawn for the family's faith.
     const faith = faithOf(eventType, community);
     const fits = BUILTIN_TEMPLATES.filter((t) => templateSupportsEvent(t, eventType));
@@ -238,8 +288,8 @@ export class BotService {
       content,
       functions: fns.slice(0, 8).map((f) => ({
         name: f.name,
-        startsAt: `${f.date ?? fallbackDate}T${f.time ?? '18:00'}:00+05:30`,
-        venueName: f.venue ?? 'Venue to be announced',
+        startsAt: functionStart(f.date, f.time),
+        venueName: f.venue?.trim() || 'Venue to be announced',
       })),
     });
     await this.events.setStatus(authUser, event.id, 'published');
@@ -331,7 +381,7 @@ export class BotService {
       if (!it.phone) continue;
       try {
         await this.wa.sendFollowUpTemplate(it.phone, it.message);
-        await this.guests.markSent(it.guestId, 'unopened');
+        await this.guests.markSent([it.guestId], 'unopened');
         sent++;
       } catch (err) {
         this.logger.warn(`bot reminder to ${it.guestId} failed: ${(err as Error).message}`);

@@ -49,7 +49,7 @@ export function PhotosPanel({ event, doc, setDoc, onChange, onUpgrade }: { event
             <input type="checkbox" role="switch" className="switch mt-1 shrink-0" aria-label={L('Show the cover photo')} checked={hero.showPhoto} disabled={!thumb} onChange={(e) => setHero({ showPhoto: e.target.checked })} />
           )}
         </div>
-        {!thumb ? (
+        {!thumb && firstId ? null : !thumb ? (
           <p className="mt-3 text-sm text-ink-soft">{L('Add a photo above and it appears here.')}</p>
         ) : design?.look ? (
           <p className="mt-3 text-sm text-ink-soft">{L('This design always frames your cover photo in its painted art.')}</p>

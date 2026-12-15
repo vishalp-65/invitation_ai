@@ -78,7 +78,7 @@ export function PhotoField({ label, value, onChange, ctx }: { label: string; val
           {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : <ImagePlus className="size-5 text-ink-soft" aria-hidden />}
         </div>
         <div className="flex flex-wrap gap-2">
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => (e.target.files?.[0] && void upload(e.target.files[0]), (e.target.value = ''))} />
           <Button size="sm" variant="line" loading={busy} onClick={() => input.current?.click()}>
             Upload
           </Button>

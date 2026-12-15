@@ -3,6 +3,7 @@
 import { blankDesign, BUILTIN_TEMPLATES, EVENT_TYPE_IDS, getEventType, getSiteDesign, LANGUAGES, templateSupportsEvent, type EventDto, type EventTypeId, type LanguageCode } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Check, Pencil, Plus, RefreshCw, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,9 +23,15 @@ import { defaultWording } from './default-wording';
 import { detailsKey, toIso, useDraft, useDraftHydrated } from './draft-store';
 import { WizardSkeleton } from '@/components/ui/skeletons';
 import { DraftPreview, DraftThumb } from './draft-preview';
-import { StepDesign } from './step-design';
 import { StepOccasion } from './step-occasion';
 import { detailsProblem, StepQuick } from './step-quick';
+
+/**
+ * The design step carries the gallery and every painted video / website scene, so it is fetched on
+ * its own: quietly while the details are being filled in, or at once when a link opens that step.
+ */
+const loadDesignStep = () => import('./step-design').then((m) => m.StepDesign);
+const StepDesign = dynamic(loadDesignStep, { loading: () => <div className="skeleton min-h-[60dvh] w-full rounded-[var(--radius-card)]" /> });
 
 type StepId = 'occasion' | 'details' | 'design';
 /** sessionStorage flag: Create was tapped and is waiting for sign-in. */
@@ -48,6 +55,8 @@ function Wizard() {
   const router = useRouter();
   const search = useSearchParams();
   const [creating, setCreating] = useState(false);
+  /** Set from the tap itself: the button only shows "loading" after the sign-in check. */
+  const busy = useRef(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   /** Direction of the last move, so the new step slides in from the side it came from. */
@@ -184,6 +193,11 @@ function Wizard() {
     void loadGoogleScript().catch(() => undefined);
   }, [finishing, me, qc]);
 
+  // Details are being typed: fetch the design step now, so it opens without a wait.
+  useEffect(() => {
+    if (id === 'details') void loadDesignStep().catch(() => undefined);
+  }, [id]);
+
   // Funnel: which step people reach (admin dashboard → conversion funnel).
   useEffect(() => {
     track('create_step', { props: { step: id, source: scan ? 'scan' : 'form' } });
@@ -200,6 +214,16 @@ function Wizard() {
    * watermarked demo in the browser. `choice` answers "update that invitation or make a new one?".
    */
   async function create(choice?: 'update' | 'new') {
+    if (busy.current) return; // a second tap would make a second invitation
+    busy.current = true;
+    try {
+      await save(choice);
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  async function save(choice?: 'update' | 'new') {
     // Fresh state, not this render's: "Use this design" picks and creates in the same tap.
     const d = useDraft.getState();
     const problem = detailsProblem(d);
@@ -252,8 +276,10 @@ function Wizard() {
         },
       });
       track('event_created', { templateId: d.templateId, props: { type: d.type, language: d.language, source: d.source } });
-      // Publish right away so the website link works when shared; the user can unpublish.
-      await api(`/events/${event.id}/publish`, { method: 'POST' });
+      // Publish right away so the website link works when shared; the user can unpublish. If this
+      // fails the invitation still exists (its page has a Publish button): calling it a failure
+      // would make the next tap create a second one.
+      await api(`/events/${event.id}/publish`, { method: 'POST' }).catch(() => undefined);
       // One small cover image for the link preview on WhatsApp (`auto`: watermarked, uses no free
       // image). The real image and video are made only when the user shares or downloads them.
       await api('/renders', { method: 'POST', json: { eventId: event.id, format: 'image', auto: true } }).catch(() => undefined);
@@ -557,7 +583,7 @@ function Stepper({ labels, step, onJump, chosen }: { labels: string[]; step: num
               >
                 <span
                   className={clsx(
-                    'grid size-6 shrink-0 place-items-center rounded-full border font-mono text-[0.6875rem] tabular-nums transition-colors',
+                    'grid size-6 shrink-0 place-items-center rounded-full border text-xs tabular-nums transition-colors',
                     done ? 'border-ink bg-ink text-ivory' : current ? 'border-gold text-gold' : 'border-ink/15 text-ink-soft/70',
                   )}
                 >

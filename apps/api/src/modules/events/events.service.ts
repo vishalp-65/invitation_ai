@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, eventFunctions, eventMembers, events, guests, inArray, isNotNull, isNull, ne, or, rsvps, sql, users, type Database } from '@cardai/db';
+import { and, asc, desc, eq, eventFunctions, eventMembers, events, guests, inArray, isNotNull, isNull, ne, or, sql, users, type Database } from '@cardai/db';
 import {
   applyDesign,
   defaultSiteDoc,
@@ -34,6 +34,7 @@ import { DB } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { ShortLinksService } from '../short-links/short-links.service.js';
 import { TemplatesService } from '../templates/templates.service.js';
+import { PublicSiteCache } from './public-site-cache.js';
 
 const suffix = customAlphabet('abcdefghijkmnpqrstuvwxyz23456789', 4);
 
@@ -41,6 +42,23 @@ export type EventRow = typeof events.$inferSelect;
 export type FunctionRow = typeof eventFunctions.$inferSelect;
 
 const OUTER_EVENT_ID = sql.raw('"events"."id"');
+/**
+ * An event's replies. RSVPs are first folded to one row per guest (best answer: yes 3, maybe 2,
+ * no 1; people coming: the largest headcount), then counted once for every number the dashboard
+ * shows. `coming` is people; yes/maybe/no are guests and public replies.
+ */
+const REPLY_SUMMARY = sql`(
+  select coalesce(sum(pax), 0)::int as coming,
+         (count(*) filter (where best = 3))::int as yes,
+         (count(*) filter (where best = 2))::int as maybe,
+         (count(*) filter (where best = 1))::int as no
+  from (
+    select max(case rs.status when 'yes' then 3 when 'maybe' then 2 else 1 end) as best,
+           max(case when rs.status = 'yes' then rs.headcount end) as pax
+    from rsvps rs where rs.event_id = ${OUTER_EVENT_ID}
+    group by coalesce(rs.guest_id::text, rs.phone, lower(rs.name))
+  ) people
+) reply`;
 
 /** What a call needs: read, manage guests, edit the invitation, or owner-only (billing, co-hosts, delete). */
 export type Need = 'view' | 'guests' | 'edit' | 'owner';
@@ -64,6 +82,7 @@ export class EventsService {
     private readonly templates: TemplatesService,
     private readonly entitlements: EntitlementsService,
     private readonly links: ShortLinksService,
+    private readonly siteCache: PublicSiteCache,
   ) {}
 
   /**
@@ -174,11 +193,18 @@ export class EventsService {
         language: events.language,
         viewCount: events.viewCount,
         updatedAt: events.updatedAt,
-        // Dashboard summary: first function date, guest list size and confirmed headcount.
+        // Dashboard summary: first function date, guest list size and replies.
         // The outer id is written out in full: Drizzle renders `${events.id}` unqualified inside a subquery.
         firstStartsAt: sql<Date | null>`(select min(${eventFunctions.startsAt}) from ${eventFunctions} where ${eventFunctions.eventId} = ${OUTER_EVENT_ID})`.mapWith(eventFunctions.startsAt),
         guestCount: sql<number>`(select count(*)::int from ${guests} where ${guests.eventId} = ${OUTER_EVENT_ID})`,
-        comingCount: sql<number>`(select coalesce(sum(${rsvps.headcount}), 0)::int from ${rsvps} where ${rsvps.eventId} = ${OUTER_EVENT_ID} and ${rsvps.status} = 'yes')`,
+        // Listed guests who opened their personal link.
+        openedCount: sql<number>`(select count(*)::int from ${guests} where ${guests.eventId} = ${OUTER_EVENT_ID} and ${guests.viewCount} > 0)`,
+        comingCount: sql<number>`reply.coming`,
+        // Guests (and public replies) by their best answer, plus listed guests who haven't replied.
+        replies: sql<{ yes: number; maybe: number; no: number; waiting: number }>`json_build_object(
+          'yes', reply.yes, 'maybe', reply.maybe, 'no', reply.no,
+          'waiting', (select count(*) from guests g where g.event_id = ${OUTER_EVENT_ID} and not exists (select 1 from rsvps r where r.guest_id = g.id))
+        )`,
         shared: sql<boolean>`${events.userId} <> ${user.id}`,
         // Deleting a paid invitation gives up what was bought, so the app says so first.
         paid: sql<boolean>`exists (select 1 from entitlements where event_id = ${OUTER_EVENT_ID})`,
@@ -186,6 +212,7 @@ export class EventsService {
         familyReplies: sql<number>`(select count(*)::int from event_feedback where event_id = ${OUTER_EVENT_ID})`,
       })
       .from(events)
+      .crossJoinLateral(REPLY_SUMMARY)
       .where(and(or(eq(events.userId, user.id), inArray(events.id, shared)), ne(events.status, 'archived')))
       .orderBy(desc(events.updatedAt))
       .limit(100);
@@ -277,6 +304,7 @@ export class EventsService {
         }
       }
     });
+    await this.siteCache.forget(event.slug);
     // Short links cache the slug they point at.
     if (input.slug && input.slug !== event.slug) await this.links.forgetCodes(await this.links.codesOfEvent(eventId));
     return this.getDto(user, eventId);
@@ -292,13 +320,6 @@ export class EventsService {
     return { updatedAt: row!.updatedAt.toISOString(), version: row!.version };
   }
 
-  /**
-   * Editor sync: applies a batch of changes (or a whole document) in one conditional UPDATE.
-   * Two queries per batch: the access read (which already loads the design) and the write.
-   * The write only lands if nobody saved in between (design_version = base), so a phone and a
-   * laptop editing the same card can't silently overwrite each other; `force` skips that check
-   * when the host chose to keep their copy.
-   */
   /**
    * The editor's save check: same rules as access(…, 'edit'), but one query that reads only what a
    * save needs (not the website doc and the rest of the row), and the old design only when ops
@@ -324,6 +345,13 @@ export class EventsService {
     return { design: (row.design as DesignDoc | null) ?? null, designVersion: row.designVersion };
   }
 
+  /**
+   * Editor sync: applies a batch of changes (or a whole document) in one conditional UPDATE.
+   * Two queries per batch: the access read (which already loads the design) and the write.
+   * The write only lands if nobody saved in between (design_version = base), so a phone and a
+   * laptop editing the same card can't silently overwrite each other; `force` skips that check
+   * when the host chose to keep their copy.
+   */
   async syncDesign(user: AuthUser, eventId: string, input: SyncDesignInput): Promise<SyncDesignResult> {
     const row = await this.designAccess(user, eventId, Boolean(input.ops));
     const stale = row.designVersion !== input.base;
@@ -396,8 +424,10 @@ export class EventsService {
     }
     await this.db
       .update(events)
-      .set({ status, publishedAt: status === 'published' ? new Date() : undefined })
+      // Counts as an edit: the QR code on cards and PDFs only appears once the website is live.
+      .set({ status, publishedAt: status === 'published' ? new Date() : undefined, updatedAt: new Date() })
       .where(eq(events.id, eventId));
+    await this.siteCache.forget(owned.slug);
     return this.getDto(user, eventId);
   }
 

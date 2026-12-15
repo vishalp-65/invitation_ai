@@ -27,7 +27,7 @@ export function resolveScanField(f: ScanField) {
 export function CheckBadge(_: { hi?: boolean }) {
   const t = useTranslations('scan');
   return (
-    <span className="inline-flex items-center gap-1 border border-gold/50 bg-gold/[0.08] px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-gold">
+    <span className="inline-flex items-center gap-1 border border-gold/50 bg-gold/[0.08] px-2 py-0.5 text-xs text-gold">
       <AlertTriangle className="size-3" aria-hidden />
       {t('check')}
     </span>
@@ -57,7 +57,7 @@ export function ScanReview({ onRescan }: { hi?: boolean; onRescan: () => void })
           </div>
         )}
         <div className="min-w-0 flex-1 basis-56">
-          <p className="flex items-center gap-2 font-mono text-[0.6875rem] uppercase tracking-wider text-gold">
+          <p className="flex items-center gap-2 text-xs text-gold">
             <ScanText className="size-3.5" aria-hidden />
             {t('readFromYourCard')}
           </p>
@@ -142,7 +142,7 @@ export function FunctionList({ showErrors, check, addButton = true }: { hi?: boo
           <div key={f.key} className={clsx('grid gap-4 sm:grid-cols-2', many && i > 0 && 'border-t border-ink/10 pt-5')}>
             {many && (
               <div className="flex items-end gap-2 sm:col-span-2">
-                <span className="mb-2.5 font-mono text-xs text-ink-soft">{String(i + 1).padStart(2, '0')}</span>
+                <span className="mb-2.5 text-xs text-ink-soft">{String(i + 1).padStart(2, '0')}</span>
                 <div className="flex-1">
                   <Field label={t('function')}>
                     {(id) => <Input id={id} value={f.name} lang={d.language} onChange={(e) => d.updateFunction(f.key, { name: e.target.value })} />}

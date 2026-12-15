@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseGeo } from '../analytics/geo.js';
-import { toCsv } from './csv.js';
+import { toCsv } from '../../common/csv.js';
 import { effectiveScopes, hasScope } from './scopes.js';
 
 describe('CSV export', () => {

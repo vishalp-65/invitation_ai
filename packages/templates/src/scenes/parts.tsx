@@ -172,7 +172,7 @@ export function Bouquet({ x, y, s, colors, leaf, kind = 'rose', seed = 0 }: { x:
   for (let i = 0; i < 9; i++) {
     const a = rnd(i, seed) * Math.PI * 2;
     const d = rnd(i, seed + 3) * 34 * s;
-    items.push(<Leaf key={`l${i}`} x={x + Math.cos(a) * (d + 14 * s)} y={y + Math.sin(a) * (d + 10 * s)} len={30 * s} angle={(a * 180) / Math.PI} color={leaf} />);
+    items.push(<Leaf key={`l${i}`} x={q(x + Math.cos(a) * (d + 14 * s))} y={q(y + Math.sin(a) * (d + 10 * s))} len={30 * s} angle={(a * 180) / Math.PI} color={leaf} />);
   }
   for (let i = 0; i < 7; i++) {
     const a = rnd(i, seed + 7) * Math.PI * 2;

@@ -12,7 +12,7 @@ import {
   users,
   type Database,
 } from '@cardai/db';
-import { builtinPlanDef, productName, type CheckoutDto, type Feature, type CreateOrderInput, type PlanDef, type VerifyPaymentInput } from '@cardai/shared';
+import { builtinPlanDef, DEFAULT_DESIGNER_REVENUE_SHARE_PCT, productName, type CheckoutDto, type Feature, type CreateOrderInput, type PlanDef, type VerifyPaymentInput } from '@cardai/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -32,7 +32,6 @@ import { MailService } from '../mail/mail.service.js';
 import { OffersService } from '../offers/offers.service.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService } from '../events/events.service.js';
-import { TemplatesService } from '../templates/templates.service.js';
 import { PAYMENT_GATEWAY, type GatewayOrder, type PaymentGateway } from './payment-gateway.js';
 
 /** `orders.refund_id` while a refund call is in flight: `pending:<epoch ms>` (legacy: bare `pending`). */
@@ -44,13 +43,6 @@ export const claimedAt = (refundId: string) => Number(refundId.split(':')[1]) ||
 type EntitlementRow = { feature: Feature; credits: number; orderId: string | null };
 export type RevocationStep = { feature: Feature; action: 'delete' } | { feature: Feature; action: 'update'; credits: number; orderId: string | null };
 
-/**
- * What a full refund of `refunded` takes back from the event's entitlement rows:
- * - its credits come off the shared row (never below zero);
- * - a feature is removed only when no other paid order of the event grants it and the row is not
- *   an admin grant (`order_id` null; a purchase on top of a grant keeps it null);
- * - a kept row that pointed at the refunded order is re-pointed at an order that still grants it.
- */
 type SoldOrder = { id: string; productCode: string; planSnapshot?: PlanSnapshot | null };
 type PlanSnapshot = { name: string; features: string[]; credits?: Record<string, number> };
 
@@ -59,6 +51,13 @@ export function soldPlan(o: SoldOrder): PlanDef | undefined {
   return (o.planSnapshot as PlanDef | null | undefined) ?? builtinPlanDef(o.productCode);
 }
 
+/**
+ * What a full refund of `refunded` takes back from the event's entitlement rows:
+ * - its credits come off the shared row (never below zero);
+ * - a feature is removed only when no other paid order of the event grants it and the row is not
+ *   an admin grant (`order_id` null; a purchase on top of a grant keeps it null);
+ * - a kept row that pointed at the refunded order is re-pointed at an order that still grants it.
+ */
 export function revocationPlan(refunded: SoldOrder, otherPaid: SoldOrder[], rows: EntitlementRow[]): RevocationStep[] {
   const product = soldPlan(refunded);
   const steps: RevocationStep[] = [];
@@ -101,7 +100,6 @@ export class PaymentsService {
     @Inject(REDIS) private readonly redis: Redis,
     private readonly events: EventsService,
     private readonly entitlements: EntitlementsService,
-    private readonly templates: TemplatesService,
     private readonly offers: OffersService,
     private readonly analytics: AnalyticsService,
     private readonly mail: MailService,
@@ -314,13 +312,15 @@ export class PaymentsService {
    */
   private async revokeOrderAccess(order: SoldOrder & { eventId: string }) {
     await this.db.transaction(async (tx) => {
-      const [rows, others] = await Promise.all([
-        tx.select({ feature: entitlements.feature, credits: entitlements.credits, orderId: entitlements.orderId }).from(entitlements).where(eq(entitlements.eventId, order.eventId)),
-        tx
-          .select({ id: orders.id, productCode: orders.productCode, planSnapshot: orders.planSnapshot })
-          .from(orders)
-          .where(and(eq(orders.eventId, order.eventId), eq(orders.status, 'paid'), ne(orders.id, order.id))),
-      ]);
+      // One after the other: a transaction is a single connection, which runs one query at a time.
+      const rows = await tx
+        .select({ feature: entitlements.feature, credits: entitlements.credits, orderId: entitlements.orderId })
+        .from(entitlements)
+        .where(eq(entitlements.eventId, order.eventId));
+      const others = await tx
+        .select({ id: orders.id, productCode: orders.productCode, planSnapshot: orders.planSnapshot })
+        .from(orders)
+        .where(and(eq(orders.eventId, order.eventId), eq(orders.status, 'paid'), ne(orders.id, order.id)));
       for (const step of revocationPlan(order, others, rows)) {
         const where = and(eq(entitlements.eventId, order.eventId), eq(entitlements.feature, step.feature));
         if (step.action === 'delete') await tx.delete(entitlements).where(where);
@@ -398,7 +398,7 @@ export class PaymentsService {
         const [tpl] = await tx.select().from(marketplaceTemplates).where(eq(marketplaceTemplates.templateKey, order.templateId));
         if (tpl) {
           const [profile] = await tx.select().from(designerProfiles).where(eq(designerProfiles.userId, tpl.designerId));
-          const pct = profile?.revenueSharePct ?? 30;
+          const pct = profile?.revenueSharePct ?? DEFAULT_DESIGNER_REVENUE_SHARE_PCT;
           const amountPaise = Math.floor((order.amountPaise * pct) / 100);
           const [inserted] = await tx
             .insert(designerEarnings)
@@ -420,7 +420,6 @@ export class PaymentsService {
       const { order } = paid;
       this.logger.log(`Order ${order.id} paid (${order.productCode})`);
       this.analytics.record('purchase', { userId: order.userId }, { templateId: order.templateId, props: { product: order.productCode, amountPaise: order.amountPaise, coupon: order.couponCode } });
-      this.templates.invalidate(); // marketplace sales counts
       void this.sendPaymentMails(paid.order, paid.earning);
       // UPI vs card vs net banking, for the revenue report (best effort).
       if (!paid.order.paymentMethod) {

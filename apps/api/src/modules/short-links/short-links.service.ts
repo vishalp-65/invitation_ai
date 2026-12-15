@@ -147,17 +147,17 @@ export class ShortLinksService {
     return Boolean(row);
   }
 
-  /** True when an event or guest code reads the same as `alias` (ignoring case). */
-  private async clashesWithCode(alias: string): Promise<boolean> {
-    if (alias.length === 5) {
-      const [e] = await this.db.select({ id: events.id }).from(events).where(sql`lower(${events.shortCode}) = ${alias}`).limit(1);
-      if (e) return true;
-    }
-    if (alias.length === 7) {
-      const [g] = await this.db.select({ id: guests.id }).from(guests).where(sql`lower(${guests.shortCode}) = ${alias}`).limit(1);
-      if (g) return true;
-    }
-    return false;
+  /** Which of these names read the same as an event or guest code (ignoring case). */
+  private async clashesWithCode(names: string[]): Promise<Set<string>> {
+    const eventCode = sql<string>`lower(${events.shortCode})`;
+    const guestCode = sql<string>`lower(${guests.shortCode})`;
+    const fives = names.filter((n) => n.length === 5);
+    const sevens = names.filter((n) => n.length === 7);
+    const [es, gs] = await Promise.all([
+      fives.length ? this.db.select({ code: eventCode }).from(events).where(inArray(eventCode, fives)) : [],
+      sevens.length ? this.db.select({ code: guestCode }).from(guests).where(inArray(guestCode, sevens)) : [],
+    ]);
+    return new Set([...es, ...gs].map((r) => r.code));
   }
 
   /** Can this event use `alias`? `reason` is the text shown under the field. */
@@ -167,7 +167,7 @@ export class ShortLinksService {
     if (problem) return { alias, available: false, reason: ALIAS_PROBLEM_TEXT[problem], suggestions: problem === 'reserved' ? await this.suggest(eventId, alias) : [] };
     const [owner] = await this.db.select({ eventId: shortAliases.eventId }).from(shortAliases).where(eq(shortAliases.alias, alias));
     if (owner?.eventId === eventId) return { alias, available: true, reason: null, suggestions: [] };
-    if (owner || (await this.clashesWithCode(alias))) {
+    if (owner || (await this.clashesWithCode([alias])).size) {
       return { alias, available: false, reason: 'Someone already has this link', suggestions: await this.suggest(eventId, alias) };
     }
     return { alias, available: true, reason: null, suggestions: [] };
@@ -180,14 +180,12 @@ export class ShortLinksService {
     const candidates = [...new Set([`${stem}${yy}`, `${stem}-${yy}`, `${stem}2`, `${stem}-invite`, `${stem}-family`, `the-${stem}`, `${stem}3`, `${stem}-${new Date().getFullYear()}`])].filter(
       (c) => c.length <= ALIAS_MAX && !aliasProblem(c),
     );
-    const taken = await this.db.select({ alias: shortAliases.alias, eventId: shortAliases.eventId }).from(shortAliases).where(inArray(shortAliases.alias, candidates));
+    const [taken, clashes] = await Promise.all([
+      this.db.select({ alias: shortAliases.alias, eventId: shortAliases.eventId }).from(shortAliases).where(inArray(shortAliases.alias, candidates)),
+      this.clashesWithCode(candidates),
+    ]);
     const blocked = new Set(taken.filter((t) => t.eventId !== eventId).map((t) => t.alias));
-    const out: string[] = [];
-    for (const c of candidates) {
-      if (out.length >= 4) break;
-      if (!blocked.has(c) && !(await this.clashesWithCode(c))) out.push(c);
-    }
-    return out;
+    return candidates.filter((c) => !blocked.has(c) && !clashes.has(c)).slice(0, 4);
   }
 
   /** One custom name per event; setting a new one replaces the old. Safe against two hosts racing. */

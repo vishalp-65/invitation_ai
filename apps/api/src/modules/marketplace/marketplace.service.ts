@@ -1,4 +1,4 @@
-import { and, desc, designerEarnings, designerProfiles, eq, marketplaceTemplates, users, type Database } from '@cardai/db';
+import { and, desc, designerEarnings, designerProfiles, eq, inArray, marketplaceTemplates, users, type Database } from '@cardai/db';
 import { DEFAULT_DESIGNER_REVENUE_SHARE_PCT, type MarketplaceTemplateInput } from '@cardai/shared';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { customAlphabet } from 'nanoid';
@@ -67,7 +67,13 @@ export class MarketplaceService {
 
   async submit(user: AuthUser, id: string) {
     await this.ownedTemplate(user, id);
-    const [row] = await this.db.update(marketplaceTemplates).set({ status: 'submitted' }).where(eq(marketplaceTemplates.id, id)).returning();
+    // Never an approved one: that would take a live design out of the gallery and unlock it for edits.
+    const [row] = await this.db
+      .update(marketplaceTemplates)
+      .set({ status: 'submitted' })
+      .where(and(eq(marketplaceTemplates.id, id), inArray(marketplaceTemplates.status, ['draft', 'rejected'])))
+      .returning();
+    if (!row) throw new BadRequestException('This template is already in review or approved.');
     return row;
   }
 

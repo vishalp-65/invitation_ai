@@ -340,7 +340,7 @@ export function StepQuick({
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2.5">
                 {t('hostsTitle')}
-                <span className="border border-ink/15 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-ink-soft">{t('optional')}</span>
+                <span className="border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>
               </span>
               <span className="mt-0.5 block text-sm text-ink-soft">{t('hostsSub')}</span>
             </span>
@@ -410,7 +410,7 @@ function Section({ n, done, flag, icon, title, sub, optional, children }: { n: n
     <section className={clsx('rounded-[var(--radius-card)] border bg-ink/[0.02] p-4 transition-colors duration-500 sm:p-7', flag ? 'border-gold/50' : done ? 'border-ink/20' : 'border-ink/10')}>
       <header className="mb-4 flex items-start gap-3 sm:mb-6 sm:gap-5">
         <span
-          className={clsx('grid size-8 shrink-0 sm:size-10 place-items-center border font-mono text-xs transition-colors duration-500', done ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft')}
+          className={clsx('grid size-8 shrink-0 sm:size-10 place-items-center border text-xs transition-colors duration-500', done ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft')}
           aria-hidden
         >
           {done ? <Check className="size-4 animate-pop" strokeWidth={2.5} /> : String(n).padStart(2, '0')}
@@ -418,7 +418,7 @@ function Section({ n, done, flag, icon, title, sub, optional, children }: { n: n
         <div className="min-w-0 flex-1">
           <h2 className="flex flex-wrap items-center gap-2 text-[1.0625rem] leading-snug sm:gap-2.5 sm:text-xl">
             {title}
-            {optional && <span className="border border-ink/15 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-ink-soft">{t('optional')}</span>}
+            {optional && <span className="border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>}
             {flag && <CheckBadge hi={hi} />}
           </h2>
           <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-soft">

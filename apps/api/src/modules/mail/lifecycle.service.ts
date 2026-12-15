@@ -73,6 +73,9 @@ export class LifecycleService implements OnApplicationBootstrap {
         and(
           eq(orders.status, 'created'),
           isNull(orders.reminderSentAt),
+          // Nothing to pay for any more.
+          isNull(events.deletedAt),
+          isNull(events.suspendedAt),
           lt(orders.createdAt, new Date(now - 24 * HOUR)),
           gte(orders.createdAt, new Date(now - 72 * HOUR)),
           sql`not exists (select 1 from orders p where p.event_id = ${orders.eventId} and p.status = 'paid' and p.created_at >= ${orders.createdAt})`,

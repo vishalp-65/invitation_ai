@@ -122,7 +122,7 @@ export function Dialog({
         if (pressedBackdrop.current && e.target === ref.current) onClose();
         pressedBackdrop.current = false;
       }}
-      className={`fixed m-0 mt-auto w-full max-w-none animate-[sheet-up_0.2s_var(--ease-out-quint)] rounded-t-[var(--radius-card)] border border-ink/15 bg-ivory p-0 text-ink backdrop:bg-[var(--color-overlay)] sm:m-auto sm:rounded-[var(--radius-card)] ${size === 'lg' ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
+      className={`fixed m-0 mt-auto w-full max-w-none animate-[sheet-up_0.2s_var(--ease-out-quint)] rounded-t-[var(--radius-card)] border border-ink/15 bg-ivory p-0 text-start whitespace-normal text-ink backdrop:bg-[var(--color-overlay)] sm:m-auto sm:rounded-[var(--radius-card)] ${size === 'lg' ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
     >
       {/* Phones: the sheet's grab handle (drag the header down to close). */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-center sm:hidden">

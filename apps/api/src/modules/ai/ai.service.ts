@@ -45,6 +45,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, HttpException, UnprocessableEntityException, HttpStatus, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { Queue } from 'bullmq';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { AuthUser } from '../../common/auth.decorators.js';
 import { hashJson } from '../../common/crypto.js';
@@ -353,26 +354,37 @@ export class AiService {
   async requestClip(user: AuthUser, input: GenerateClipInput) {
     this.ensureConfigured();
     const event = await this.events.getOwned(user, input.eventId);
-    await this.entitlements.consumeCredit(event.id, 'ai_clip');
-
+    // The photo is checked first, so bad input never costs a credit.
     let firstFrameUrl: string | undefined;
     if (input.firstFrameAssetId) {
       const asset = await this.media.getOwnedAsset(user, input.firstFrameAssetId);
       firstFrameUrl = (await this.media.urlsFor([asset.id])).get(asset.id);
     }
-    const [gen] = await this.db
-      .insert(aiGenerations)
-      .values({
+
+    await this.entitlements.consumeCredit(event.id, 'ai_clip');
+    const id = randomUUID();
+    try {
+      await this.db.insert(aiGenerations).values({
+        id,
         kind: 'video_clip',
         userId: user.id,
         eventId: event.id,
         model: this.env.AI_VIDEO_MODEL,
         status: 'queued',
         input: { prompt: input.prompt ?? null, firstFrameUrl: firstFrameUrl ?? null, templateId: event.templateId, eventType: event.type, community: event.community ?? null },
-      })
-      .returning();
-    await this.clipQueue.add('clip', { generationId: gen!.id }, { jobId: gen!.id, attempts: 1 });
-    return { id: gen!.id, status: gen!.status };
+      });
+      await this.clipQueue.add('clip', { generationId: id }, { jobId: id, attempts: 1 });
+    } catch (err) {
+      // Nothing will run: close the row (if it was written) and give the credit back.
+      await this.db
+        .update(aiGenerations)
+        .set({ status: 'failed', error: 'Could not be queued' })
+        .where(eq(aiGenerations.id, id))
+        .catch((e: unknown) => this.logger.error({ err: e, generationId: id }, 'unqueued AI clip left open'));
+      await this.entitlements.refundCredit(event.id, 'ai_clip');
+      throw err;
+    }
+    return { id, status: 'queued' as const };
   }
 
   async getGeneration(user: AuthUser, id: string) {

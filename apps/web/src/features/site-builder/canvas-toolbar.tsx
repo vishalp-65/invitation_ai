@@ -385,7 +385,7 @@ function Shell({ label, onClose, sub, children }: { label: string; onClose?: () 
   return (
     <div className="flex flex-col-reverse lg:flex-col">
       <div className="flex min-h-[52px] items-center gap-1 overflow-x-auto overscroll-x-contain px-2 py-1.5 [scrollbar-width:thin]" role="toolbar" aria-label={`${label} tools`}>
-        <span className="mr-1 shrink-0 rounded-md bg-[#7B61FF]/10 px-2 py-1 text-xs font-semibold text-[#5a40e0] max-sm:hidden">{label}</span>
+        <span className="mr-1 shrink-0 rounded-md bg-[#7B61FF]/10 px-2 py-1 text-xs font-semibold text-[#5a40e0] dark:bg-[#7B61FF]/25 dark:text-[#c3b8ff] max-sm:hidden">{label}</span>
         {children}
         {onClose && (
           <>

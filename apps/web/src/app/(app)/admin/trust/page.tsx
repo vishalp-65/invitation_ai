@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Copy, Repeat, ShieldAlert, ShieldCheck, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/ui/load-error';
 import { Button } from '@/components/ui/button';
 import { ago, Badge, Card, Empty, inr, num, PageHeader, Skeleton, StatCard, Table } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
@@ -20,7 +21,7 @@ interface Trust {
 /** Things worth a human look: scam-like invitations, coupon reuse across accounts, bursts, repeat refunds. */
 export default function AdminTrustPage() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'trust'], queryFn: () => api<Trust>('/admin/trust') });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin', 'trust'], queryFn: () => api<Trust>('/admin/trust') });
 
   async function takeDown(id: string, title: string, reason: string) {
     if (!(await confirmDialog(`Take down “${title}”? Its website and links stop working until restored.`))) return;
@@ -36,7 +37,9 @@ export default function AdminTrustPage() {
   return (
     <>
       <PageHeader title="Trust & safety" description="Automatic flags for a human to review. Nothing here is blocked automatically; checked every 2 minutes at most." />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : isLoading || !data ? (
         <Skeleton className="h-72" />
       ) : (
         <div className="flex flex-col gap-6">
@@ -44,7 +47,7 @@ export default function AdminTrustPage() {
             <StatCard label="Suspicious invitations" icon={<ShieldAlert />} value={num(data.invitations.length)} hint="KYC, OTP, loan, lottery, crypto, betting words" />
             <StatCard label="Coupon reuse" icon={<Copy />} value={num(data.aliases.length + data.sharedDevices.length)} hint="Gmail aliases or one browser, many accounts" />
             <StatCard label="Burst creators" icon={<Zap />} value={num(data.burst.length)} hint="10+ invitations in 24 hours" />
-            <StatCard label="Repeat refunds" icon={<Repeat />} value={num(data.refunders.length)} hint="2+ refunded orders" />
+            <StatCard tone="waiting" label="Repeat refunds" icon={<Repeat />} value={num(data.refunders.length)} hint="2+ refunded orders" />
           </div>
 
           <Card title="Invitations that look like scams" description="Matched words in the title, wording or website. Real weddings sometimes mention a bank (e.g. venue address), so read before acting." pad={false}>

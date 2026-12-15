@@ -184,9 +184,22 @@ export const events = pgTable(
     /** Deleted by its host: everything personal is erased, the empty row keeps orders and usage. */
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
-    updatedAt: updatedAt(),
+    /**
+     * When the host last changed what guests see. Set by hand on those writes only: finished
+     * renders are out of date once it moves, so counters, passwords and link codes must not touch it.
+     */
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex().on(t.slug), uniqueIndex('events_short_code_uq').on(t.shortCode), index().on(t.userId, t.createdAt), index('events_created_idx').on(t.createdAt)],
+  (t) => [
+    uniqueIndex().on(t.slug),
+    uniqueIndex('events_short_code_uq').on(t.shortCode),
+    // A custom link name may not read the same as an existing code, in any letter case.
+    index('events_short_code_lower_idx').on(sql`lower(${t.shortCode})`),
+    index().on(t.userId, t.createdAt),
+    index('events_created_idx').on(t.createdAt),
+    // Template popularity (gallery order).
+    index('events_template_idx').on(t.templateId),
+  ],
 );
 
 export const eventFunctions = pgTable(
@@ -292,6 +305,8 @@ export const renders = pgTable(
     index('renders_created_brin').using('brin', t.createdAt),
     // Free-plan allowance: a user's watermarked renders by format.
     index('renders_user_free_idx').on(t.userId, t.format).where(sql`${t.watermark} = true and ${t.freeCounted} = true`),
+    // Stuck-render check every 10 minutes.
+    index('renders_open_idx').on(t.createdAt).where(sql`${t.status} in ('queued', 'processing')`),
   ],
 );
 
@@ -365,6 +380,8 @@ export const orders = pgTable(
     // Health check (checkouts in the last 2 h) and abandoned-checkout emails filter by created_at.
     index('orders_created_idx').on(t.createdAt),
     index('orders_coupon_idx').on(t.couponCode).where(sql`${t.couponCode} is not null`),
+    // Refunds left half-done, settled every 10 minutes.
+    index('orders_refund_claim_idx').on(t.refundId).where(sql`${t.refundId} like 'pending%'`),
   ],
 );
 
@@ -404,7 +421,12 @@ export const guests = pgTable(
     thankedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex().on(t.token), uniqueIndex('guests_short_code_uq').on(t.shortCode), index().on(t.eventId)],
+  (t) => [
+    uniqueIndex().on(t.token),
+    uniqueIndex('guests_short_code_uq').on(t.shortCode),
+    index('guests_short_code_lower_idx').on(sql`lower(${t.shortCode})`),
+    index().on(t.eventId),
+  ],
 );
 
 export const rsvps = pgTable(
@@ -434,6 +456,7 @@ export const rsvps = pgTable(
     uniqueIndex()
       .on(t.guestId, t.functionId)
       .where(sql`${t.guestId} IS NOT NULL`),
+    index('rsvps_function_idx').on(t.functionId),
   ],
 );
 
@@ -455,7 +478,12 @@ export const eventMembers = pgTable(
     acceptedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('event_members_email_uq').on(t.eventId, t.email), index('event_members_user_idx').on(t.userId)],
+  (t) => [
+    uniqueIndex('event_members_email_uq').on(t.eventId, t.email),
+    index('event_members_user_idx').on(t.userId),
+    // Invites waiting for this email, looked up on every dashboard load.
+    index('event_members_pending_idx').on(t.email).where(sql`${t.userId} is null`),
+  ],
 );
 
 /** Family review: one no-login link per invitation (the key is the secret); reset or turned off by the host. */
@@ -516,6 +544,7 @@ export const siteGifts = pgTable(
     uniqueIndex('site_gifts_wish_uq')
       .on(t.eventId, t.wishId)
       .where(sql`${t.wishId} IS NOT NULL`),
+    index('site_gifts_guest_idx').on(t.guestId).where(sql`${t.guestId} is not null`),
   ],
 );
 
@@ -554,7 +583,7 @@ export const printOrders = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.userId), index().on(t.status)],
+  (t) => [index().on(t.userId), index().on(t.status), index('print_orders_event_idx').on(t.eventId), index('print_orders_render_idx').on(t.renderId)],
 );
 
 // ---------------- Designer marketplace ----------------
@@ -593,7 +622,7 @@ export const marketplaceTemplates = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex().on(t.templateKey), index().on(t.status)],
+  (t) => [uniqueIndex().on(t.templateKey), index().on(t.status), index('marketplace_templates_designer_idx').on(t.designerId)],
 );
 
 export const designerEarnings = pgTable(
@@ -689,7 +718,7 @@ export const siteWishes = pgTable(
     hidden: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index('site_wishes_event_idx').on(t.eventId, t.createdAt)],
+  (t) => [index('site_wishes_event_idx').on(t.eventId, t.createdAt), index('site_wishes_guest_idx').on(t.guestId).where(sql`${t.guestId} is not null`)],
 );
 
 // ---------------- Admin: catalogue control, offers, analytics ----------------
@@ -884,7 +913,6 @@ export const activityDaily = pgTable(
   (t) => [
     primaryKey({ columns: [t.day, t.visitorId] }),
     index('activity_daily_user_idx').on(t.userId, t.day),
-    index('activity_daily_day_idx').on(t.day),
   ],
 );
 
@@ -1172,7 +1200,12 @@ export const emailAutomationSends = pgTable(
     period: text().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.automationId, t.userId, t.period] }), index('email_automation_sends_created_idx').on(t.automationId, t.createdAt)],
+  (t) => [
+    primaryKey({ columns: [t.automationId, t.userId, t.period] }),
+    index('email_automation_sends_created_idx').on(t.automationId, t.createdAt),
+    // How many automation mails this person got lately, across all automations.
+    index('email_automation_sends_user_idx').on(t.userId, t.createdAt),
+  ],
 );
 
 /**

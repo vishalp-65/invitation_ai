@@ -1,4 +1,4 @@
-import { adminAuditLog, and, coupons, desc, emailCampaigns, eq, inArray, sql, users, type Database, type SQL } from '@cardai/db';
+import { and, coupons, desc, emailCampaigns, eq, inArray, sql, users, type Database, type SQL } from '@cardai/db';
 import {
   legacyAudienceSpec,
   MAIL_VARIABLES,
@@ -19,6 +19,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException } fr
 import type { Job, Queue } from 'bullmq';
 import type { z } from 'zod';
 import type { AuthUser } from '../../common/auth.decorators.js';
+import { AuditService } from '../audit/audit.service.js';
 import { DB, REDIS, type Redis } from '../../infra/infra.module.js';
 import { AudienceService, type AudienceMember } from './audience.service.js';
 import { MailService, type EmailJob } from './mail.service.js';
@@ -119,6 +120,7 @@ export class CampaignsService {
     private readonly notify: NotifyService,
     private readonly wa: WhatsAppClient,
     @InjectQueue(QUEUES.email) private readonly queue: Queue<EmailJob>,
+    private readonly audit: AuditService,
   ) {}
 
   /** Who may get offer email right now. Shared with the lifecycle automations. */
@@ -171,7 +173,7 @@ export class CampaignsService {
       .insert(emailCampaigns)
       .values({ ...this.columns(input), createdBy: admin.id })
       .returning();
-    this.audit(admin, 'email_campaign.create', row!.id, { type: input.type });
+    this.audit.log(admin, 'email_campaign.create', row!.id, { type: input.type });
     return toDto(row!);
   }
 
@@ -183,7 +185,7 @@ export class CampaignsService {
       .where(and(eq(emailCampaigns.id, id), eq(emailCampaigns.status, 'draft')))
       .returning();
     if (!row) throw new BadRequestException('Only drafts can be edited');
-    this.audit(admin, 'email_campaign.update', id);
+    this.audit.log(admin, 'email_campaign.update', id);
     return toDto(row);
   }
 
@@ -201,7 +203,7 @@ export class CampaignsService {
         createdBy: admin.id,
       })
       .returning();
-    this.audit(admin, 'email_campaign.duplicate', row!.id, { from: id });
+    this.audit.log(admin, 'email_campaign.duplicate', row!.id, { from: id });
     return toDto(row!);
   }
 
@@ -231,7 +233,7 @@ export class CampaignsService {
       .where(and(eq(emailCampaigns.id, id), eq(emailCampaigns.status, 'draft')))
       .returning({ id: emailCampaigns.id });
     if (!row) throw new BadRequestException('Only drafts can be deleted');
-    this.audit(admin, 'email_campaign.delete', id);
+    this.audit.log(admin, 'email_campaign.delete', id);
   }
 
   /** Sends one copy to the admin's own address (ignores opt-in and the cap so admins can always test). */
@@ -298,12 +300,18 @@ export class CampaignsService {
       .returning();
     if (!locked) throw new BadRequestException('This campaign was already sent or scheduled');
     // Job ids are unique per queue; a timestamp lets a cancelled campaign be scheduled again.
-    await this.queue.add(
-      'campaign',
-      { type: 'campaign', campaignId: id },
-      { jobId: `campaign-${id}-${Date.now()}`, delay: when ? when.getTime() - Date.now() : undefined, attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
-    );
-    this.audit(admin, when ? 'email_campaign.schedule' : 'email_campaign.send', id, { recipients, scheduledAt, type: row.type });
+    try {
+      await this.queue.add(
+        'campaign',
+        { type: 'campaign', campaignId: id },
+        { jobId: `campaign-${id}-${Date.now()}`, delay: when ? when.getTime() - Date.now() : undefined, attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
+      );
+    } catch (err) {
+      // No job will ever send it: back to a draft, so the admin can press Send again.
+      await this.db.update(emailCampaigns).set({ status: 'draft', scheduledAt: null }).where(eq(emailCampaigns.id, id));
+      throw err;
+    }
+    this.audit.log(admin, when ? 'email_campaign.schedule' : 'email_campaign.send', id, { recipients, scheduledAt, type: row.type });
     return toDto(locked);
   }
 
@@ -315,7 +323,7 @@ export class CampaignsService {
       .where(and(eq(emailCampaigns.id, id), eq(emailCampaigns.status, 'scheduled')))
       .returning();
     if (!row) throw new BadRequestException('Only scheduled campaigns can be cancelled');
-    this.audit(admin, 'email_campaign.cancel', id);
+    this.audit.log(admin, 'email_campaign.cancel', id);
     return toDto(row);
   }
 
@@ -449,12 +457,5 @@ export class CampaignsService {
     const [c] = await this.db.select({ active: coupons.active }).from(coupons).where(eq(coupons.code, code));
     if (!c) throw new BadRequestException(`Coupon ${code} does not exist. Create it under Offers first.`);
     if (!c.active) throw new BadRequestException(`Coupon ${code} is switched off.`);
-  }
-
-  private audit(admin: AuthUser, action: string, target: string, details?: Record<string, unknown>) {
-    void this.db
-      .insert(adminAuditLog)
-      .values({ adminId: admin.id, action, target, details })
-      .catch((err: Error) => this.logger.warn(`Audit log failed: ${err.message}`));
   }
 }

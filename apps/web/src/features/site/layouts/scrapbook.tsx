@@ -48,7 +48,7 @@ export function ScrapbookLayout({ doc }: { doc: SiteDoc }) {
   // Masthead: a short hashtag, else the occasion ("WEDDING", "BIRTHDAY"); long tags go in the cover lines.
   const tag = c.hashtag?.replace(/^#/, '') ?? '';
   const masthead = k.text('sb.masthead', tag && tag.length <= 10 ? tag : L.occasion).toUpperCase();
-  const issue = first ? new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(first.startsAt)).toUpperCase() : '';
+  const issue = first ? new Intl.DateTimeFormat('en-GB', { timeZone: L.data.event.settings.timezone, month: 'short', year: 'numeric' }).format(new Date(first.startsAt)).toUpperCase() : '';
   const days = daysUntil(first?.startsAt);
   const captions = [k.text('sb.cap1', names.join(' + ') || L.title), k.text('sb.cap2'), k.text('sb.cap3'), k.text('sb.cap4')];
 

@@ -30,7 +30,7 @@ export function StudioPricing({ hi, plans }: { hi: boolean; plans: PricedProduct
               <span aria-hidden>
                 {hi ? 'बनाना मुफ़्त।' : 'Free to make.'}
                 <br />
-                <span className="text-stroke">{hi ? 'HD के लिए भुगतान।' : 'Pay for HD.'}</span>
+                <span className="text-ink-soft">{hi ? 'HD के लिए भुगतान।' : 'Pay for HD.'}</span>
               </span>
             </h2>
             <p className={clsx('mt-8 max-w-lg text-xl leading-relaxed text-ink-soft', reveal('none'))}>

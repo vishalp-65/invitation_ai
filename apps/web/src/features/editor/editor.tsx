@@ -41,10 +41,11 @@ import { toast } from 'sonner';
 import { DemoGuard } from '@/components/design/demo-guard';
 import { useBrowserDesignFonts } from '@/components/design/design-view';
 import { Dialog } from '@/components/ui/dialog';
+import { InvitationLoadError } from '@/features/event/invitation-load-error';
 import { tip } from '@/components/ui/tooltip';
 import { useEventMedia } from '@/features/event/use-event-props';
 import { api, ApiError } from '@/lib/api';
-import { useEvent, useMe } from '@/lib/hooks';
+import { useEvent, useMe, qk } from '@/lib/hooks';
 import { useTemplate, useTemplates } from '@/lib/template-hooks';
 import { ThemeToggle } from '@/lib/theme';
 import { uploadPhoto } from '@/lib/upload';
@@ -59,7 +60,8 @@ import { currentPage, useEditor, ZOOM_MAX, ZOOM_MIN, zoomBy, zoomTo } from './st
 import { onCoverPage, splitIso, useDesignData, useEventWriter } from './use-event-data';
 import { useDesignSync, type SyncState } from './use-design-sync';
 import { usePaidAllowance } from './use-paid-allowance';
-import { ConflictDialog, PaidBadge } from './paid-ui';
+import { ConflictDialog } from '@/components/ui/conflict-dialog';
+import { PaidBadge } from './paid-ui';
 import { startBlank } from './scratch-panels';
 import { track } from '@/lib/track';
 
@@ -85,7 +87,7 @@ type Layout = 'wide' | 'medium' | 'narrow';
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const EMPTY_PAGES: Page[] = [];
 
-// Shared chrome classes (studio theme: square, hairline, mono labels).
+// Shared chrome classes (studio theme: square, hairline, small sans labels).
 const iconBtn = 'grid size-9 place-items-center border border-transparent text-ink-soft transition-colors hover:border-ink/15 hover:text-ink disabled:pointer-events-none disabled:opacity-30';
 const pillLine = 'press flex h-9 items-center gap-1.5 rounded-full border border-ink/15 px-4 text-sm transition-colors hover:border-ink/40 hover:bg-ink/[0.04]';
 
@@ -145,7 +147,7 @@ function InspectorAside({ ctx, floating }: { ctx: InspectorCtx; floating: boolea
   );
 }
 
-/** Panel heading in the studio style: mono label + square close button. */
+/** Panel heading in the studio style: small label + square close button. */
 function PanelHead({ label, onClose, children }: { label: string; onClose: () => void; children?: ReactNode }) {
   const L = useL();
   return (
@@ -229,7 +231,7 @@ export function Editor({ eventId }: { eventId: string }) {
   const L = useL();
   const te = useTranslations('editor');
   const router = useRouter();
-  const { data: event, isLoading, error } = useEvent(eventId);
+  const { data: event, isLoading, error, refetch } = useEvent(eventId);
   const opened = event?.id;
   const openedTemplate = event?.templateId;
   useEffect(() => {
@@ -378,7 +380,7 @@ export function Editor({ eventId }: { eventId: string }) {
       });
       rememberFocus(asset.url, asset.focus);
       if (pickPool.current) await pool.add(asset.id);
-      void qc.invalidateQueries({ queryKey: ['events', event.id, 'media'] });
+      void qc.invalidateQueries({ queryKey: qk.media(event.id) });
       toast.success(retried ? L('Photo saved. Add it to the card from the Photos tab.') : L('Photo added. It stays with this invitation, even if you change the template.'), { id });
       resolve?.(asset.url);
     } catch (e) {
@@ -442,7 +444,8 @@ export function Editor({ eventId }: { eventId: string }) {
   }
 
   if (isLoading) return <EditorSkeleton />;
-  if (error || !event) return <p className="p-8 text-sindoor">{te('notFound')}</p>;
+  // Keep the open design on screen when only a background refresh failed.
+  if (!event) return <InvitationLoadError error={error} onRetry={refetch} />;
 
   const panelProps = { event, data, writer, pickImage, close: () => layout === 'narrow' && setTool(null) };
   const toolMeta = TOOLS.find((t) => t.id === tool);
@@ -511,7 +514,7 @@ export function Editor({ eventId }: { eventId: string }) {
                 aria-pressed={tool === t.id}
                 data-tip={te(`hint_${t.id}`)}
                 data-tip-side="right"
-                className="relative flex flex-col items-center gap-1.5 border border-transparent py-2.5 font-mono text-[0.625rem] text-ink-soft transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:border-ink/20 aria-pressed:bg-ink/[0.05] aria-pressed:text-ink"
+                className="relative flex flex-col items-center gap-1.5 border border-transparent py-2.5 text-[0.6875rem] text-ink-soft transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:border-ink/20 aria-pressed:bg-ink/[0.05] aria-pressed:text-ink"
               >
                 <span aria-hidden className={clsx('absolute -left-2 bottom-2 top-2 w-[2px] bg-gold transition-transform duration-300 ease-[var(--ease-out-quint)]', tool === t.id ? 'scale-y-100' : 'scale-y-0')} />
                 <t.icon className="size-5" strokeWidth={1.6} />
@@ -550,7 +553,7 @@ export function Editor({ eventId }: { eventId: string }) {
       {layout === 'narrow' && <NarrowChrome ctx={ctx} tool={tool} setTool={setTool} panel={panelBody} onPreview={() => setPreview(true)} />}
 
       <DateDialog event={event} index={dateFor} onClose={() => setDateFor(null)} onSave={(i, d, t) => writer.setFunctionDate(i, d, t)} />
-      <ConflictDialog conflict={sync.conflict} onResolve={(c) => void sync.resolve(c).catch(() => toast.error(te('couldNotSave')))} />
+      <ConflictDialog open={Boolean(sync.conflict)} hasOther={Boolean(sync.conflict?.design)} onResolve={(c) => void sync.resolve(c).catch(() => toast.error(te('couldNotSave')))} />
       <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
       <DownloadDialog open={download} onClose={() => setDownload(false)} event={event} flush={flush} />
       <SaveTemplateDialog open={saveTpl} onClose={() => setSaveTpl(false)} event={event} />
@@ -569,7 +572,7 @@ function BarButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; l
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className="relative flex min-h-16 w-[4.4rem] shrink-0 flex-col items-center justify-center gap-1.5 font-mono text-[0.625rem] text-ink-soft transition-colors duration-100 active:scale-95 aria-pressed:text-ink"
+      className="relative flex min-h-16 w-[4.4rem] shrink-0 flex-col items-center justify-center gap-1.5 text-[0.6875rem] text-ink-soft transition-colors duration-100 active:scale-95 aria-pressed:text-ink"
     >
       <span aria-hidden className={clsx('absolute inset-x-3 top-0 h-[2px] bg-gold transition-transform duration-300', active ? 'scale-x-100' : 'scale-x-0')} />
       <Icon className="size-5" strokeWidth={1.6} />
@@ -584,24 +587,24 @@ function SaveBadge({ state, writing, onRetry }: { state: SyncState; writing: boo
   const busy = state === 'saving' || state === 'pending' || writing;
   if (state === 'offline')
     return (
-      <p className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-ink-soft" aria-live="polite" {...tip(L('Your changes are kept on this device and will sync when you are back online.'))}>
+      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-ink-soft" aria-live="polite" {...tip(L('Your changes are kept on this device and will sync when you are back online.'))}>
         <CloudOff className="size-3" /> {L('Saved on this device')}
       </p>
     );
   if (state === 'conflict')
     return (
-      <p className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-sindoor" aria-live="polite">
+      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-sindoor" aria-live="polite">
         <CloudOff className="size-3" /> {L('Changed on another device')}
       </p>
     );
   if (state === 'error')
     return (
-      <button type="button" onClick={onRetry} className="flex items-center gap-1 whitespace-nowrap font-mono text-[0.6875rem] text-sindoor" aria-live="polite">
+      <button type="button" onClick={onRetry} className="flex items-center gap-1 whitespace-nowrap text-xs text-sindoor" aria-live="polite">
         <CloudOff className="size-3" /> {te('notSaved')} · <RefreshCw className="size-3" /> {te('retry')}
       </button>
     );
   return (
-    <p className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[0.6875rem] text-ink-soft" aria-live="polite">
+    <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft" aria-live="polite">
       {busy ? (
         <>
           <Loader2 className="size-3 animate-spin" /> {te('saving')}
@@ -633,7 +636,7 @@ function CanvasBar({ count, index, compact }: { count: number; index: number; co
         <button type="button" disabled={index === 0} onClick={() => s().setPage(index - 1)} className={ib} {...tip(L('Previous page'), L('PgUp'), 'top')}>
           <ChevronLeft className="size-4" />
         </button>
-        <span className="min-w-14 text-center font-mono text-xs tabular-nums">
+        <span className="min-w-14 text-center text-xs tabular-nums">
           {index + 1} / {count}
         </span>
         <button type="button" disabled={index >= count - 1} onClick={() => s().setPage(index + 1)} className={ib} {...tip(L('Next page'), L('PgDn'), 'top')}>
@@ -649,7 +652,7 @@ function CanvasBar({ count, index, compact }: { count: number; index: number; co
         <button type="button" disabled={zoom <= ZOOM_MIN} onClick={() => zoomBy(0.8)} className={ib} {...tip(L('Zoom out'), `${MOD}−`, 'top')}>
           <Minus className="size-4" />
         </button>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-9 min-w-14 px-1.5 font-mono text-xs tabular-nums transition-colors hover:bg-ink/[0.05]" {...tip(L('Zoom level'), `${MOD}0 to fit`, 'top')}>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-9 min-w-14 px-1.5 text-xs tabular-nums transition-colors hover:bg-ink/[0.05]" {...tip(L('Zoom level'), `${MOD}0 to fit`, 'top')}>
           {zoom === 1 ? L('Fit') : `${Math.round(zoom * 100)}%`}
         </button>
         <button type="button" disabled={zoom >= ZOOM_MAX} onClick={() => zoomBy(1.25)} className={ib} {...tip(L('Zoom in'), `${MOD}+`, 'top')}>
@@ -672,7 +675,7 @@ function CanvasBar({ count, index, compact }: { count: number; index: number; co
                   setOpen(false);
                 }}
                 aria-pressed={Math.abs(zoom - z) < 0.01}
-                className="flex h-9 w-full items-center justify-between px-2.5 font-mono text-xs hover:bg-ink/[0.05] aria-pressed:text-ink"
+                className="flex h-9 w-full items-center justify-between px-2.5 text-xs hover:bg-ink/[0.05] aria-pressed:text-ink"
               >
                 {z === 1 ? L('Fit to screen') : `${z * 100}%`}
                 {Math.abs(zoom - z) < 0.01 && <Check className="size-3.5" />}

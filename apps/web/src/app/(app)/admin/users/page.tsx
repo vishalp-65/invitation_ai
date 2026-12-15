@@ -1,23 +1,28 @@
 'use client';
 
-import { PRODUCT_CODES, PRODUCTS, type ProductCode, type UserRole } from '@cardai/shared';
+import { getEventType, PRODUCT_CODES, PRODUCTS, type ProductCode, type UserRole } from '@cardai/shared';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Ban, Download, Eye, FileDown, Gift, LogOut, Mail, Pencil, Search, ShieldCheck, StickyNote, Trash2, Users, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { InvitationDrawer } from '@/features/admin/invitation-drawer';
+import { Facts } from '@/features/admin/drawer';
+import { LoadError } from '@/components/ui/load-error';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { TrendChart } from '@/features/admin/charts';
-import { ago, Badge, BulkBar, dateTime, downloadCsv, duration, Empty, EVENT_LABELS, inr, num, PageHeader, Pager, Segmented, shortDate, Skeleton, Table } from '@/features/admin/ui';
+import { TrendChart } from '@/components/ui/charts';
+import { ago, Badge, BulkBar, dateTime, downloadCsv, duration, Empty, EVENT_LABELS, inr, num, PageHeader, Pager, Segmented, shortDate, Skeleton, statusWord, Table } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
 import { useMe } from '@/lib/hooks';
 import { controlClass } from '@/components/ui/field';
 import { confirmDialog } from '@/components/ui/confirm';
+
+/** Opened from a row; not part of the first load. */
+const InvitationDrawer = dynamic(() => import('@/features/admin/invitation-drawer').then((m) => m.InvitationDrawer), { ssr: false });
 
 interface UserRow {
   id: string;
@@ -50,6 +55,7 @@ type Sort = 'new' | 'active' | 'spend' | 'seen';
 const SORTS: Record<Sort, string> = { new: 'Newest first', active: 'Most time (30 d)', spend: 'Top spenders', seen: 'Recently active' };
 
 const ROLE_TONE: Record<UserRole, 'neutral' | 'info' | 'warn' | 'good'> = { user: 'neutral', designer: 'info', agent: 'good', admin: 'warn' };
+const ROLE_LABEL: Record<UserRole, string> = { user: 'Customer', designer: 'Designer', agent: 'Agent', admin: 'Admin' };
 
 type Status = 'all' | 'active' | 'paying' | 'disabled';
 
@@ -93,7 +99,7 @@ export default function AdminUsersPage() {
   if (role) params.set('role', role);
   if (status !== 'all') params.set('status', status);
   if (sort !== 'new') params.set('sort', sort);
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['admin', 'users', params.toString()],
     queryFn: () => api<{ items: UserRow[]; total: number; pageSize: number }>(`/admin/users?${params}`),
     placeholderData: keepPreviousData,
@@ -178,8 +184,10 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      <section className={clsx('border border-ink/10 bg-ink/[0.015] transition-opacity', isFetching && !isLoading && 'opacity-70')}>
-        {isLoading ? (
+      <section className={clsx('rounded-[var(--radius-card)] border border-ink/10 bg-surface transition-opacity', isFetching && !isLoading && 'opacity-70')}>
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading ? (
           <div className="space-y-2 p-5">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
@@ -199,7 +207,7 @@ export default function AdminUsersPage() {
                   key="all"
                   type="checkbox"
                   aria-label="Select all on this page"
-                  className="size-4 accent-[var(--color-ink)]"
+                  className="size-4 accent-[var(--color-primary)]"
                   checked={data.items.every((u) => picked.has(u.id))}
                   onChange={(e) => setPicked(e.target.checked ? new Set(data.items.map((u) => u.id)) : new Set())}
                 />,
@@ -220,7 +228,7 @@ export default function AdminUsersPage() {
                     <input
                       type="checkbox"
                       aria-label={`Select ${u.name ?? u.email}`}
-                      className="size-4 accent-[var(--color-ink)]"
+                      className="size-4 accent-[var(--color-primary)]"
                       checked={picked.has(u.id)}
                       onChange={() =>
                         setPicked((cur) => {
@@ -242,7 +250,7 @@ export default function AdminUsersPage() {
                     </div>
                   </td>
                   <td>
-                    <Badge tone={ROLE_TONE[u.role]}>{u.role}</Badge>
+                    <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                   </td>
                   <td className="whitespace-nowrap text-ink-soft">{shortDate(u.createdAt)}</td>
                   <td className="whitespace-nowrap text-ink-soft">{ago(u.lastSeenAt)}</td>
@@ -287,14 +295,14 @@ function Avatar({ u }: { u: Pick<UserRow, 'name' | 'email' | 'avatarUrl'> }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={u.avatarUrl} alt="" loading="lazy" decoding="async" className="size-9 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
   ) : (
-    <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/15 font-mono text-xs">{(u.name ?? u.email ?? '?').slice(0, 1).toUpperCase()}</span>
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium text-primary">{(u.name ?? u.email ?? '?').slice(0, 1).toUpperCase()}</span>
   );
 }
 
 function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'user', id], queryFn: () => api<UserDetail>(`/admin/users/${id}`) });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin', 'user', id], queryFn: () => api<UserDetail>(`/admin/users/${id}`) });
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<'activity' | 'events' | 'orders'>('activity');
   const [granting, setGranting] = useState(false);
@@ -348,14 +356,16 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="User details">
       <button type="button" aria-label="Close" className="absolute inset-0 bg-[var(--color-overlay)]" onClick={onClose} />
-      <div className="relative flex h-full w-full max-w-xl animate-[sheet-up_0.2s_var(--ease-out-quint)] flex-col overflow-hidden border-l border-ink/10 bg-ivory sm:animate-none">
+      <div className="relative flex h-full w-full max-w-xl animate-[sheet-up_0.2s_var(--ease-out-quint)] flex-col overflow-hidden border-l border-ink/10 bg-ivory admin-drawer sm:animate-none">
         <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-          <h2 className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink-soft">User details</h2>
-          <button type="button" onClick={onClose} className="grid size-9 place-items-center border border-ink/15 transition-colors hover:bg-ink/[0.05]" aria-label="Close">
+          <h2 className="text-[0.8125rem] font-medium text-ink">User details</h2>
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-[var(--radius-control)] border border-ink/15 transition-colors hover:bg-ink/[0.05]" aria-label="Close">
             <X className="size-4" />
           </button>
         </div>
-        {isLoading || !data || !u ? (
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading || !data || !u ? (
           <div className="space-y-3 p-5">
             <Skeleton className="h-20" />
             <Skeleton className="h-40" />
@@ -367,7 +377,7 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-xl">
                   {u.name ?? 'No name'}
-                  <button type="button" aria-label="Edit profile" data-tip="Edit profile" onClick={() => setEditing(true)} className="grid size-7 place-items-center text-ink-soft hover:bg-ink/[0.05] hover:text-ink">
+                  <button type="button" aria-label="Edit profile" data-tip="Edit profile" onClick={() => setEditing(true)} className="grid size-7 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.05] hover:text-ink">
                     <Pencil className="size-3.5" />
                   </button>
                 </p>
@@ -381,30 +391,28 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 </p>
                 {u.phone && <p className="text-sm text-ink-soft">{u.phone}</p>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Badge tone={ROLE_TONE[u.role]}>{u.role}</Badge>
+                  <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                   {u.disabledAt ? <Badge tone="bad">Disabled {shortDate(u.disabledAt)}</Badge> : <Badge tone="good">Active</Badge>}
                 </div>
               </div>
             </div>
-            <dl className="mx-5 grid grid-cols-2 border-l border-t border-ink/10 sm:grid-cols-4">
-              {[
-                ['Joined', shortDate(u.createdAt)],
-                ['Last active', ago(u.lastSeenAt)],
-                ['Invitations', num(data.events.length)],
-                ['Total spent', inr(data.spentPaise)],
-              ].map(([k, v]) => (
-                <div key={k} className="border-b border-r border-ink/10 px-3 py-2.5">
-                  <dt className="font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-ink-soft">{k}</dt>
-                  <dd className="mt-1 text-sm tabular-nums">{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="mx-5">
+              <Facts
+                cols={4}
+                rows={[
+                  ['Joined', shortDate(u.createdAt)],
+                  ['Last active', ago(u.lastSeenAt)],
+                  ['Invitations', num(data.events.length)],
+                  ['Total spent', inr(data.spentPaise)],
+                ]}
+              />
+            </div>
 
             <TimePanel time={data.time} daily={data.daily} />
             {owner && u.role !== 'admin' && <PrivacyBox userId={id} label={u.name ?? u.email ?? 'this person'} erased={Boolean(u.email?.endsWith('@erased.invalid'))} onErased={() => void qc.invalidateQueries({ queryKey: ['admin'] })} />}
             <NoteBox key={u.note ?? ''} note={u.note} busy={busy} onSave={(note) => void update({ note }, note ? 'Note saved' : 'Note removed')} />
 
-            <div className="m-5 flex flex-wrap items-center gap-2 border border-ink/10 p-3">
+            <div className="m-5 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-ink/10 p-3">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <ShieldCheck className="size-4 text-ink-soft" /> Role
                 <Select
@@ -491,12 +499,12 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                         <div className="min-w-0">
                           <p className="truncate font-medium">{e.title}</p>
                           <p className="truncate text-xs text-ink-soft">
-                            {e.type} · {e.templateId} · {shortDate(e.createdAt)}
+                            {getEventType(e.type)?.label.split(' / ')[0] ?? e.type} · {e.templateId} · {shortDate(e.createdAt)}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <span className="text-xs text-ink-soft">{num(e.viewCount)} views</span>
-                          {e.suspendedAt ? <Badge tone="bad">Taken down</Badge> : <Badge tone={e.status === 'published' ? 'good' : 'neutral'}>{e.status}</Badge>}
+                          {e.suspendedAt ? <Badge tone="bad">Taken down</Badge> : <Badge tone={e.status === 'published' ? 'good' : 'neutral'}>{statusWord(e.status)}</Badge>}
                         </div>
                       </li>
                     ))}
@@ -518,7 +526,7 @@ function UserDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <span className="font-medium tabular-nums">{inr(o.amountPaise)}</span>
-                          <Badge tone={o.status === 'paid' ? 'good' : o.status === 'failed' ? 'bad' : 'neutral'}>{o.status}</Badge>
+                          <Badge tone={o.status === 'paid' ? 'good' : o.status === 'failed' ? 'bad' : 'neutral'}>{statusWord(o.status === 'created' ? 'not paid' : o.status)}</Badge>
                         </div>
                       </li>
                     ))}
@@ -574,17 +582,17 @@ function TimePanel({ time, daily }: { time: UserDetail['time']; daily: UserDetai
     ['12 months', duration(time.year / 60)],
   ];
   return (
-    <div className="mx-5 mt-5 border border-ink/10">
+    <div className="mx-5 mt-5 rounded-[var(--radius-control)] border border-ink/10">
       <div className="flex items-baseline justify-between gap-3 border-b border-ink/10 px-3 py-2">
         <p className="text-sm font-medium">Time in the app</p>
-        <p className="font-mono text-[0.6875rem] text-ink-soft">
+        <p className="text-xs text-ink-soft">
           {num(time.activeDays30)} of 30 days active · {duration(time.allTime / 60)} all time
         </p>
       </div>
       <dl className="grid grid-cols-4 border-b border-ink/10">
         {cells.map(([k, v]) => (
           <div key={k} className="border-r border-ink/10 px-3 py-2 last:border-0">
-            <dt className="font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-ink-soft">{k}</dt>
+            <dt className="text-xs text-ink-soft">{k}</dt>
             <dd className="mt-1 text-sm tabular-nums">{v}</dd>
           </div>
         ))}
@@ -665,7 +673,7 @@ function GrantDialog({ userId, events, onClose, onDone }: { userId: string; even
         <Field label="Reason" hint="Saved in the admin log">
           {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={2} minLength={3} maxLength={200} required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Render failed twice, goodwill" />}
         </Field>
-        <p className="border border-dashed border-ink/15 px-3 py-2 text-[0.8125rem] text-ink-soft">Unlocks the plan on that invitation right away. No payment or order is recorded, so revenue is not affected.</p>
+        <p className="rounded-[var(--radius-control)] border border-dashed border-ink/15 px-3 py-2 text-[0.8125rem] text-ink-soft">Unlocks the plan on that invitation right away. No payment or order is recorded, so revenue is not affected.</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="line" size="sm" onClick={onClose}>
             Cancel
@@ -714,7 +722,7 @@ function PrivacyBox({ userId, label, erased, onErased }: { userId: string; label
   }
 
   return (
-    <div className="mx-5 mt-4 flex flex-wrap items-center gap-2 border border-ink/10 p-3">
+    <div className="mx-5 mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-ink/10 p-3">
       <p className="mr-auto text-sm">
         Privacy <span className="block text-xs text-ink-soft">Data-protection requests (DPDP Act)</span>
       </p>
@@ -730,7 +738,7 @@ function PrivacyBox({ userId, label, erased, onErased }: { userId: string; label
         <Dialog open onClose={() => setErasing(false)} title={`Erase ${label}?`}>
           <div className="flex flex-col gap-4 text-sm">
             <p>This permanently deletes their invitations, guest lists, RSVPs, photos, files and activity, and scrubs their name, email and phone. They are signed out and cannot sign in again.</p>
-            <p className="border border-dashed border-ink/15 px-3 py-2 text-ink-soft">Paid orders stay (amount and date only) because GST rules require keeping invoices; those invitations are blanked instead of deleted. This cannot be undone.</p>
+            <p className="rounded-[var(--radius-control)] border border-dashed border-ink/15 px-3 py-2 text-ink-soft">Paid orders stay (amount and date only) because GST rules require keeping invoices; those invitations are blanked instead of deleted. This cannot be undone.</p>
             <Field label="Type DELETE to confirm">{(id) => <Input id={id} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
             <div className="flex justify-end gap-2">
               <Button variant="line" size="sm" onClick={() => setErasing(false)}>
@@ -781,35 +789,35 @@ function ProfileDialog({ id, initial, onClose, onSaved }: { id: string; initial:
             </Select>
           )}
         </Field>
-        <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+        <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3 text-sm">
           <span>
             Offer emails
             <span className="block text-xs text-ink-soft">Only turn on if the person asked for it (consent)</span>
           </span>
-          <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
         </label>
-        <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+        <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3 text-sm">
           <span>
             Update and report emails
             <span className="block text-xs text-ink-soft">Product news and invitation analytics. On by default.</span>
           </span>
-          <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={updates} onChange={(e) => setUpdates(e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={updates} onChange={(e) => setUpdates(e.target.checked)} />
         </label>
         {initial.phone && (
           <>
-            <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+            <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3 text-sm">
               <span>
                 WhatsApp offers
                 <span className="block text-xs text-ink-soft">Only turn on if the person asked for it (consent)</span>
               </span>
-              <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={waOffers} onChange={(e) => setWaOffers(e.target.checked)} />
+              <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={waOffers} onChange={(e) => setWaOffers(e.target.checked)} />
             </label>
-            <label className="flex items-center justify-between gap-3 border border-ink/10 p-3 text-sm">
+            <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3 text-sm">
               <span>
                 WhatsApp updates and reports
                 <span className="block text-xs text-ink-soft">Off after they reply STOP. Includes service notices.</span>
               </span>
-              <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={waUpdates} onChange={(e) => setWaUpdates(e.target.checked)} />
+              <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={waUpdates} onChange={(e) => setWaUpdates(e.target.checked)} />
             </label>
           </>
         )}

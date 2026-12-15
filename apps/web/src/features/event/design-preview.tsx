@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { LoadError } from '@/components/ui/load-error';
 import { DemoGuard } from '@/components/design/demo-guard';
 import { DesignView } from '@/components/design/design-view';
 import { PagerDots, PageSwiper } from '@/components/ui/page-swiper';
@@ -40,7 +41,7 @@ export function EventDesignPreview({
 }) {
   const t = useTranslations('event');
   const trying = Boolean(templateId && templateId !== event.templateId);
-  const { data: template } = useTemplate(
+  const { data: template, isError, refetch } = useTemplate(
     event.design && !trying ? undefined : trying ? templateId : event.templateId,
   );
   const marked = !event.features.includes(mode === 'video' ? 'video_hd' : 'image_hd');
@@ -68,6 +69,7 @@ export function EventDesignPreview({
   }, [event, template, raw, trying]);
   const data = useMemo(() => qrOnCover(raw, doc), [raw, doc]);
   const [page, setPage] = useState(0);
+  if (isError && !template && !doc) return <LoadError onRetry={refetch} />;
   if (!doc || !data) return <div className="skeleton aspect-[9/16] w-full rounded-xl" />;
   const current = Math.min(page, doc.pages.length - 1);
 

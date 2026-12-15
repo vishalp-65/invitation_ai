@@ -1,4 +1,4 @@
-import { and, asc, count, eq, eventFunctions, guests, inArray, rsvps, sql, type Database } from '@cardai/db';
+import { and, asc, count, eq, eventFunctions, guests, inArray, isNotNull, rsvps, sql, type Database } from '@cardai/db';
 import {
   getLanguage,
   composeGuestMessage,
@@ -16,6 +16,7 @@ import {
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { customAlphabet } from 'nanoid';
 import type { AuthUser } from '../../common/auth.decorators.js';
+import { toExcelCsv } from '../../common/csv.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
@@ -56,10 +57,13 @@ export class GuestsService {
 
   async list(user: AuthUser, eventId: string): Promise<{ items: GuestDto[] }> {
     const event = await this.events.getOwned(user, eventId, 'view');
-    const rows = await this.db.select().from(guests).where(eq(guests.eventId, eventId)).orderBy(asc(guests.name));
-    const answers = rows.length
-      ? await this.db.select().from(rsvps).where(and(eq(rsvps.eventId, eventId), inArray(rsvps.guestId, rows.map((r) => r.id))))
-      : [];
+    const [rows, answers] = await Promise.all([
+      this.db.select().from(guests).where(eq(guests.eventId, eventId)).orderBy(asc(guests.name)),
+      this.db
+        .select({ guestId: rsvps.guestId, functionId: rsvps.functionId, status: rsvps.status, headcount: rsvps.headcount })
+        .from(rsvps)
+        .where(and(eq(rsvps.eventId, eventId), isNotNull(rsvps.guestId))),
+    ]);
     const byGuest = new Map<string, GuestDto['rsvp']>();
     for (const a of answers) {
       const m = byGuest.get(a.guestId!) ?? {};
@@ -80,7 +84,6 @@ export class GuestsService {
 
   async import(user: AuthUser, eventId: string, list: GuestInput[]): Promise<{ created: number; skipped: number }> {
     await this.events.getOwned(user, eventId, 'guests');
-    await this.assertCapacity(eventId, list.length);
     const existing = await this.db.select({ phone: guests.phone }).from(guests).where(eq(guests.eventId, eventId));
     const seen = new Set(existing.map((e) => e.phone).filter(Boolean));
     const fresh: GuestInput[] = [];
@@ -91,9 +94,14 @@ export class GuestsService {
       }
       fresh.push({ ...g, stay: undefined }); // stay details are set per guest (Royale)
     }
-    for (let i = 0; i < fresh.length; i += 500) {
-      await this.db.insert(guests).values(fresh.slice(i, i + 500).map((g) => ({ ...g, eventId, token: token(), shortCode: this.links.newGuestCode() })));
-    }
+    // Only new people count, so importing the same contacts again never hits the free limit.
+    if (fresh.length) await this.assertCapacity(eventId, fresh.length);
+    // All or nothing: people without a phone can't be matched, so a half import would double them on retry.
+    await this.db.transaction(async (tx) => {
+      for (let i = 0; i < fresh.length; i += 500) {
+        await tx.insert(guests).values(fresh.slice(i, i + 500).map((g) => ({ ...g, eventId, token: token(), shortCode: this.links.newGuestCode() })));
+      }
+    });
     return { created: fresh.length, skipped: list.length - fresh.length };
   }
 
@@ -127,10 +135,12 @@ export class GuestsService {
     return guest.invitedAt && guest.viewCount === 0 ? 'unopened' : 'invite';
   }
 
-  /** Records that a message went out (each follow-up at most once). */
-  async markSent(guestId: string, kind: SendKind, at = new Date()) {
+  /** Records that a message went out to these guests (each follow-up at most once). */
+  async markSent(guestIds: string[], kind: SendKind, at = new Date()) {
+    if (!guestIds.length) return;
+    const who = inArray(guests.id, guestIds);
     if (kind === 'invite') {
-      await this.db.update(guests).set({ invitedAt: at }).where(eq(guests.id, guestId));
+      await this.db.update(guests).set({ invitedAt: at }).where(who);
       return;
     }
     await this.db
@@ -142,7 +152,7 @@ export class GuestsService {
         // A save-the-date is not the invite itself, so it does not count as "sent".
         ...(kind === 'saveTheDate' ? {} : { invitedAt: sql`coalesce(${guests.invitedAt}, ${at.toISOString()}::timestamptz)` }),
       })
-      .where(eq(guests.id, guestId));
+      .where(who);
   }
 
   /**
@@ -164,7 +174,7 @@ export class GuestsService {
       await this.whatsapp.sendInviteTemplate(guest.phone, { guestName: guest.salutation || guest.name, eventTitle: event.title, url }, event.language);
       sent = true;
     }
-    await this.markSent(guest.id, kind);
+    await this.markSent([guest.id], kind);
     return {
       sent,
       kind,
@@ -239,7 +249,7 @@ export class GuestsService {
   async markQueueSent(user: AuthUser, eventId: string, guestIds: string[], kind: SendKind) {
     await this.events.getOwned(user, eventId, 'guests');
     const own = await this.db.select({ id: guests.id }).from(guests).where(and(eq(guests.eventId, eventId), inArray(guests.id, guestIds)));
-    for (const g of own) await this.markSent(g.id, kind);
+    await this.markSent(own.map((g) => g.id), kind);
     return { marked: own.length };
   }
 
@@ -261,22 +271,20 @@ export class GuestsService {
     const answers = await this.db.select({ status: rsvps.status, headcount: rsvps.headcount }).from(rsvps).where(eq(rsvps.guestId, guest.id));
     const confirmed = Math.max(0, ...answers.filter((a) => a.status !== 'no').map((a) => a.headcount));
     const already = Boolean(guest.checkedInAt);
-    if (input.undo) {
-      await this.db.update(guests).set({ checkedInAt: null, checkedInPax: null }).where(eq(guests.id, guest.id));
-    } else if (!already || input.pax !== undefined) {
-      const pax = input.pax ?? (confirmed || 1);
-      await this.db.update(guests).set({ checkedInAt: guest.checkedInAt ?? new Date(), checkedInPax: pax }).where(eq(guests.id, guest.id));
+    let entry = { checkedInAt: guest.checkedInAt, checkedInPax: guest.checkedInPax };
+    if (input.undo || !already || input.pax !== undefined) {
+      entry = input.undo ? { checkedInAt: null, checkedInPax: null } : { checkedInAt: guest.checkedInAt ?? new Date(), checkedInPax: input.pax ?? (confirmed || 1) };
+      await this.db.update(guests).set(entry).where(eq(guests.id, guest.id));
     }
-    const [after] = await this.db.select().from(guests).where(eq(guests.id, guest.id));
     return {
-      guestId: after!.id,
-      name: after!.name,
-      groupLabel: after!.groupLabel,
-      maxPax: after!.maxPax,
+      guestId: guest.id,
+      name: guest.name,
+      groupLabel: guest.groupLabel,
+      maxPax: guest.maxPax,
       confirmedPax: confirmed,
       alreadyCheckedIn: already && !input.undo,
-      checkedInAt: after!.checkedInAt?.toISOString() ?? null,
-      checkedInPax: after!.checkedInPax,
+      checkedInAt: entry.checkedInAt?.toISOString() ?? null,
+      checkedInPax: entry.checkedInPax,
     };
   }
 
@@ -352,12 +360,10 @@ export class GuestsService {
   async exportCsv(user: AuthUser, eventId: string): Promise<string> {
     const rows = await this.rsvpList(user, eventId);
     const header = ['Function', 'Name', 'Phone', 'Status', 'Headcount', 'Meal', 'Accommodation', 'Note', 'Updated'];
-    const cell = (v: unknown) => `"${csvSafe(String(v ?? '')).replace(/"/g, '""')}"`;
-    const lines = rows.map((r) =>
-      [r.function, r.name, r.phone, r.status, r.headcount, r.mealPreference, r.needsAccommodation ? 'yes' : '', r.note, r.updatedAt].map(cell).join(','),
+    return toExcelCsv(
+      header,
+      rows.map((r) => [r.function, r.name, r.phone, r.status, r.headcount, r.mealPreference, r.needsAccommodation ? 'yes' : '', r.note, r.updatedAt]),
     );
-    // BOM so Excel opens Hindi/Tamil names correctly.
-    return '﻿' + [header.join(','), ...lines].join('\n');
   }
 
   private toDto(g: GuestRow, slug: string, rsvp: GuestDto['rsvp']): GuestDto {
@@ -385,13 +391,4 @@ export class GuestsService {
       rsvp,
     };
   }
-}
-
-/**
- * Names and notes come from the public RSVP form. Excel and Sheets run a cell starting with
- * = + - @ (or a tab / carriage return before one) as a formula, so such cells get a leading
- * apostrophe and open as plain text.
- */
-export function csvSafe(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }

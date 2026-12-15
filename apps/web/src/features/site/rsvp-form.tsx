@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/select';
  * stepper (a number box can't be cleared on a phone without snapping back to 1).
  */
 export function RsvpForm() {
-  const { data: site, guestToken, accessKey, preview, t } = useSite();
+  const { data: site, guestToken, accessKey, preview, t, fmt } = useSite();
   const LABELS: Record<RsvpStatus, string> = { yes: t('Coming', 'आ रहे हैं'), maybe: t('Maybe', 'शायद'), no: t("Can't come", 'नहीं आ पाएँगे') };
   const MEAL: Record<(typeof MEAL_PREFERENCES)[number], string> = {
     veg: t('Veg', 'शाकाहारी'),
@@ -22,14 +22,21 @@ export function RsvpForm() {
     vegan: t('Vegan', 'वीगन'),
   };
   const maxPax = site.guest?.maxPax ?? 10;
+  // Opening a personal link again starts from the last answer: a "no" must not turn back into a "yes".
+  const reply = site.guest?.reply;
   const [name, setName] = useState(site.guest?.name ?? '');
   const [phone, setPhone] = useState('');
   const [answers, setAnswers] = useState<Record<string, { status: RsvpStatus; headcount: number }>>(
-    Object.fromEntries(site.functions.map((f) => [f.id, { status: 'yes' as RsvpStatus, headcount: Math.min(2, maxPax) }])),
+    Object.fromEntries(
+      site.functions.map((f) => {
+        const before = reply?.responses.find((r) => r.functionId === f.id);
+        return [f.id, { status: before?.status ?? 'yes', headcount: Math.min(before?.headcount || 2, maxPax) }];
+      }),
+    ),
   );
-  const [meal, setMeal] = useState<string>('');
-  const [stay, setStay] = useState(false);
-  const [note, setNote] = useState('');
+  const [meal, setMeal] = useState<string>(reply?.mealPreference ?? '');
+  const [stay, setStay] = useState(reply?.needsAccommodation ?? false);
+  const [note, setNote] = useState(reply?.note ?? '');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
 
@@ -69,11 +76,25 @@ export function RsvpForm() {
     );
   }
 
+  // The API refuses replies after this: say so before the guest fills the form in.
+  const deadline = site.event.settings.rsvpDeadline;
+  if (deadline && Date.parse(deadline) < Date.now()) {
+    return (
+      <div className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)]">
+        <p className="inv-display text-3xl">{t('Replies are closed', 'जवाब देने का समय समाप्त')}</p>
+        <p className="mt-2">
+          {t(`The last day to reply was ${fmt.short.format(new Date(deadline))}. Please call the family to let them know.`, `जवाब देने की आख़िरी तारीख ${fmt.short.format(new Date(deadline))} थी। कृपया परिवार को फ़ोन करके बताएँ।`)}
+        </p>
+      </div>
+    );
+  }
+
   const field = 'h-12 w-full rounded-[12px] border-2 inv-line bg-transparent px-3 text-inherit focus:border-current focus:outline-none';
 
   return (
     <div className="rounded-[22px] bg-[var(--inv-surface)] p-6 text-[var(--inv-on-surface)] sm:p-8">
       <p className="inv-display text-3xl">{t('Will you join us?', 'क्या आप पधारेंगे?')}</p>
+      {reply && <p className="mt-2 text-sm opacity-75">{t('You have already replied. Change anything below and send it again.', 'आप जवाब दे चुके हैं। बदलना हो तो नीचे बदलकर फिर भेजें।')}</p>}
       <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
         {!site.guest && (
           <div className="grid gap-4 sm:grid-cols-2">

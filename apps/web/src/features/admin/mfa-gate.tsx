@@ -44,8 +44,8 @@ export function MfaGate({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="mx-auto mt-10 max-w-md border border-ink/10 bg-ink/[0.015] p-6">
-      <div className="mb-4 grid size-10 place-items-center border border-ink/15">
+    <div className="mx-auto mt-10 max-w-md rounded-[var(--radius-card)] border border-ink/10 bg-surface p-6">
+      <div className="mb-4 grid size-10 place-items-center rounded-full bg-primary/12 text-primary">
         <ShieldCheck className="size-5" aria-hidden />
       </div>
       <h1 className="text-xl">Confirm it is you</h1>

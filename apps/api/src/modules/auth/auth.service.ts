@@ -4,6 +4,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { ENV, type Env } from '../../config/env.js';
 import { sha256 } from '../../common/crypto.js';
 import { DB, REDIS, type Redis } from '../../infra/infra.module.js';
+import { AuditService } from '../audit/audit.service.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { toLocale } from '../mail/templates/index.js';
@@ -38,6 +39,7 @@ export class AuthService {
     @Inject(REDIS) private readonly redis: Redis,
     private readonly mail: MailService,
     private readonly flags: FlagsService,
+    private readonly audit: AuditService,
   ) {}
 
   /** Which code channels the sign-in form may offer. */
@@ -162,6 +164,7 @@ export class AuthService {
   async upsertUserByPhone(phone: string): Promise<{ user: MeResponse; isNew: boolean }> {
     const [existing] = await this.db.select().from(users).where(eq(users.phone, phone));
     if (existing) return { user: toMe(existing), isNew: false };
+    await this.flags.require('signups', SIGNUPS_PAUSED);
     const [created] = await this.db.insert(users).values({ phone }).onConflictDoNothing().returning();
     if (created) return { user: toMe(created), isNew: true };
     const [raced] = await this.db.select().from(users).where(eq(users.phone, phone));
@@ -221,12 +224,12 @@ export class AuthService {
     const listed = Boolean(email && this.env.ADMIN_EMAILS.includes(email));
     if (listed && row.role !== 'admin') {
       const [promoted] = await this.db.update(users).set({ role: 'admin' }).where(eq(users.id, row.id)).returning();
-      void this.db.insert(adminAuditLog).values({ adminId: null, action: ENV_GRANT, target: row.id, details: { email } }).catch(() => undefined);
+      this.audit.log(null, ENV_GRANT, row.id, { email });
       return toMe(promoted!);
     }
     if (!listed && row.role === 'admin' && (await this.grantedOnlyByEnv(row.id))) {
       const [demoted] = await this.db.update(users).set({ role: 'user', adminScopes: [] }).where(eq(users.id, row.id)).returning();
-      void this.db.insert(adminAuditLog).values({ adminId: null, action: 'admin.env-revoke', target: row.id, details: { email } }).catch(() => undefined);
+      this.audit.log(null, 'admin.env-revoke', row.id, { email });
       this.logger.warn(`Admin role removed from ${row.id}: no longer listed in ADMIN_EMAILS`);
       return toMe(demoted!);
     }

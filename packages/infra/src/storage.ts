@@ -61,6 +61,8 @@ export class S3Storage {
       endpoint: config.endpoint || undefined,
       region: config.region,
       forcePathStyle: config.forcePathStyle,
+      // The SDK waits forever by default: a stalled connection would hold a render or a request open.
+      requestHandler: { connectionTimeout: 5_000, socketTimeout: 60_000 },
       // Newer SDKs add x-amz-checksum-* headers to every write, which DigitalOcean Spaces answers with 501.
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
@@ -96,12 +98,16 @@ export class S3Storage {
     return Buffer.from((await res.Body?.transformToByteArray()) ?? []);
   }
 
+  /** Size and type, or null when there is no such object. Anything else (storage down) throws. */
   async head(key: string): Promise<{ bytes: number; contentType: string | undefined } | null> {
     try {
       const res = await this.client.send(new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }));
       return { bytes: res.ContentLength ?? 0, contentType: res.ContentType };
-    } catch {
-      return null;
+    } catch (err) {
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      // 403 is how S3 reports a missing object to a key that may not list the bucket.
+      if (status === 404 || status === 403) return null;
+      throw err;
     }
   }
 

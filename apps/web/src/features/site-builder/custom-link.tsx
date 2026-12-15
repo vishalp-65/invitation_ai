@@ -15,7 +15,8 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api';
-import { useMe } from '@/lib/hooks';
+import { copyText } from '@/lib/copy-text';
+import { useMe, qk } from '@/lib/hooks';
 
 interface AliasCheck {
   alias: string;
@@ -82,7 +83,7 @@ export function CustomLink({
             : 'bad';
   const reason = local ? ALIAS_PROBLEM_TEXT[local] : settled ? check.data?.reason : null;
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ['site', eventId] });
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.site(eventId) });
   const save = useMutation({
     mutationFn: (name: string) =>
       api<{ vanityAlias: string; vanityUrl: string }>(`/events/${eventId}/site/alias`, {
@@ -122,7 +123,7 @@ export function CustomLink({
   });
 
   const copy = (url: string) =>
-    navigator.clipboard.writeText(url).then(() => toast.success('Link copied'));
+    copyText(url).then((ok) => ok && toast.success('Link copied'));
   const share = async (url: string) => {
     if (navigator.share) await navigator.share({ url }).catch(() => undefined);
     else await copy(url);

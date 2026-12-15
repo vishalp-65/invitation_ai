@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { r3 } from './round';
 import { useSvgId } from './svg-ids';
 
 /**
@@ -132,7 +133,7 @@ export function Border({ w, h, c, opts }: ArtProps) {
       <g transform={`translate(${cx} ${cy}) scale(1 ${flip ? -1 : 1})`}>
         {Array.from({ length: 9 }, (_, i) => {
           const ang = (-90 + (i - 4) * 14) * (Math.PI / 180);
-          return <line key={i} x1={0} y1={0} x2={Math.cos(ang) * 120} y2={Math.sin(ang) * 120 + 120} stroke={g} strokeWidth={2.4} />;
+          return <line key={i} x1={0} y1={0} x2={r3(Math.cos(ang) * 120)} y2={r3(Math.sin(ang) * 120 + 120)} stroke={g} strokeWidth={2.4} />;
         })}
         <path d="M-130 120 A130 130 0 0 1 130 120" fill="none" stroke={a} strokeWidth={3} transform="translate(0 0)" />
       </g>
@@ -330,7 +331,7 @@ export function Sunburst({ w, h, c }: ArtProps) {
       {Array.from({ length: rays }, (_, i) => {
         const a0 = (i / rays) * Math.PI * 2;
         const a1 = a0 + Math.PI / rays;
-        return <path key={i} d={`M100 100 L${100 + Math.cos(a0) * 100} ${100 + Math.sin(a0) * 100} L${100 + Math.cos(a1) * 100} ${100 + Math.sin(a1) * 100} Z`} fill={`url(#${gid})`} />;
+        return <path key={i} d={`M100 100 L${r3(100 + Math.cos(a0) * 100)} ${r3(100 + Math.sin(a0) * 100)} L${r3(100 + Math.cos(a1) * 100)} ${r3(100 + Math.sin(a1) * 100)} Z`} fill={`url(#${gid})`} />;
       })}
     </>,
   );
@@ -389,7 +390,7 @@ export function Wreath({ w, h, c }: ArtProps) {
         transform={`rotate(${a} 100 100) translate(100 ${100 - 88}) rotate(${out * 35})`}
       />,
     );
-    if (i % 4 === 0) items.push(<circle key={`b${i}`} cx={100 + Math.cos(((a + 4) * Math.PI) / 180) * 84} cy={100 + Math.sin(((a + 4) * Math.PI) / 180) * 84} r={2.4} fill={berry} />);
+    if (i % 4 === 0) items.push(<circle key={`b${i}`} cx={r3(100 + Math.cos(((a + 4) * Math.PI) / 180) * 84)} cy={r3(100 + Math.sin(((a + 4) * Math.PI) / 180) * 84)} r={2.4} fill={berry} />);
   }
   return svg(w, h, '0 0 200 200', <>
     <circle cx={100} cy={100} r={88} fill="none" stroke={leaf} strokeWidth={0.8} opacity={0.6} />

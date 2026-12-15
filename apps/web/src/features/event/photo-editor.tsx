@@ -25,6 +25,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { toast } from 'sonner';
+import { qk } from '@/lib/hooks';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { api, ApiError } from '@/lib/api';
@@ -160,7 +161,7 @@ function EditorBody({
   const [naming, setNaming] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { data: quota } = useQuery({
-    queryKey: ['ai-quota', eventId],
+    queryKey: qk.aiQuota(eventId),
     queryFn: () => api<Quota>(`/ai/quota/${eventId}`),
     staleTime: 60_000,
   });
@@ -256,7 +257,7 @@ function EditorBody({
       const out = renderEdit(base.full, edit, SAVE_PX, mine);
       const blob = await toUploadBlob(out);
       const asset = await uploadEditedPhoto(eventId, blob);
-      void qc.invalidateQueries({ queryKey: ['events', eventId, 'media'] });
+      void qc.invalidateQueries({ queryKey: qk.media(eventId) });
       onSaved(asset, keepOriginal);
       toast.success(
         keepOriginal
@@ -289,8 +290,8 @@ function EditorBody({
         method: 'POST',
         json: { eventId, kind, sourceAssetId: sourceId, ...(style ? { style } : {}) },
       });
-      void qc.invalidateQueries({ queryKey: ['events', eventId, 'media'] });
-      void qc.invalidateQueries({ queryKey: ['ai-quota', eventId] });
+      void qc.invalidateQueries({ queryKey: qk.media(eventId) });
+      void qc.invalidateQueries({ queryKey: qk.aiQuota(eventId) });
       setEdit(EDIT_DEFAULT);
       await open({ id: asset.id, url: asset.url, dto: asset });
       setTool('filters');
@@ -405,7 +406,7 @@ function EditorBody({
                 role="tab"
                 aria-selected={tool === id}
                 onClick={() => setTool(id)}
-                className="flex h-14 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-1 text-[11px] font-medium text-ink-soft aria-selected:border-ink aria-selected:text-ink"
+                className="flex h-14 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-1 text-[11px] font-medium text-ink-soft aria-selected:border-primary aria-selected:text-ink"
               >
                 <Icon className="size-4" aria-hidden />
                 {L(label)}
@@ -424,7 +425,7 @@ function EditorBody({
                 {preset !== 'none' && (
                   <label className="mt-4 block text-sm">
                     <span className="flex justify-between text-ink-soft">
-                      {L('Strength')} <span className="font-mono text-xs">{edit.strength}%</span>
+                      {L('Strength')} <span className="text-xs">{edit.strength}%</span>
                     </span>
                     <RangeInput
                       min={0}
@@ -437,7 +438,7 @@ function EditorBody({
                 )}
                 <div className="mt-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+                    <p className="text-[0.8125rem] font-medium text-ink-soft">
                       {L('My filters')}
                     </p>
                     {naming === null && (
@@ -514,7 +515,7 @@ function EditorBody({
                       <span>{L(label)}</span>
                       <button
                         type="button"
-                        className="font-mono text-xs text-ink-soft hover:text-ink"
+                        className="text-xs text-ink-soft hover:text-ink"
                         onClick={() => setAdjust(key, 0)}
                         aria-label={`${L('Reset')} ${L(label)}`}
                       >
@@ -545,7 +546,7 @@ function EditorBody({
 
             {tool === 'crop' && (
               <>
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
+                <p className="text-[0.8125rem] font-medium text-ink-soft">
                   {L('Shape')}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -566,7 +567,7 @@ function EditorBody({
                 <label className="mt-5 block text-sm">
                   <span className="flex justify-between">
                     {L('Zoom')}{' '}
-                    <span className="font-mono text-xs text-ink-soft">
+                    <span className="text-xs text-ink-soft">
                       {edit.crop.zoom.toFixed(1)}×
                     </span>
                   </span>

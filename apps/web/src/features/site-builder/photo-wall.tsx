@@ -11,6 +11,8 @@ import { useQrDataUrl } from '@/lib/qr';
 interface AlbumItem {
   id: string;
   url: string;
+  /** Small copy for the grid, when there is one. */
+  thumbUrl?: string;
   uploader: string;
   approved: boolean;
 }
@@ -94,7 +96,7 @@ export function PhotoWall({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={a.url}
+                    src={a.thumbUrl ?? a.url}
                     alt={`From ${a.uploader}`}
                     loading="lazy"
                     className="size-full object-cover"
@@ -139,7 +141,7 @@ export function PhotoWall({
               <li key={a.id} className="relative aspect-square overflow-hidden rounded-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={a.url}
+                  src={a.thumbUrl ?? a.url}
                   alt={`From ${a.uploader}`}
                   loading="lazy"
                   className="size-full object-cover"

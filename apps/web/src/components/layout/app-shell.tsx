@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const rail = collapsed && !drawer.open;
 
   return (
-    <div className="app-frame min-h-dvh bg-ivory">
+    <div className="app-frame app-ui min-h-dvh bg-ivory">
       {/* ---------------- Drawer backdrop (phones / tablets) ---------------- */}
       <div
         aria-hidden
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {...(drawer.open ? drawer.swipe : {})}
         data-tip-side={rtl ? 'left' : 'right'}
         data-tip-delay="150"
-        className="app-sidebar fixed inset-y-0 start-0 z-50 flex touch-pan-y flex-col border-e border-ink/10 bg-ivory lg:z-40"
+        className="app-sidebar fixed inset-y-0 start-0 z-50 flex touch-pan-y flex-col border-e border-ink/10 bg-surface lg:z-40"
       >
         <div className="sb-head flex h-14 shrink-0 items-center gap-2 border-b border-ink/10 px-5 lg:h-16">
           <Logo className="sb-label" />
@@ -261,7 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         aria-label="Dashboard"
         inert={drawer.open}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-ivory/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
           <TabLink item={MAIN[0]!} label={t('invitations')} active={MAIN[0]!.match(pathname)} />
@@ -292,18 +292,10 @@ function SideLink({ item, label, active, collapsed }: { item: NavItem; label: st
       aria-label={collapsed ? label : undefined}
       data-tip={collapsed ? label : undefined}
       className={clsx(
-        'sb-item relative flex h-10 shrink-0 items-center gap-3 rounded-[var(--radius-control)] border px-3 text-sm transition-colors',
-        active ? 'border-ink/20 bg-ink/[0.04] text-ink' : 'border-transparent text-ink-soft hover:border-ink/10 hover:text-ink',
+        'sb-item relative flex h-10 shrink-0 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm transition-colors',
+        active ? 'bg-primary/12 font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
       )}
     >
-      {/* Gold marker on the active item. */}
-      <span
-        aria-hidden
-        className={clsx(
-          'absolute -start-3 top-2 bottom-2 w-[2px] bg-gold transition-transform duration-300 ease-[var(--ease-out-quint)]',
-          active ? 'scale-y-100' : 'scale-y-0',
-        )}
-      />
       <Icon className="size-[1.1rem] shrink-0" aria-hidden />
       <span className="sb-label truncate">{label}</span>
     </Link>
@@ -319,14 +311,14 @@ function TabLink({ item, label, active }: { item: NavItem; label: string; active
         aria-current={active ? 'page' : undefined}
         className={clsx(
           'group/tab flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors',
-          active ? 'font-medium text-ink' : 'text-ink-soft',
+          active ? 'font-medium text-primary' : 'text-ink-soft',
         )}
       >
         {/* Active tab: the icon sits in a soft pill (easier to spot at a glance than a colour change). */}
         <span
           className={clsx(
             'grid h-7 w-12 place-items-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-out-quint)] group-active/tab:scale-90',
-            active && 'bg-ink/[0.08]',
+            active && 'bg-primary/12',
           )}
         >
           <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />

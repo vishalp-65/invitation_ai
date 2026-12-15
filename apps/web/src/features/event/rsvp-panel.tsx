@@ -6,6 +6,8 @@ import { Download, MessageSquareReply, Printer, ScanLine } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { buttonClass } from '@/components/ui/button';
+import { Legend, REPLY_COLORS, SegmentBar, StatGrid, statLabel } from '@/components/ui/stats';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { LockedPanel, Panel, StatusPill, tableHead, type Tone } from './panel-ui';
@@ -22,18 +24,18 @@ interface RsvpRow {
 }
 
 /** Labels: `replies.yes|no|maybe`. */
-const TONE: Record<RsvpRow['status'], Tone> = { yes: 'leaf', no: 'sindoor', maybe: 'gold' };
+const TONE: Record<RsvpRow['status'], Tone> = { yes: 'yes', no: 'no', maybe: 'maybe' };
 
 export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: () => void }) {
   const tr = useTranslations('replies');
   const enabled = event.features.includes('rsvp');
-  const { data: summary } = useQuery({
+  const { data: summary, isError, refetch } = useQuery({
     queryKey: qk.rsvpSummary(event.id),
     queryFn: () => api<RsvpSummaryDto>(`/events/${event.id}/rsvps/summary`),
     refetchInterval: 30_000,
     enabled,
   });
-  const { data: rows } = useQuery({
+  const { data: rows, isError: rowsFailed, refetch: refetchRows } = useQuery({
     queryKey: ['events', event.id, 'rsvps'],
     queryFn: () => api<RsvpRow[]>(`/events/${event.id}/rsvps`),
     enabled,
@@ -82,58 +84,38 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
           </div>
         }
       >
+        {((!summary && isError) || (!rows && rowsFailed)) && <LoadError onRetry={() => Promise.all([refetch(), refetchRows()])} />}
         {t && (
-          <dl className="grid grid-cols-3 border-l border-t border-ink/10">
-            {funnel.map(([label, n], i) => (
-              <div key={label} className="border-b border-r border-ink/10 px-4 py-3.5">
-                <dt className="font-mono text-[0.6875rem] text-ink-soft">{label}</dt>
-                <dd className="mt-0.5 flex items-baseline gap-2">
-                  <span className="font-display text-2xl tabular-nums">
-                    {n.toLocaleString('en-IN')}
-                  </span>
-                  {i > 0 && t.invited > 0 && (
-                    <span className="font-mono text-[0.6875rem] text-ink-soft">
-                      {Math.round((n / t.invited) * 100)}%
-                    </span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <StatGrid
+            items={funnel.map(([label, value], i) => ({
+              label,
+              value,
+              note: i > 0 && t.invited > 0 ? `${Math.round((value / t.invited) * 100)}%` : undefined,
+            }))}
+          />
         )}
 
         {summary && summary.functions.length > 0 && (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
             {summary.functions.map((f) => {
-              const total = f.yes + f.maybe + f.no;
-              const pct = (n: number) => (total ? `${(n / total) * 100}%` : '0%');
+              const segments = [
+                { key: 'yes', label: tr('yes'), value: f.yes, color: REPLY_COLORS.yes },
+                { key: 'maybe', label: tr('maybe'), value: f.maybe, color: REPLY_COLORS.maybe },
+                { key: 'no', label: tr('no'), value: f.no, color: REPLY_COLORS.no },
+              ];
               return (
-                <li key={f.functionId} className="border border-ink/10 p-4 sm:p-5">
-                  <h3 className="text-[0.95rem]" lang={event.language}>
+                <li key={f.functionId} className="rounded-[var(--radius-card)] border border-ink/10 p-4 sm:p-5">
+                  <h3 className="text-[0.95rem] font-medium" lang={event.language}>
                     {f.name}
                   </h3>
                   <p className="mt-2 flex items-baseline gap-1.5">
-                    <span className="font-display text-3xl tabular-nums">{f.headcount}</span>
-                    <span className="font-mono text-[0.6875rem] text-ink-soft">
-                      {tr('expected')}
+                    <span className="font-display text-3xl">
+                      {f.headcount.toLocaleString('en-IN')}
                     </span>
+                    <span className={statLabel}>{tr('expected')}</span>
                   </p>
-                  <div className="mt-4 flex h-1 overflow-hidden bg-ink/10" aria-hidden>
-                    <span className="bg-ink" style={{ width: pct(f.yes) }} />
-                    <span className="bg-gold" style={{ width: pct(f.maybe) }} />
-                    <span className="bg-ink/30" style={{ width: pct(f.no) }} />
-                  </div>
-                  <p className="mt-2.5 flex flex-wrap gap-x-3 font-mono text-[0.6875rem] text-ink-soft">
-                    <span>
-                      <b className="font-normal text-ink">{f.yes}</b> {tr('coming')}
-                    </span>
-                    <span>
-                      <b className="font-normal text-ink">{f.maybe}</b> {tr('maybeN')}
-                    </span>
-                    <span>
-                      <b className="font-normal text-ink">{f.no}</b> {tr('notComing')}
-                    </span>
-                  </p>
+                  <SegmentBar segments={segments} className="mt-4" />
+                  <Legend segments={segments} className="mt-3" />
                 </li>
               );
             })}
@@ -142,10 +124,10 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
         {summary && <CatererTotals event={event} summary={summary} />}
       </Panel>
 
-      <section className="overflow-clip border border-ink/10 bg-ink/[0.015]">
+      <section className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
         {rows && rows.length === 0 && (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="grid size-11 place-items-center border border-ink/15">
+            <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
               <MessageSquareReply className="size-5" strokeWidth={1.6} aria-hidden />
             </span>
             <p className="mt-4 text-lg">{tr('emptyTitle')}</p>
@@ -258,7 +240,7 @@ function CatererTotals({ event, summary }: { event: EventDto; summary: RsvpSumma
       ) : (
         <p className="mt-2 text-sm text-ink-soft">{tr('mealsOff')}</p>
       )}
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[0.6875rem] text-ink-soft">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-soft">
         {event.settings.askAccommodation && <span>{tr('needRoom', { n: summary.needsStay })}</span>}
         <span>{tr('arrived', { n: t.checkedIn, pax: t.checkedInPax })}</span>
       </p>

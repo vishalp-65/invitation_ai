@@ -59,13 +59,13 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
       <div className="flex min-w-0 flex-col gap-6">
         {heading}
         <section className="flex flex-wrap items-center gap-3 rounded-xl border border-ink/10 p-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
             <h3 className="text-sm font-semibold">{t('scratchTitle')}</h3>
             <p className="text-xs text-ink-soft">{t('scratchSub')}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-sm:w-full">
             {DESIGN_SIZE_IDS.map((s) => (
-              <button key={s} type="button" disabled={creating} onClick={() => startBlank(s)} className="flex flex-col items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-xs font-medium transition-colors hover:border-ink/40 disabled:opacity-50">
+              <button key={s} type="button" disabled={creating} onClick={() => startBlank(s)} className="flex flex-col items-center max-sm:flex-1 gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-xs font-medium transition-colors hover:border-ink/40 disabled:opacity-50">
                 <span className="flex h-9 items-center">
                   <span className="block h-full rounded-[3px] border border-ink/25 bg-surface" style={{ aspectRatio: `${DESIGN_W} / ${DESIGN_SIZES[s].h}` }} />
                 </span>
@@ -76,7 +76,7 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
         </section>
         <TemplateSearchBar state={search.state} onChange={search.setState} hi={hi} compact count={shown.length} />
 
-        {!isLoading && <p className="font-mono text-xs text-ink-soft">{t('designsFor', { n: shown.length, occasion: t(`occ.${ev.id}`) })}</p>}
+        {!isLoading && <p className="text-xs text-ink-soft">{t('designsFor', { n: shown.length, occasion: t(`occ.${ev.id}`) })}</p>}
 
         {isLoading ? (
           <ul className="template-grid" aria-busy>

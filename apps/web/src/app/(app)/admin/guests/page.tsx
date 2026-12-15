@@ -4,8 +4,9 @@ import { getEventType } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, MessageCircle, Share2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
-import { BarList, Funnel, TrendChart } from '@/features/admin/charts';
+import { BarList, Funnel, TrendChart } from '@/components/ui/charts';
 import { Card, Empty, num, PageHeader, pct, RangePicker, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 
 interface Guests {
@@ -18,17 +19,19 @@ interface Guests {
   shares: Array<{ kind: string; count: number; people: number }>;
 }
 
-const SHARE: Record<string, string> = { file: 'Shared the card / video file', link: 'Shared the website link', other: 'Other shares' };
+const SHARE: Record<string, string> = { file: 'Shared the card / video file', link: 'Shared the website link', 'file+link': 'Shared the file with the link', other: 'Other shares' };
 
 /** The guest side: how invitations travel (WhatsApp), get opened and answered, and bring new hosts. */
 export default function AdminGuestsPage() {
   const [range] = useRange();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'guests', range], queryFn: () => api<Guests>(`/admin/analytics/guests?range=${range}`), staleTime: 60_000 });
+  const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'guests', range], queryFn: () => api<Guests>(`/admin/analytics/guests?range=${range}`), staleTime: 60_000 });
 
   return (
     <>
       <PageHeader title="Guests & sharing" description="How invitations travel: opens, WhatsApp, RSVPs, and guests who go on to make their own invitation." actions={<RangePicker />} />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : !data ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-28" />
@@ -37,8 +40,8 @@ export default function AdminGuestsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <StatCard label="Invitation opens" icon={<Eye />} value={num(data.totals.views)} hint={`${num(data.totals.invitations)} invitations opened · ${data.totals.invitations ? Math.round(data.totals.views / data.totals.invitations) : 0} each`} />
-            <StatCard label="Opened in WhatsApp" icon={<MessageCircle />} value={pct(data.totals.whatsapp, data.totals.views, 0)} hint={`${pct(data.totals.mobile, data.totals.views, 0)} on phones`} />
+            <StatCard tone="views" label="Invitation opens" icon={<Eye />} value={num(data.totals.views)} hint={`${num(data.totals.invitations)} invitations opened · ${data.totals.invitations ? Math.round(data.totals.views / data.totals.invitations) : 0} each`} />
+            <StatCard tone="views" label="Opened in WhatsApp" icon={<MessageCircle />} value={pct(data.totals.whatsapp, data.totals.views, 0)} hint={`${pct(data.totals.mobile, data.totals.views, 0)} on phones`} />
             <StatCard label="Personal links" icon={<Share2 />} value={pct(data.totals.guestViews, data.totals.views, 0)} hint="Opens through a guest's own link" />
             <StatCard
               label="Guests who became hosts"

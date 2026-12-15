@@ -5,7 +5,7 @@ import type { Redis } from '@cardai/infra';
 const CHANNEL = 'cache:invalidate';
 
 /** Names of the in-process caches that admin writes invalidate. */
-export type CacheName = 'flags' | 'offers' | 'templates' | 'filter-tags';
+export type CacheName = 'flags' | 'offers' | 'templates' | 'filter-tags' | 'music';
 
 /**
  * Keeps in-process caches in step across API instances. A service calls `publish(name)` after an

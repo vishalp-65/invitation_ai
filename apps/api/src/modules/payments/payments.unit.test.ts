@@ -41,7 +41,7 @@ function service(db: unknown, refunds: GatewayRefund[] | Error) {
     }),
   } as unknown as PaymentGateway;
   const none = {} as never;
-  return new PaymentsService(db as never, gateway, none, none, none, none, none, none, none);
+  return new PaymentsService(db as never, gateway, none, none, none, none, none, none);
 }
 
 const stale = `pending:${Date.now() - 60 * 60_000}`;

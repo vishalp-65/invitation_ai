@@ -56,7 +56,7 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
         max={max}
         value={rules[key]}
         onChange={(e) => set({ [key]: Math.min(max, Math.max(0, Number(e.target.value) || 0)) })}
-        className="h-9 w-16 border border-ink/15 bg-transparent px-2 tabular-nums"
+        className="h-9 w-16 rounded-[var(--radius-control)] border border-ink/15 bg-transparent px-2 tabular-nums"
       />
       <span className="text-ink-soft">{suffix}</span>
     </label>
@@ -73,14 +73,14 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
   );
 
   return (
-    <section className="border border-ink/10 bg-ink/[0.015] p-5 sm:p-6">
+    <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6">
       <button
         type="button"
         className="flex w-full items-center gap-4 text-left"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="grid size-10 shrink-0 place-items-center border border-ink/15">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
           <BellRing className="size-5" strokeWidth={1.6} aria-hidden />
         </span>
         <span className="flex-1">

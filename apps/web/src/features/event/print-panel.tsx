@@ -4,9 +4,10 @@ import { PAPER_TYPES, type EventDto } from '@cardai/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Printer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
 import { LockedPanel, Panel } from './panel-ui';
@@ -15,6 +16,7 @@ import { LockedPanel, Panel } from './panel-ui';
 
 export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: () => void }) {
   const t = useTranslations('print');
+  const nav = useTranslations('nav');
   const { data: partners } = useQuery({
     queryKey: ['print-partners'],
     queryFn: () =>
@@ -74,22 +76,39 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
     );
   }
 
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setF({ ...f, [k]: k === 'quantity' ? Number(e.target.value) : e.target.value });
+  const set =
+    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      if (order.isSuccess) order.reset();
+      setF({ ...f, [k]: k === 'quantity' ? Number(e.target.value) : e.target.value });
+    };
 
   const STEPS = [t('s1'), t('s2'), t('s3')];
 
   return (
     <form
-      className="grid gap-6 lg:grid-cols-[1fr_280px] lg:items-start"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         order.mutate();
       }}
     >
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6">
+        <h2 className="text-base font-medium">{t('how')}</h2>
+        <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step} className="flex gap-3 text-sm">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium tabular-nums text-primary">
+                {i + 1}
+              </span>
+              <span className="pt-0.5 text-ink-soft">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <div className="flex flex-col gap-6">
         <Panel title={t('cardsTitle')} description={t('cardsBody')}>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-[1.5fr_0.8fr_1.2fr]">
             <Field label={t('press')}>
               {(id) => (
                 <Select id={id} value={f.partnerId} onChange={set('partnerId')}>
@@ -132,12 +151,24 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
         <Panel
           title={t('deliver')}
           footer={
-            <>
-              <Button type="submit" loading={order.isPending}>
-                {t('request')}
-              </Button>
-              <span className="text-sm text-ink-soft">{t('noPayment')}</span>
-            </>
+            // Sent: show where to follow it, so a second tap doesn't order twice. Editing the form brings the button back.
+            order.isSuccess ? (
+              <>
+                <Link href="/dashboard/orders" className={buttonClass('line', 'md')}>
+                  {nav('orders')}
+                </Link>
+                <span role="status" className="text-sm text-ink-soft">
+                  {t('sent')}
+                </span>
+              </>
+            ) : (
+              <>
+                <Button type="submit" loading={order.isPending}>
+                  {t('request')}
+                </Button>
+                <span className="text-sm text-ink-soft">{t('noPayment')}</span>
+              </>
+            )
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -211,20 +242,6 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
           </div>
         </Panel>
       </div>
-
-      <aside className="rounded-[var(--radius-card)] border border-ink/10 bg-ink/[0.02] p-5">
-        <h2 className="text-[1.0625rem]">{t('how')}</h2>
-        <ol className="mt-4 flex flex-col gap-4">
-          {STEPS.map((step, i) => (
-            <li key={step} className="flex gap-3 text-sm">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-ink/10 text-xs font-medium tabular-nums">
-                {i + 1}
-              </span>
-              <span className="pt-0.5 text-ink-soft">{step}</span>
-            </li>
-          ))}
-        </ol>
-      </aside>
     </form>
   );
 }

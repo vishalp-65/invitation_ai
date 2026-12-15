@@ -49,7 +49,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[0.95rem] leading-snug">{t(`occ.${e.id}`)}</span>
-            <span className="font-mono text-[0.6875rem] text-ink-soft">{t('designCount', { n: DESIGN_COUNT.get(e.id) ?? 0 })}</span>
+            <span className="text-xs text-ink-soft">{t('designCount', { n: DESIGN_COUNT.get(e.id) ?? 0 })}</span>
           </span>
           {on ? (
             <span className="grid size-6 shrink-0 animate-pop place-items-center rounded-full bg-ink text-ivory">
@@ -128,7 +128,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
               if (!items.length) return null;
               return (
                 <section key={g.id} id={`grp-${g.id}`} aria-labelledby={`grp-h-${g.id}`} className="scroll-mt-24">
-                  <h3 id={`grp-h-${g.id}`} className="mb-4 font-mono text-xs uppercase tracking-wider text-ink-soft">
+                  <h3 id={`grp-h-${g.id}`} className="mb-4 text-sm font-medium text-ink">
                     {t(`grp.${g.id}`)}
                   </h3>
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.map((e) => tile(e.id))}</ul>
@@ -140,7 +140,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{POPULAR.map(tile)}</ul>
             {/* The festivals of this month and next: greetings people want to send now. */}
-            <h3 className="mb-4 mt-8 font-mono text-xs uppercase tracking-wider text-ink-soft">{t('comingUp')}</h3>
+            <h3 className="mb-4 mt-8 text-sm font-medium text-ink">{t('comingUp')}</h3>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{coming.map(tile)}</ul>
             <button
               type="button"

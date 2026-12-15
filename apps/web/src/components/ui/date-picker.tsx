@@ -202,7 +202,7 @@ export function Calendar({ value, min, max, onPick }: { value: string; min?: str
                   move(new Date(focus.getFullYear(), m, Math.min(focus.getDate(), new Date(focus.getFullYear(), m + 1, 0).getDate())));
                   setMode('days');
                 }}
-                className={clsx('h-11 rounded-[var(--radius-control)] text-sm capitalize transition-colors disabled:opacity-30', on ? 'bg-ink text-ivory' : 'hover:bg-ink/[0.06]')}
+                className={clsx('h-11 rounded-[var(--radius-control)] text-sm capitalize transition-colors disabled:opacity-30', on ? 'bg-primary text-on-primary' : 'hover:bg-ink/[0.06]')}
               >
                 {fmt.month.format(d)}
               </button>
@@ -213,7 +213,7 @@ export function Calendar({ value, min, max, onPick }: { value: string; min?: str
         <div ref={grid} role="grid" aria-label={fmt.title.format(focus)} onKeyDown={onKey}>
           <div role="row" className="grid grid-cols-7">
             {weekdays.map((w, i) => (
-              <span key={i} role="columnheader" className="grid h-8 place-items-center font-mono text-[0.6875rem] uppercase text-ink-soft">
+              <span key={i} role="columnheader" className="grid h-8 place-items-center text-xs text-ink-soft">
                 {w}
               </span>
             ))}
@@ -238,7 +238,7 @@ export function Calendar({ value, min, max, onPick }: { value: string; min?: str
                       onClick={() => onPick(toYmd(d))}
                       className={clsx(
                         'relative grid size-10 place-items-center rounded-[var(--radius-control)] text-sm tabular-nums transition-colors duration-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ink sm:size-9',
-                        isSel ? 'bg-ink font-medium text-ivory' : disabled ? 'cursor-not-allowed text-ink-soft/30 line-through decoration-ink/20' : 'hover:bg-ink/[0.07]',
+                        isSel ? 'bg-primary font-medium text-on-primary' : disabled ? 'cursor-not-allowed text-ink-soft/30 line-through decoration-ink/20' : 'hover:bg-ink/[0.07]',
                         !isSel && !inMonth && !disabled && 'text-ink-soft/45',
                         !isSel && d.getDay() === 0 && inMonth && !disabled && 'text-sindoor',
                       )}

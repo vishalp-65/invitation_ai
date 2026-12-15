@@ -17,6 +17,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, FlaskConical, Pencil, Play, Plus, Trash2, Workflow } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/ui/load-error';
 import { confirmDialog } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -53,7 +54,7 @@ interface CouponLite {
 
 export function Automations({ initial }: { initial?: AutomationPreset | null }) {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'automations'], queryFn: () => api<EmailAutomationDto[]>('/admin/emails/automations') });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin', 'automations'], queryFn: () => api<EmailAutomationDto[]>('/admin/emails/automations') });
   const [editing, setEditing] = useState<EmailAutomationDto | AutomationPreset | 'new' | null>(initial ?? null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'automations'] });
 
@@ -67,7 +68,7 @@ export function Automations({ initial }: { initial?: AutomationPreset | null }) 
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="border border-ink/10 bg-ink/[0.015]">
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
           <div>
             <h2 className="text-[0.9375rem] font-medium">Automations</h2>
@@ -80,7 +81,9 @@ export function Automations({ initial }: { initial?: AutomationPreset | null }) 
             <Plus className="size-4" /> New automation
           </Button>
         </header>
-        {isLoading ? (
+        {!data && isError ? (
+          <LoadError className="m-5" onRetry={refetch} />
+        ) : isLoading ? (
           <Skeleton className="m-5 h-32" />
         ) : !data?.length ? (
           <div className="px-5 py-5">
@@ -121,20 +124,20 @@ export function Automations({ initial }: { initial?: AutomationPreset | null }) 
       </section>
 
       <section>
-        <p className="mb-2.5 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">Ready-made automations</p>
+        <p className="mb-2.5 text-[0.8125rem] font-medium text-ink">Ready-made automations</p>
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
           {AUTOMATION_PRESETS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setEditing(p)}
-              className="flex flex-col gap-1.5 border border-ink/10 bg-ink/[0.015] p-4 text-left transition-colors hover:border-ink/30"
+              className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4 text-left transition-colors hover:border-ink/30"
             >
               <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                 <TypeDot type={p.message.type} /> {p.name}
               </span>
               <span className="text-xs leading-relaxed text-ink-soft">{p.hint}</span>
-              <span className="mt-auto pt-1 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-ink-soft">{describeTrigger(p.trigger, p.config)}</span>
+              <span className="mt-auto pt-1 text-xs text-ink-soft">{describeTrigger(p.trigger, p.config)}</span>
             </button>
           ))}
         </div>
@@ -234,7 +237,7 @@ function AutomationEditor({ start, onClose, onChanged }: { start: EmailAutomatio
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft hover:text-ink">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink">
           <ArrowLeft className="size-3.5" /> All automations
         </button>
         <div className="flex items-center gap-2">
@@ -244,7 +247,7 @@ function AutomationEditor({ start, onClose, onChanged }: { start: EmailAutomatio
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,27rem)_1fr]">
-        <div className="flex min-w-0 flex-col gap-4 border border-ink/10 bg-ink/[0.015] p-5">
+        <div className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5">
           <Group n="01" title="Automation">
             <Field label="Name" hint="Only admins see this.">
               {(id) => (
@@ -443,7 +446,7 @@ function AutomationEditor({ start, onClose, onChanged }: { start: EmailAutomatio
 
           {saved && (
             <div className="border-t border-ink/10 pt-4">
-              <p className="mb-2 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-ink-soft">Recently sent · {num(saved.sentCount)} total</p>
+              <p className="mb-2 text-[0.8125rem] font-medium text-ink">Recently sent · {num(saved.sentCount)} total</p>
               {!recent?.length ? (
                 <p className="text-xs text-ink-soft">Nobody yet.</p>
               ) : (

@@ -3,10 +3,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/ui/load-error';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/lib/hooks';
 import { AlertTriangle, Bot, Clock, Database, HardDrive, Hourglass, MailOpen, Video } from 'lucide-react';
-import { BarList } from '@/features/admin/charts';
+import { BarList } from '@/components/ui/charts';
 import { ago, Badge, Card, Empty, num, PageHeader, pct, RangePicker, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm';
@@ -44,7 +45,7 @@ export default function AdminOperationsPage() {
       toast.error(e instanceof ApiError ? e.message : 'Failed');
     }
   }
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'ops', range],
     queryFn: () => api<Ops>(`/admin/operations?range=${range}`),
     refetchInterval: 60_000,
@@ -67,7 +68,9 @@ export default function AdminOperationsPage() {
   return (
     <>
       <PageHeader title="Operations" description="Rendering, AI spend, storage and database size. Refreshes every minute." actions={<RangePicker />} />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : isLoading || !data ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-28" />
@@ -77,7 +80,7 @@ export default function AdminOperationsPage() {
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatCard label="Renders" icon={<Video />} value={num(totalRenders)} hint={`${pct(totalRenders - failed, totalRenders, 1)} succeeded`} />
-            <StatCard label="Failed renders" icon={<AlertTriangle />} value={num(failed)} hint={failed ? 'See the list below' : 'All good'} />
+            <StatCard tone="waiting" label="Failed renders" icon={<AlertTriangle />} value={num(failed)} hint={failed ? 'See the list below' : 'All good'} />
             <StatCard
               label="Stuck in queue"
               icon={<Hourglass />}
@@ -86,7 +89,7 @@ export default function AdminOperationsPage() {
             />
             <StatCard label="AI spend" icon={<Bot />} value={`$${aiCost.toFixed(2)}`} hint={`${num(data.ai.reduce((s, r) => s + r.count, 0))} generations`} />
             <StatCard label="Storage" icon={<HardDrive />} value={bytes(storage)} hint={`${num(data.storage.reduce((s, r) => s + r.files, 0))} files (all time)`} />
-            <StatCard label="Live websites" icon={<MailOpen />} value={num(liveSites)} hint={`${num(suspended)} taken down`} />
+            <StatCard tone="views" label="Live websites" icon={<MailOpen />} value={num(liveSites)} hint={`${num(suspended)} taken down`} />
             <StatCard label="Database" icon={<Database />} value={bytes(data.tables.reduce((s, t) => s + t.bytes, 0))} hint="10 biggest tables" />
             <StatCard label="Avg. video render" icon={<Clock />} value={byFormat.find((f) => f.format === 'video')?.avg ? `${byFormat.find((f) => f.format === 'video')!.avg} s` : '—'} hint="Queue to finished file" />
           </div>
@@ -275,7 +278,7 @@ function Alerts() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{a.title}</p>
                 {a.detail && <p className="text-xs text-ink-soft">{a.detail}</p>}
-                <p className="mt-0.5 font-mono text-[0.6875rem] text-ink-soft">{ago(a.createdAt)}</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{ago(a.createdAt)}</p>
               </div>
               {!a.resolvedAt && (
                 <Button size="sm" variant="quiet" className="h-8 px-3" onClick={() => void resolve(a.id)}>

@@ -387,8 +387,8 @@ export const MODERN_SCENES: Record<string, SceneDef> = {
       </g>
     ),
     mid: (c, t) => (
-      <At x={0} y={0} w={400} h={220} move="sway" time={t}>
-        <GendaLadi w={400} h={220} c={[c.mid, c.midShade, c.trim]} opts={{ count: 7 }} />
+      <At x={0} y={-6} w={400} h={150} move="sway" time={t}>
+        <GendaLadi w={400} h={150} c={[c.mid, c.midShade, c.trim]} opts={{ count: 7, swag: true }} />
       </At>
     ),
     near: (_c, t) => (
@@ -595,8 +595,8 @@ export const MODERN_SCENES: Record<string, SceneDef> = {
     ),
     mid: (c, t) => (
       <g>
-        <At x={-10} y={-6} w={420} h={118}>
-          <GendaLadi w={420} h={118} c={[c.bloom[0]!, c.bloom[1]!, c.near]} opts={{ count: 9 }} />
+        <At x={-10} y={-6} w={420} h={140}>
+          <GendaLadi w={420} h={140} c={[c.bloom[0]!, c.bloom[1]!, c.near]} opts={{ count: 9, swag: true }} />
         </At>
         {[
           [60, 230, 30],

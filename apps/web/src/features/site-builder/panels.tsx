@@ -1,5 +1,6 @@
 'use client';
 
+import { qk } from '@/lib/hooks';
 import { PhotoWall } from './photo-wall';
 import { LookThumb } from '@/features/site/photo-look';
 import { LayoutPoster } from '@/components/invite/layout-poster';
@@ -665,7 +666,7 @@ export function SharePanel({
   onUpgrade: () => void;
 }) {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: ['site', event.id] });
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.site(event.id) });
   const [password, setPassword] = useState('');
   const [altLang, setAltLang] = useState<string>(
     doc.alt?.language ?? (event.language === 'en' ? 'hi' : 'en'),

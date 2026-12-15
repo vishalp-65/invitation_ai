@@ -6,12 +6,14 @@ import { clsx } from 'clsx';
 import { Crown, ExternalLink, Eye, EyeOff, Flame, Maximize2, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { qk } from '@/lib/hooks';
+import { LoadError } from '@/components/ui/load-error';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Chip, Field, Input, controlClass } from '@/components/ui/field';
 import type { TemplateStat } from '@/features/admin/types';
 import { TemplateThumb } from '@/features/admin/template-thumb';
-import { BarList } from '@/features/admin/charts';
+import { BarList } from '@/components/ui/charts';
 import { Badge, BulkBar, Card, compactINR, Empty, num, PageHeader, RangePicker, Segmented, Skeleton, useRange } from '@/features/admin/ui';
 import { api, ApiError } from '@/lib/api';
 import { Select } from '@/components/ui/select';
@@ -28,7 +30,7 @@ export default function AdminTemplatesPage() {
   const [range] = useRange();
   const qc = useQueryClient();
   const key = ['admin', 'catalog', range];
-  const { data: raw, isLoading } = useQuery({ queryKey: key, queryFn: () => api<Catalog>(`/admin/catalog?range=${range}`) });
+  const { data: raw, isLoading, isError, refetch } = useQuery({ queryKey: key, queryFn: () => api<Catalog>(`/admin/catalog?range=${range}`) });
   const data = raw?.items;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -98,7 +100,7 @@ export default function AdminTemplatesPage() {
       toast.success(ok);
       setPicked(new Set());
       void qc.invalidateQueries({ queryKey: ['templates'] });
-      void qc.invalidateQueries({ queryKey: ['offers'] });
+      void qc.invalidateQueries({ queryKey: qk.offers });
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not update');
     } finally {
@@ -196,7 +198,9 @@ export default function AdminTemplatesPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {!raw && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : isLoading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 10 }, (_, i) => (
             <Skeleton key={i} className="aspect-[9/14]" />
@@ -209,23 +213,23 @@ export default function AdminTemplatesPage() {
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((t, i) => (
-            <li key={t.id} className={clsx('group flex flex-col overflow-hidden border bg-ink/[0.015] transition-colors', picked.has(t.id) ? 'border-ink' : 'border-ink/10 hover:border-ink/25', t.hidden && 'opacity-70')}>
+            <li key={t.id} className={clsx('group flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition-colors', picked.has(t.id) ? 'border-primary' : 'border-ink/10 hover:border-ink/25', t.hidden && 'opacity-70')}>
               <div className="relative p-2 pb-0">
                 <TemplateThumb id={t.id} name={t.name} coverPage={t.coverPage} />
-                <label className={clsx('absolute bottom-1.5 right-3.5 grid size-7 cursor-pointer place-items-center bg-ivory/90 transition-opacity', picked.size || picked.has(t.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100')}>
-                  <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={picked.has(t.id)} onChange={() => togglePick(t.id)} aria-label={`Select ${t.name}`} />
+                <label className={clsx('absolute bottom-1.5 right-3.5 grid size-7 cursor-pointer place-items-center rounded-[6px] bg-surface/90 transition-opacity', picked.size || picked.has(t.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100')}>
+                  <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={picked.has(t.id)} onChange={() => togglePick(t.id)} aria-label={`Select ${t.name}`} />
                 </label>
                 <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1">
-                  {(tab === 'trending' || tab === 'popular') && <span className="grid size-6 place-items-center bg-ivory font-mono text-[0.6875rem]">{String(i + 1).padStart(2, '0')}</span>}
+                  {(tab === 'trending' || tab === 'popular') && <span className="grid size-6 place-items-center rounded-full bg-surface text-xs">{String(i + 1).padStart(2, '0')}</span>}
                   {t.featured && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[0.5625rem] uppercase tracking-[0.08em] bg-ink text-ivory">
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs bg-primary text-on-primary">
                       <Star className="size-2.5" /> Featured
                     </span>
                   )}
-                  {t.hidden && <span className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[0.5625rem] uppercase tracking-[0.08em] bg-ivory/90 text-ink-soft">Hidden</span>}
+                  {t.hidden && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs bg-surface/90 text-ink-soft">Hidden</span>}
                 </div>
                 {t.trend >= 30 && t.last7 >= 2 && (
-                  <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[0.5625rem] uppercase tracking-[0.08em] bg-gold text-ivory">
+                  <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs bg-surface/95 font-medium text-leaf">
                     <Flame className="size-2.5" /> +{t.trend}%
                   </span>
                 )}
@@ -247,17 +251,17 @@ export default function AdminTemplatesPage() {
                     {t.source === 'marketplace' && <Badge tone="info">Marketplace</Badge>}
                   </div>
                 </div>
-                <dl className="grid grid-cols-3 border-l border-t border-ink/10 text-center">
-                  <div className="border-b border-r border-ink/10 px-1 py-1.5">
-                    <dt className="font-mono text-[0.5625rem] uppercase tracking-[0.06em] text-ink-soft">Uses</dt>
+                <dl className="grid grid-cols-3 divide-x divide-ink/10 rounded-[var(--radius-control)] border border-ink/10 text-center">
+                  <div className="min-w-0 px-1 py-1.5">
+                    <dt className="text-xs text-ink-soft">Uses</dt>
                     <dd className="text-sm tabular-nums">{num(t.invitations)}</dd>
                   </div>
-                  <div className="border-b border-r border-ink/10 px-1 py-1.5">
-                    <dt className="font-mono text-[0.5625rem] uppercase tracking-[0.06em] text-ink-soft">Views</dt>
+                  <div className="min-w-0 px-1 py-1.5">
+                    <dt className="text-xs text-ink-soft">Views</dt>
                     <dd className="text-sm tabular-nums">{num(t.views)}</dd>
                   </div>
-                  <div className="border-b border-r border-ink/10 px-1 py-1.5">
-                    <dt className="font-mono text-[0.5625rem] uppercase tracking-[0.06em] text-ink-soft">Revenue</dt>
+                  <div className="min-w-0 px-1 py-1.5">
+                    <dt className="text-xs text-ink-soft">Revenue</dt>
                     <dd className="text-sm tabular-nums">{compactINR(t.revenuePaise)}</dd>
                   </div>
                 </dl>
@@ -427,7 +431,7 @@ export default function AdminTemplatesPage() {
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="grid size-7 shrink-0 place-items-center border border-ink/20 font-mono text-xs">{String(n).padStart(2, '0')}</span>
+      <span className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] border border-ink/20 text-xs">{String(n).padStart(2, '0')}</span>
       <div>
         <p className="font-medium">{title}</p>
         <p className="text-ink-soft">{children}</p>
@@ -445,9 +449,9 @@ function IconBtn({ label, onClick, children, active, danger }: { label: string; 
       aria-pressed={active}
       data-tip={label}
       className={clsx(
-        'grid size-8 place-items-center transition-colors',
+        'grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors',
         danger ? 'text-ink-soft hover:bg-sindoor/10 hover:text-sindoor' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
-        active && 'bg-ink/[0.08] !text-ink',
+        active && 'bg-primary/12 !text-primary',
       )}
     >
       {children}

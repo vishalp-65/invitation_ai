@@ -68,16 +68,16 @@ export class EntitlementsService {
    */
   async grantProduct(tx: DbExecutor, eventId: string, plan: ProductCode | PlanDef, orderId: string | null): Promise<void> {
     const product = typeof plan === 'string' ? builtinPlanDef(plan)! : plan;
-    for (const feature of product.features) {
-      const credits = product.credits?.[feature] ?? 0;
-      await tx
-        .insert(entitlements)
-        .values({ eventId, feature, credits, orderId })
-        .onConflictDoUpdate({
-          target: [entitlements.eventId, entitlements.feature],
-          set: { credits: sql`${entitlements.credits} + ${credits}` },
-        });
-    }
+    // Each feature once: one statement may not touch the same row twice.
+    const rows = [...new Set(product.features)].map((feature) => ({ eventId, feature, credits: product.credits?.[feature] ?? 0, orderId }));
+    if (!rows.length) return;
+    await tx
+      .insert(entitlements)
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [entitlements.eventId, entitlements.feature],
+        set: { credits: sql`${entitlements.credits} + excluded.credits` },
+      });
   }
 
   /** Atomically spends one credit; throws if none left. */

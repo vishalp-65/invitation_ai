@@ -5,7 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { BadgePercent, CreditCard, IndianRupee, ReceiptText, RotateCcw, Smartphone, UserCheck, Users, Wallet } from 'lucide-react';
 import { useMemo } from 'react';
-import { BarList, TrendChart } from '@/features/admin/charts';
+import { LoadError } from '@/components/ui/load-error';
+import { BarList, TrendChart } from '@/components/ui/charts';
+import { ShadeCell } from '@/components/ui/stats';
 import { Card, compactINR, inr, num, PageHeader, pct, RangePicker, Skeleton, StatCard, Table, useRange } from '@/features/admin/ui';
 import { api } from '@/lib/api';
 import { usePlanName } from '@/lib/offers';
@@ -65,7 +67,7 @@ const monthLabel = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateStrin
 export default function AdminRevenuePage() {
   const [range] = useRange();
   const planName = usePlanName();
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'revenue', range], queryFn: () => api<Revenue>(`/admin/analytics/revenue?range=${range}`), staleTime: 60_000 });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin', 'revenue', range], queryFn: () => api<Revenue>(`/admin/analytics/revenue?range=${range}`), staleTime: 60_000 });
 
   const months = useMemo(() => {
     const by = new Map<string, number>();
@@ -81,7 +83,9 @@ export default function AdminRevenuePage() {
   return (
     <>
       <PageHeader title="Revenue" description="Net of refunds. Per-user value, how India pays, what coupons do to order size, and what each sign-up month is worth over time." actions={<RangePicker />} />
-      {isLoading || !data ? (
+      {!data && isError ? (
+        <LoadError onRetry={refetch} />
+      ) : isLoading || !data ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-28" />
@@ -92,16 +96,16 @@ export default function AdminRevenuePage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatCard label="Net revenue" icon={<IndianRupee />} value={compactINR(data.totals.netPaise)} hint={`${inr(data.totals.grossPaise)} collected − ${inr(data.totals.refundsPaise)} refunded`} />
             <StatCard label="Paid orders" icon={<ReceiptText />} value={num(data.totals.orders)} hint={`Average order ${inr(data.totals.aovPaise)}`} />
-            <StatCard label="Per active user (ARPU)" icon={<Users />} value={inr(data.totals.arpuPaise)} hint={`${num(data.totals.activeUsers)} signed-in users were active`} />
-            <StatCard label="Per paying user (ARPPU)" icon={<UserCheck />} value={inr(data.totals.arppuPaise)} hint={`${num(data.totals.payers)} people paid · ${pct(data.totals.payers, data.totals.activeUsers, 1)} of active`} />
+            <StatCard tone="people" label="Per active user (ARPU)" icon={<Users />} value={inr(data.totals.arpuPaise)} hint={`${num(data.totals.activeUsers)} signed-in users were active`} />
+            <StatCard tone="people" label="Per paying user (ARPPU)" icon={<UserCheck />} value={inr(data.totals.arppuPaise)} hint={`${num(data.totals.payers)} people paid · ${pct(data.totals.payers, data.totals.activeUsers, 1)} of active`} />
             <StatCard
               label="Paid by UPI"
               icon={<Smartphone />}
               value={pct(data.methods.find((m) => m.method === 'upi')?.orders ?? 0, data.totals.orders, 0)}
               hint="Share of paid orders"
             />
-            <StatCard label="Refunds" icon={<RotateCcw />} value={inr(data.totals.refundsPaise)} hint={`${num(data.totals.refundedOrders)} orders · ${pct(data.totals.refundedOrders, data.totals.orders, 1)}`} />
-            <StatCard label="Discounts given" icon={<BadgePercent />} value={compactINR(data.totals.discountsPaise)} hint={`Avg. coupon ${data.coupons.avgDiscountPct}% off`} />
+            <StatCard tone="waiting" label="Refunds" icon={<RotateCcw />} value={inr(data.totals.refundsPaise)} hint={`${num(data.totals.refundedOrders)} orders · ${pct(data.totals.refundedOrders, data.totals.orders, 1)}`} />
+            <StatCard tone="waiting" label="Discounts given" icon={<BadgePercent />} value={compactINR(data.totals.discountsPaise)} hint={`Avg. coupon ${data.coupons.avgDiscountPct}% off`} />
             <StatCard
               label="Coupon orders"
               icon={<Wallet />}
@@ -112,7 +116,7 @@ export default function AdminRevenuePage() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2" title="Net revenue by month" description="Last 12 months (₹)">
-              <TrendChart kind="bar" label="Net revenue" data={months} format={(v) => `₹${num(v)}`} />
+              <TrendChart kind="bar" label="Net revenue" data={months} format={(v) => `₹${num(v)}`} formatDay={(d) => monthLabel(d.slice(0, 7))} />
             </Card>
             <Card title="By plan" description="Last 12 months, net">
               <BarList format={compactINR} items={products.map(([code, v]) => ({ key: code, label: planName(code), value: v }))} />
@@ -159,15 +163,16 @@ export default function AdminRevenuePage() {
 /** Per plan: who started checkout, who closed or failed, who paid, and what it earned. */
 function PlanPerformance({ range }: { range: AnalyticsRange }) {
   const planName = usePlanName();
-  const { data } = useQuery({ queryKey: ['admin', 'plan-stats', range], queryFn: () => api<PlanStats>(`/admin/analytics/plans?range=${range}`), staleTime: 60_000 });
+  const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'plan-stats', range], queryFn: () => api<PlanStats>(`/admin/analytics/plans?range=${range}`), staleTime: 60_000 });
+  if (!data && isError) return <LoadError onRetry={refetch} />;
   if (!data) return <Skeleton className="h-64" />;
   const lost = data.items.reduce((t, i) => t + i.dismissed, 0);
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Opened upgrade plans" icon={<CreditCard />} value={num(data.viewedUpgrade)} hint={`${num(data.appliedCoupon)} tried a coupon`} />
+        <StatCard tone="views" label="Opened upgrade plans" icon={<CreditCard />} value={num(data.viewedUpgrade)} hint={`${num(data.appliedCoupon)} tried a coupon`} />
         <StatCard label="Started checkout" icon={<ReceiptText />} value={num(data.startedCheckout)} hint={`${pct(data.startedCheckout, data.viewedUpgrade, 0)} of those who opened plans`} />
-        <StatCard label="Closed without paying" icon={<RotateCcw />} value={num(lost)} hint={`${pct(lost, data.startedCheckout, 0)} of checkouts`} />
+        <StatCard tone="waiting" label="Closed without paying" icon={<RotateCcw />} value={num(lost)} hint={`${pct(lost, data.startedCheckout, 0)} of checkouts`} />
         <StatCard label="Paid orders" icon={<UserCheck />} value={num(data.paidOrders)} hint="Orders created in this period that were paid" />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -208,7 +213,7 @@ function Ltv({ rows }: { rows: Revenue['ltv'] }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-sm">
         <thead>
-          <tr className="border-b border-ink/10 bg-ink/[0.02] font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-soft">
+          <tr className="border-b border-ink/10 bg-ink/[0.02] text-xs text-ink-soft">
             <th className="px-5 py-2.5 text-left font-normal">Month</th>
             <th className="px-3 py-2.5 text-right font-normal">Users</th>
             {Array.from({ length: 12 }, (_, i) => (
@@ -229,13 +234,9 @@ function Ltv({ rows }: { rows: Revenue['ltv'] }) {
                 const share = v / max;
                 return (
                   <td key={i} className="px-0.5 py-1">
-                    <div
-                      title={`₹${(v / 100).toFixed(0)} per user after ${i} month(s)`}
-                      className={clsx('grid h-8 place-items-center font-mono text-[0.625rem] tabular-nums', share > 0.55 ? 'text-ivory' : 'text-ink')}
-                      style={{ background: `color-mix(in oklab, var(--color-ink) ${Math.round(share * 85) + 4}%, transparent)` }}
-                    >
+                    <ShadeCell share={share} title={`₹${(v / 100).toFixed(0)} per user after ${i} month(s)`}>
                       ₹{Math.round(v / 100)}
-                    </div>
+                    </ShadeCell>
                   </td>
                 );
               })}

@@ -1,8 +1,7 @@
-import { sql, type Database } from '@cardai/db';
+import { sql } from '@cardai/db';
 import { abuseSignals, ABUSE_PATTERNS, normaliseEmail, type AnalyticsRange } from '@cardai/shared';
-import type { SQL } from 'drizzle-orm';
-import { Inject, Injectable } from '@nestjs/common';
-import { DB_READ, REDIS, type Redis } from '../../infra/infra.module.js';
+import { Injectable } from '@nestjs/common';
+import { AdminReportStore } from './admin-report-store.js';
 import { RANGE_DAYS } from './admin-analytics.service.js';
 
 const TZ = sql.raw(`'Asia/Kolkata'`);
@@ -19,22 +18,8 @@ type Dim = 'channel' | 'campaign' | 'state' | 'tier' | 'language' | 'network' | 
 @Injectable()
 export class AdminInsightsService {
   constructor(
-    @Inject(DB_READ) private readonly db: Database,
-    @Inject(REDIS) private readonly redis: Redis,
+    private readonly store: AdminReportStore,
   ) {}
-
-  private async rows<T>(q: SQL): Promise<T[]> {
-    return (await this.db.execute(q)).rows as T[];
-  }
-
-  private async cached<T>(key: string, fn: () => Promise<T>, ttl = 60): Promise<T> {
-    const k = `admin:stats:v3:${key}`;
-    const hit = await this.redis.get(k).catch(() => null);
-    if (hit) return JSON.parse(hit) as T;
-    const v = await fn();
-    void this.redis.set(k, JSON.stringify(v), 'EX', ttl).catch(() => undefined);
-    return v;
-  }
 
   // ---------------- Acquisition ----------------
 
@@ -44,10 +29,10 @@ export class AdminInsightsService {
    * have an account now; payers and revenue are counted once per account.
    */
   acquisition(range: AnalyticsRange) {
-    return this.cached(`acq:${range}`, async () => {
+    return this.store.cached(`acq:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
-      const rows = await this.rows<{ dim: Dim; key: string | null; visitors: string; accounts: string; payers: string; revenue: string }>(sql`
+      const rows = await this.store.rows<{ dim: Dim; key: string | null; visitors: string; accounts: string; payers: string; revenue: string }>(sql`
         with v as (
           select a.*, (a.user_id is not null and row_number() over (partition by a.user_id order by a.first_seen_at) = 1) as first_for_user
           from visitor_attribution a where a.first_seen_at >= ${from}
@@ -80,7 +65,7 @@ export class AdminInsightsService {
           .map((r) => ({ key: r.key!, visitors: n(r.visitors), accounts: n(r.accounts), payers: n(r.payers), revenuePaise: n(r.revenue) }))
           .sort((a, b) => b.visitors - a.visitors)
           .slice(0, limit);
-      const [totals] = await this.rows<{ visitors: string; located: string; india: string }>(sql`
+      const [totals] = await this.store.rows<{ visitors: string; located: string; india: string }>(sql`
         select count(*) as visitors, count(*) filter (where country is not null) as located, count(*) filter (where country = 'IN') as india
         from visitor_attribution where first_seen_at >= ${from}`);
       return {
@@ -102,43 +87,43 @@ export class AdminInsightsService {
   // ---------------- Guests & sharing ----------------
 
   guests(range: AnalyticsRange) {
-    return this.cached(`guests:${range}`, async () => {
+    return this.store.cached(`guests:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const dayFrom = sql`(now() at time zone ${TZ})::date - ${days}::int`;
       const unit = sql.raw(days > 90 ? `'week'` : `'day'`);
       const [totals, series, top, rsvp, viral, shares, published] = await Promise.all([
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select coalesce(sum(views), 0) as views, coalesce(sum(guest_views), 0) as "guestViews",
                  coalesce(sum(whatsapp_views), 0) as whatsapp, coalesce(sum(mobile_views), 0) as mobile,
                  count(distinct event_id) as invitations
           from invitation_daily where day > ${dayFrom}`),
-        this.rows<{ day: string; views: string }>(sql`
+        this.store.rows<{ day: string; views: string }>(sql`
           select to_char(date_trunc(${unit}, day::timestamp), 'YYYY-MM-DD') as day, sum(views) as views
           from invitation_daily where day > ${dayFrom} group by 1 order by 1`),
-        this.rows<{ id: string; title: string; type: string; views: string; guests: string; rsvps: string; yes: string }>(sql`
+        this.store.rows<{ id: string; title: string; type: string; views: string; guests: string; rsvps: string; yes: string }>(sql`
           select e.id, e.title, e.type, d.views,
                  (select count(*) from guests g where g.event_id = e.id) as guests,
                  (select count(*) from rsvps r where r.event_id = e.id) as rsvps,
                  (select count(*) from rsvps r where r.event_id = e.id and r.status = 'yes') as yes
           from (select event_id, sum(views) as views from invitation_daily where day > ${dayFrom} group by event_id order by 2 desc limit 15) d
           join events e on e.id = d.event_id order by d.views desc`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select
             (select count(*) from guests g join events e on e.id = g.event_id where e.created_at >= ${from}) as invited,
             (select count(*) from guests g join events e on e.id = g.event_id where e.created_at >= ${from} and g.view_count > 0) as opened,
             (select count(*) from rsvps r where r.created_at >= ${from}) as rsvps,
             (select count(*) from rsvps r where r.created_at >= ${from} and r.status = 'yes') as yes,
             (select coalesce(sum(r.headcount), 0) from rsvps r where r.created_at >= ${from} and r.status <> 'no') as headcount`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select count(*) as referred,
                  count(*) filter (where exists (select 1 from orders o where o.user_id = u.id and o.status = 'paid')) as "referredPaying",
                  (select count(*) from users where created_at >= ${from}) as signups
           from users u where u.referred_event_id is not null and u.created_at >= ${from}`),
-        this.rows<{ kind: string; count: string; people: string }>(sql`
+        this.store.rows<{ kind: string; count: string; people: string }>(sql`
           select coalesce(props->>'kind', 'other') as kind, count(*) as count, count(distinct coalesce(user_id::text, visitor_id)) as people
           from analytics_events where name = 'share' and created_at >= ${from} group by 1`),
-        this.rows<{ n: string }>(sql`select count(*) as n from events where status = 'published' and published_at >= ${from}`),
+        this.store.rows<{ n: string }>(sql`select count(*) as n from events where status = 'published' and published_at >= ${from}`),
       ]);
       const t = totals[0] ?? {};
       const r = rsvp[0] ?? {};
@@ -166,26 +151,26 @@ export class AdminInsightsService {
   // ---------------- Revenue ----------------
 
   revenue(range: AnalyticsRange) {
-    return this.cached(`revenue:${range}`, async () => {
+    return this.store.cached(`revenue:${range}`, async () => {
       const days = RANGE_DAYS[range];
       const from = sql`now() - make_interval(days => ${days})`;
       const [totals, methods, monthly, cohorts, coupon, states, active] = await Promise.all([
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select count(*) as orders, coalesce(sum(amount_paise), 0) as gross, coalesce(sum(refunded_paise), 0) as refunds,
                  coalesce(sum(${NET}), 0) as net, count(distinct user_id) as payers,
                  count(*) filter (where refunded_paise > 0) as "refundedOrders",
                  coalesce(sum(discount_paise), 0) as discounts
           from orders where status in ('paid', 'refunded') and paid_at >= ${from}`),
-        this.rows<{ method: string; orders: string; amount: string }>(sql`
+        this.store.rows<{ method: string; orders: string; amount: string }>(sql`
           select coalesce(payment_method, 'unknown') as method, count(*) as orders, coalesce(sum(amount_paise), 0) as amount
           from orders where status in ('paid', 'refunded') and paid_at >= ${from} group by 1 order by 3 desc`),
-        this.rows<{ month: string; product: string; net: string; orders: string }>(sql`
+        this.store.rows<{ month: string; product: string; net: string; orders: string }>(sql`
           select to_char(date_trunc('month', paid_at at time zone ${TZ}), 'YYYY-MM') as month, product_code as product,
                  sum(${NET}) as net, count(*) as orders
           from orders where status in ('paid', 'refunded') and paid_at >= date_trunc('month', now() at time zone ${TZ}) - interval '11 months'
           group by 1, 2 order by 1`),
         // Lifetime value: net revenue per user by months since their sign-up month (last 12 cohorts).
-        this.rows<{ cohort: string; size: string; month: number; net: string }>(sql`
+        this.store.rows<{ cohort: string; size: string; month: number; net: string }>(sql`
           with c as (
             select id, date_trunc('month', created_at at time zone ${TZ}) as m from users
             where created_at at time zone ${TZ} >= date_trunc('month', now() at time zone ${TZ}) - interval '11 months'
@@ -197,7 +182,7 @@ export class AdminInsightsService {
           from s left join c on c.m = s.m
           left join orders o on o.user_id = c.id and o.status in ('paid', 'refunded')
           group by s.m, s.size, 3 order by 1, 3`),
-        this.rows<Record<string, string>>(sql`
+        this.store.rows<Record<string, string>>(sql`
           select
             count(*) filter (where coupon_code is not null) as "withOrders",
             coalesce(sum(${NET}) filter (where coupon_code is not null), 0) as "withNet",
@@ -207,7 +192,7 @@ export class AdminInsightsService {
             coalesce(avg(${NET}) filter (where coupon_code is null), 0) as "withoutAov",
             coalesce(avg(discount_paise::float / nullif(list_price_paise, 0)) filter (where coupon_code is not null), 0) as "avgDiscountShare"
           from orders where status in ('paid', 'refunded') and paid_at >= ${from}`),
-        this.rows<{ state: string | null; tier: string | null; net: string; payers: string }>(sql`
+        this.store.rows<{ state: string | null; tier: string | null; net: string; payers: string }>(sql`
           with first_touch as (
             select distinct on (user_id) user_id, state, tier from visitor_attribution where user_id is not null order by user_id, first_seen_at
           )
@@ -215,7 +200,7 @@ export class AdminInsightsService {
           from orders o left join first_touch f on f.user_id = o.user_id
           where o.status in ('paid', 'refunded') and o.paid_at >= ${from}
           group by grouping sets ((f.state), (f.tier))`),
-        this.rows<{ active: string; signups: string }>(sql`
+        this.store.rows<{ active: string; signups: string }>(sql`
           select (select count(distinct user_id) from activity_daily where user_id is not null and day > (now() at time zone ${TZ})::date - ${days}::int) as active,
                  (select count(*) from users where created_at >= ${from}) as signups`),
       ]);
@@ -277,24 +262,24 @@ export class AdminInsightsService {
 
   /** Things a human should look at. Nothing here acts on its own. */
   abuse() {
-    return this.cached('abuse', async () => {
+    return this.store.cached('abuse', async () => {
       const coarse = ABUSE_PATTERNS.map((p) => p.re.source.replace(/\\b/g, '').replace(/\\s\*/g, ' ?').replace(/\\s/g, ' ')).join('|');
       const [invites, burst, linked, refunders] = await Promise.all([
         // Coarse database filter, then the exact patterns in code (Postgres regex differs from JS).
-        this.rows<{ id: string; title: string; slug: string; status: string; userId: string; email: string | null; createdAt: string; viewCount: number; text: string }>(sql`
+        this.store.rows<{ id: string; title: string; slug: string; status: string; userId: string; email: string | null; createdAt: string; viewCount: number; text: string }>(sql`
           select e.id, e.title, e.slug, e.status, e.user_id as "userId", u.email, e.created_at as "createdAt", e.view_count as "viewCount",
                  left(e.title || ' ' || e.content::text || ' ' || coalesce(e.site::text, ''), 20000) as text
           from events e join users u on u.id = e.user_id
           where e.suspended_at is null and e.created_at >= now() - interval '120 days'
             and (e.title || ' ' || e.content::text || ' ' || coalesce(e.site::text, '')) ~* ${coarse}
           order by e.created_at desc limit 200`),
-        this.rows<{ userId: string; email: string | null; name: string | null; n: string }>(sql`
+        this.store.rows<{ userId: string; email: string | null; name: string | null; n: string }>(sql`
           select e.user_id as "userId", u.email, u.name, count(*) as n
           from events e join users u on u.id = e.user_id
           where e.created_at >= now() - interval '24 hours' and u.role = 'user'
           group by 1, 2, 3 having count(*) >= 10 order by 4 desc limit 20`),
         // One browser signed into several accounts that each used a coupon.
-        this.rows<{ visitorId: string; users: string[]; emails: string[]; coupons: string[] }>(sql`
+        this.store.rows<{ visitorId: string; users: string[]; emails: string[]; coupons: string[] }>(sql`
           with pairs as (
             select distinct visitor_id, user_id from analytics_events where user_id is not null and created_at >= now() - interval '90 days'
           ),
@@ -307,13 +292,13 @@ export class AdminInsightsService {
           group by p.visitor_id
           having count(distinct o.user_id) >= 2
           limit 30`),
-        this.rows<{ userId: string; email: string | null; refunds: string; refundedPaise: string }>(sql`
+        this.store.rows<{ userId: string; email: string | null; refunds: string; refundedPaise: string }>(sql`
           select o.user_id as "userId", u.email, count(*) as refunds, sum(o.refunded_paise) as "refundedPaise"
           from orders o join users u on u.id = o.user_id where o.refunded_paise > 0
           group by 1, 2 having count(*) >= 2 order by 3 desc limit 20`),
       ]);
       // Gmail aliases (dots / +tags) of the same inbox that each redeemed a coupon.
-      const couponUsers = await this.rows<{ userId: string; email: string; coupons: string[] }>(sql`
+      const couponUsers = await this.store.rows<{ userId: string; email: string; coupons: string[] }>(sql`
         select u.id as "userId", u.email, array_agg(distinct o.coupon_code) as coupons
         from orders o join users u on u.id = o.user_id
         where o.status = 'paid' and o.coupon_code is not null and u.email is not null

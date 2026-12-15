@@ -113,7 +113,7 @@ export class FollowUpsService {
       const text = this.guestsService.compose(event, fns, g, kind, url);
       try {
         await this.whatsapp.sendFollowUpTemplate(g.phone!, text, event.language);
-        await this.guestsService.markSent(g.id, kind);
+        await this.guestsService.markSent([g.id], kind);
         sent++;
       } catch (err) {
         failed++;

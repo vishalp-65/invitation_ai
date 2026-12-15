@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('../../infra/infra.module.js', () => ({ DB: Symbol('DB'), DB_READ: Symbol('DB_READ'), REDIS: Symbol('REDIS'), STORAGE: Symbol('STORAGE'), OPENROUTER: Symbol('OPENROUTER') }));
-
-const { csvSafe } = await import('./guests.service.js');
+import { describe, expect, it } from 'vitest';
+import { csvSafe } from './csv.js';
 
 describe('csvSafe', () => {
   it('turns would-be formulas into text', () => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { qk } from '@/lib/hooks';
 import { useL } from '@/lib/use-l';
 import { CROP_ZOOM_MAX, setCropZoom, useCropGestures } from './crop-gestures';
 import { cropFor, type PickImage } from './photo-pool';
@@ -421,7 +422,7 @@ function RemoveBackground({ el, ctx }: { el: ImageElement; ctx: InspectorCtx }) 
           const out = await api<MediaAssetDto>('/ai/images', { method: 'POST', json: { eventId: ctx.eventId, kind: 'portrait', sourceAssetId: asset.id } });
           up(el.id, { src: out.url, bind: undefined, borderW: 0 } as Partial<ImageElement>);
           toast.success(L('Background removed'), { description: L('Undo brings the original back.') });
-          void qc.invalidateQueries({ queryKey: ['events', ctx.eventId, 'media'] });
+          void qc.invalidateQueries({ queryKey: qk.media(ctx.eventId) });
         } catch (e) {
           toast.error(e instanceof ApiError ? e.message : L('Could not remove the background. Try again.'));
         } finally {

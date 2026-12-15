@@ -111,11 +111,11 @@ export function Section({ title, children, collapsed, onToggle, action }: { titl
       <div className="flex items-center justify-between gap-2">
         {onToggle ? (
           <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="-mx-1 flex flex-1 items-center justify-between rounded-md px-1 py-0.5 text-left hover:text-ink touch:py-2">
-            <h3 className="font-mono text-[0.6875rem] font-normal uppercase tracking-[0.08em] text-ink-soft">{title}</h3>
+            <h3 className="text-[0.8125rem] font-medium text-ink">{title}</h3>
             <ChevronDown className={clsx('size-4 text-ink-soft transition-transform duration-150', collapsed && '-rotate-90')} />
           </button>
         ) : (
-          <h3 className="font-mono text-[0.6875rem] font-normal uppercase tracking-[0.08em] text-ink-soft">{title}</h3>
+          <h3 className="text-[0.8125rem] font-medium text-ink">{title}</h3>
         )}
         {action}
       </div>

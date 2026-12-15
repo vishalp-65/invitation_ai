@@ -22,7 +22,11 @@ import { disabledKey } from '../../common/guards.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { ACCESS_TTL_SEC, TokenService } from '../auth/token.service.js';
-import { forgetMusicLibrary } from '../media/media.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { EventDeletionService } from '../events/event-deletion.service.js';
+import { PublicSiteCache } from '../events/public-site-cache.js';
+import { MediaService } from '../media/media.service.js';
+import { ShortLinksService } from '../short-links/short-links.service.js';
 import { effectiveScopes } from './scopes.js';
 
 type Q = <T>(s: ReturnType<typeof sql>) => Promise<T[]>;
@@ -43,15 +47,14 @@ export class AdminManageService {
     private readonly tokens: TokenService,
     @InjectQueue(QUEUES.render) private readonly renderQueue: Queue<RenderJobData>,
     @Inject(ENV) private readonly env: Env,
+    private readonly media: MediaService,
+    private readonly deletion: EventDeletionService,
+    private readonly siteCache: PublicSiteCache,
+    private readonly links: ShortLinksService,
+    private readonly audit: AuditService,
   ) {}
 
   private q: Q = async <T>(s: ReturnType<typeof sql>) => (await this.db.execute(s)).rows as T[];
-
-  private audit(admin: AuthUser, action: string, target?: string, details?: Record<string, unknown>) {
-    void this.db
-      .execute(sql`insert into admin_audit_log (admin_id, action, target, details) values (${admin.id}, ${action}, ${target ?? null}, ${details ? JSON.stringify(details) : null}::jsonb)`)
-      .catch(() => undefined);
-  }
 
   // ---------------- Invitations ----------------
 
@@ -109,7 +112,10 @@ export class AdminManageService {
       if (input.status === 'published') patch.publishedAt = new Date();
     }
     await this.db.update(events).set(patch).where(eq(events.id, id));
-    this.audit(admin, 'invitation.edit', id, { name: input.title ?? ev.title, ...input, oldSlug: input.slug ? ev.slug : undefined });
+    await this.siteCache.forget(ev.slug);
+    // Short links cache the slug they point at.
+    if (input.slug && input.slug !== ev.slug) await this.links.forgetCodes(await this.links.codesOfEvent(id));
+    this.audit.log(admin, 'invitation.edit', id, { name: input.title ?? ev.title, ...input, oldSlug: input.slug ? ev.slug : undefined });
     return this.invitation(id);
   }
 
@@ -118,18 +124,14 @@ export class AdminManageService {
    * paid or print orders cannot be deleted: archive or take them down instead.
    */
   async deleteInvitation(admin: AuthUser, id: string) {
-    const [ev] = await this.db.select({ title: events.title, userId: events.userId }).from(events).where(eq(events.id, id));
+    const [ev] = await this.db.select({ id: events.id, slug: events.slug, title: events.title, userId: events.userId }).from(events).where(eq(events.id, id));
     if (!ev) throw new NotFoundException('Invitation not found');
     const [{ n }] = (await this.q<{ n: number }>(sql`
       select ((select count(*) from orders where event_id = ${id}) + (select count(*) from print_orders where event_id = ${id}))::int as n`)) as [{ n: number }];
     if (n) throw new ConflictException('This invitation has orders, which must be kept for accounts. Archive it or take it down instead.');
-    const files = await this.q<{ key: string }>(sql`
-      select storage_key as key from media_assets where event_id = ${id}
-      union all select o->>'key' from renders r, jsonb_array_elements(r.outputs) o where r.event_id = ${id}`);
-    await this.db.delete(events).where(eq(events.id, id));
-    void Promise.allSettled(files.filter((f) => f.key).map((f) => this.storage.delete(f.key)));
-    this.audit(admin, 'invitation.delete', id, { name: ev.title, owner: ev.userId, files: files.length });
-    return { ok: true, files: files.length };
+    const files = await this.deletion.purge(ev);
+    this.audit.log(admin, 'invitation.delete', id, { name: ev.title, owner: ev.userId, files });
+    return { ok: true, files };
   }
 
   /** Guest messages on the invitation website: hide (kept, not shown), show again, or delete. */
@@ -140,7 +142,9 @@ export class AdminManageService {
         ? await this.db.delete(siteWishes).where(where).returning({ id: siteWishes.id, name: siteWishes.name })
         : await this.db.update(siteWishes).set({ hidden: action === 'hide' }).where(where).returning({ id: siteWishes.id, name: siteWishes.name });
     if (!rows.length) throw new NotFoundException('Message not found');
-    this.audit(admin, `wish.${action}`, eventId, { name: rows[0]!.name });
+    const [ev] = await this.db.select({ slug: events.slug }).from(events).where(eq(events.id, eventId));
+    if (ev) await this.siteCache.forget(ev.slug);
+    this.audit.log(admin, `wish.${action}`, eventId, { name: rows[0]!.name });
     return { ok: true };
   }
 
@@ -151,7 +155,7 @@ export class AdminManageService {
       .where(sql`${entitlements.eventId} = ${eventId} and ${entitlements.feature} = ${feature}`)
       .returning({ f: entitlements.feature });
     if (!rows.length) throw new NotFoundException('That feature is not unlocked on this invitation.');
-    this.audit(admin, 'invitation.revoke-feature', eventId, { feature });
+    this.audit.log(admin, 'invitation.revoke-feature', eventId, { feature });
     return this.invitation(eventId);
   }
 
@@ -161,14 +165,14 @@ export class AdminManageService {
     if (!Object.keys(input).length) return { ok: true };
     const rows = await this.db.update(users).set(input).where(eq(users.id, id)).returning({ id: users.id });
     if (!rows.length) throw new NotFoundException('User not found');
-    this.audit(admin, 'user.profile', id, input);
+    this.audit.log(admin, 'user.profile', id, input);
     return { ok: true };
   }
 
   /** Ends every session. Open tabs stop working when their 15-minute access token runs out. */
   async signOut(admin: AuthUser, id: string) {
     await this.tokens.revokeAll(id);
-    this.audit(admin, 'user.sign-out', id);
+    this.audit.log(admin, 'user.sign-out', id);
     return { ok: true };
   }
 
@@ -182,7 +186,7 @@ export class AdminManageService {
       if (action === 'disable') await this.redis.set(disabledKey(id), '1', 'EX', ACCESS_TTL_SEC + 60);
       if (action === 'enable') await this.redis.del(disabledKey(id));
     }
-    this.audit(admin, `user.bulk-${action}`, undefined, { count: targets.length });
+    this.audit.log(admin, `user.bulk-${action}`, undefined, { count: targets.length });
     return { updated: targets.length, skipped: ids.length - targets.length };
   }
 
@@ -199,7 +203,7 @@ export class AdminManageService {
     if (!admins.some((a) => a.id !== id && !a.disabledAt && effectiveScopes(a.scopes).includes('owner'))) throw new ConflictException('Keep at least one owner.');
     await this.db.update(users).set({ role: 'user', adminScopes: [] }).where(eq(users.id, id));
     await this.tokens.revokeAll(id);
-    this.audit(admin, 'admin.remove', id);
+    this.audit.log(admin, 'admin.remove', id);
     return { ok: true };
   }
 
@@ -225,7 +229,7 @@ export class AdminManageService {
       .where(sql`${orders.id} = ${id} and ${orders.status} = 'created'`)
       .returning({ id: orders.id });
     if (!rows.length) throw new BadRequestException('Only unpaid checkouts can be cancelled.');
-    this.audit(admin, 'order.cancel', id);
+    this.audit.log(admin, 'order.cancel', id);
     return { ok: true };
   }
 
@@ -240,7 +244,7 @@ export class AdminManageService {
       .returning({ id: renders.id, format: renders.format, watermark: renders.watermark });
     if (!r) throw new BadRequestException('Only failed or stuck renders can be retried.');
     await this.renderQueue.add(r.format, { renderId: r.id }, { jobId: `${r.id}-retry-${Date.now()}`, priority: 1 });
-    this.audit(admin, 'render.retry', id, { format: r.format });
+    this.audit.log(admin, 'render.retry', id, { format: r.format });
     return { ok: true };
   }
 
@@ -248,7 +252,7 @@ export class AdminManageService {
     const [r] = await this.db.delete(renders).where(eq(renders.id, id)).returning();
     if (!r) throw new NotFoundException('Render not found');
     void Promise.allSettled(r.outputs.map((o) => this.storage.delete(o.key)));
-    this.audit(admin, 'render.delete', id, { format: r.format });
+    this.audit.log(admin, 'render.delete', id, { format: r.format });
     return { ok: true };
   }
 
@@ -260,26 +264,26 @@ export class AdminManageService {
     const [t] = await this.db.delete(musicTracks).where(eq(musicTracks.id, id)).returning();
     if (!t) throw new NotFoundException('Song not found');
     void this.storage.delete(t.storageKey).catch(() => undefined);
-    forgetMusicLibrary();
-    this.audit(admin, 'music.delete', id, { name: t.title });
+    this.media.forgetMusicLibrary();
+    this.audit.log(admin, 'music.delete', id, { name: t.title });
     return { ok: true };
   }
 
   async deleteAlert(admin: AuthUser, id: string) {
     await this.db.delete(adminAlerts).where(eq(adminAlerts.id, id));
-    this.audit(admin, 'alert.delete', id);
+    this.audit.log(admin, 'alert.delete', id);
     return { ok: true };
   }
 
   async clearResolvedAlerts(admin: AuthUser) {
     const rows = await this.db.delete(adminAlerts).where(sql`${adminAlerts.resolvedAt} is not null`).returning({ id: adminAlerts.id });
-    this.audit(admin, 'alert.clear', undefined, { count: rows.length });
+    this.audit.log(admin, 'alert.clear', undefined, { count: rows.length });
     return { deleted: rows.length };
   }
 
   async resolveAllAlerts(admin: AuthUser) {
     const rows = await this.db.update(adminAlerts).set({ resolvedAt: new Date() }).where(sql`${adminAlerts.resolvedAt} is null`).returning({ id: adminAlerts.id });
-    this.audit(admin, 'alert.resolve-all', undefined, { count: rows.length });
+    this.audit.log(admin, 'alert.resolve-all', undefined, { count: rows.length });
     return { resolved: rows.length };
   }
 
@@ -290,13 +294,13 @@ export class AdminManageService {
       .where(eq(dataRequests.id, id))
       .returning({ id: dataRequests.id });
     if (!rows.length) throw new NotFoundException('Request not found');
-    this.audit(admin, `dpdp.request-${status}`, id);
+    this.audit.log(admin, `dpdp.request-${status}`, id);
     return { ok: true };
   }
 
   async deleteRequest(admin: AuthUser, id: string) {
     await this.db.delete(dataRequests).where(eq(dataRequests.id, id));
-    this.audit(admin, 'dpdp.request-delete', id);
+    this.audit.log(admin, 'dpdp.request-delete', id);
     return { ok: true };
   }
 }

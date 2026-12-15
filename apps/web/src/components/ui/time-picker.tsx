@@ -70,7 +70,7 @@ export function TimePicker({ id, value, onChange, placeholder, clearable, disabl
   };
   const col = 'thin-scroll flex max-h-48 flex-col gap-0.5 overflow-y-auto overscroll-contain pr-0.5';
   const cell = (on: boolean) =>
-    clsx('h-9 shrink-0 rounded-[var(--radius-control)] text-sm tabular-nums transition-colors duration-100', on ? 'bg-ink font-medium text-ivory' : 'hover:bg-ink/[0.07]');
+    clsx('h-9 shrink-0 rounded-[var(--radius-control)] text-sm tabular-nums transition-colors duration-100', on ? 'bg-primary font-medium text-on-primary' : 'hover:bg-ink/[0.07]');
 
   return (
     <div className={clsx('relative', className)}>
@@ -95,7 +95,7 @@ export function TimePicker({ id, value, onChange, placeholder, clearable, disabl
         </button>
       )}
       <Popover anchor={trigger} open={open} onClose={() => setOpen(false)} label={t('chooseTime')} width={300}>
-        <p className="mb-2 font-mono text-[0.6875rem] uppercase tracking-wider text-ink-soft">{t('common')}</p>
+        <p className="mb-2 text-xs text-ink-soft">{t('common')}</p>
         <div className="grid grid-cols-4 gap-1.5">
           {PRESETS.map((p) => (
             <button
@@ -106,14 +106,14 @@ export function TimePicker({ id, value, onChange, placeholder, clearable, disabl
                 setOpen(false);
                 trigger.current?.focus();
               }}
-              className={clsx('h-9 rounded-[var(--radius-control)] border text-[0.8125rem] tabular-nums transition-colors', value === p ? 'border-ink bg-ink text-ivory' : 'border-hairline hover:border-ink/40')}
+              className={clsx('h-9 rounded-[var(--radius-control)] border text-[0.8125rem] tabular-nums transition-colors', value === p ? 'border-primary bg-primary text-on-primary' : 'border-hairline hover:border-ink/40')}
             >
               {format(p)}
             </button>
           ))}
         </div>
 
-        <p className="mb-2 mt-4 font-mono text-[0.6875rem] uppercase tracking-wider text-ink-soft">{t('exact')}</p>
+        <p className="mb-2 mt-4 text-xs text-ink-soft">{t('exact')}</p>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <div role="listbox" data-time-col aria-label={t('hour')} className={col}>
             {HOURS.map((h) => (
@@ -159,7 +159,7 @@ export function TimePicker({ id, value, onChange, placeholder, clearable, disabl
 export function DateTimePicker({ id, value, onChange, clearable, required }: { id?: string; value: string; onChange: (value: string) => void; clearable?: boolean; required?: boolean }) {
   const [date = '', time = ''] = value ? value.split('T') : [];
   return (
-    <div className="relative grid grid-cols-[1.4fr_1fr] gap-2">
+    <div className="relative grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
       <DatePicker id={id} value={date} clearable={clearable} onChange={(d) => onChange(d ? `${d}T${time.slice(0, 5) || '10:00'}` : '')} />
       <TimePicker value={time.slice(0, 5)} disabled={!date} onChange={(tm) => date && onChange(`${date}T${tm || '00:00'}`)} />
       {/* Keeps native form validation (and our ValidationLayer) for required values. */}

@@ -1,19 +1,16 @@
 import {
   and,
   desc,
-  eventMembers,
   eq,
   events,
   guests,
   inArray,
-  invitationDaily,
   isNull,
   mediaAssets,
   renders,
   rsvps,
   siteGifts,
   siteUpdates,
-  siteVisitors,
   siteWishes,
   sql,
   type Database,
@@ -27,7 +24,6 @@ import {
   ensureDesign,
   findBuiltinTemplate,
   getSiteDesign,
-  FREE_PLAN,
   siteBranding,
   siteDocSchema,
   siteExpiresAt,
@@ -35,6 +31,7 @@ import {
   type AlbumUploadInput,
   type ClaimWishInput,
   type Feature,
+  type GuestReplyDto,
   type LockedSiteDto,
   type PublicSiteDto,
   type PublicSiteResponse,
@@ -53,12 +50,14 @@ import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService, fromFunctionRow, type FunctionRow } from '../events/events.service.js';
+import { PublicSiteCache } from '../events/public-site-cache.js';
 import { MediaService } from '../media/media.service.js';
+import { thumbKeyFor } from '../media/image-process.js';
 import { presignUpload } from '../media/upload-signer.js';
 import { RendersService } from '../renders/renders.service.js';
 import { ShortLinksService } from '../short-links/short-links.service.js';
-import { MailService } from '../mail/mail.service.js';
 import { TemplatesService } from '../templates/templates.service.js';
+import { SiteVisitorsService } from './site-visitors.service.js';
 
 export type EventRow = typeof events.$inferSelect;
 type GuestRow = typeof guests.$inferSelect;
@@ -93,7 +92,7 @@ export interface SiteAccess {
   key?: string;
 }
 
-/** Public, unauthenticated surface: the invitation website, RSVP, wishes, album and view tracking. */
+/** Public, unauthenticated surface: the invitation website, RSVP, wishes and the album. */
 @Injectable()
 export class SitesService {
   constructor(
@@ -107,7 +106,8 @@ export class SitesService {
     private readonly renders: RendersService,
     private readonly entitlements: EntitlementsService,
     private readonly links: ShortLinksService,
-    private readonly mail: MailService,
+    private readonly visitors: SiteVisitorsService,
+    private readonly siteCache: PublicSiteCache,
   ) {}
 
   // ---------------- helpers shared with the builder ----------------
@@ -195,7 +195,7 @@ export class SitesService {
     const s = event.settings;
     const sectionIds = sectionAssetIds(site);
     const ids = [...s.photoAssetIds, ...s.galleryAssetIds, ...(s.backgroundAssetId ? [s.backgroundAssetId] : []), ...sectionIds];
-    const [{ urls, thumbs }, musicUrl, musicLibrary, coverUrl, videoUrl, updates, wishes, album, shortUrl, claimedWishes] = await Promise.all([
+    const [{ urls, thumbs }, musicUrl, musicLibrary, coverUrl, videoUrl, updates, wishes, album, shortUrl, claimedWishes, reply] = await Promise.all([
       this.media.urlsWithThumbs(ids, { eventId: event.id, userId: event.userId }),
       this.media.musicUrl(s.musicTrackId),
       // The builder (owner) can switch to any track; a guest's page only needs the one it plays.
@@ -204,9 +204,10 @@ export class SitesService {
       this.latestVideoUrl(event.id),
       has('updates') ? this.listUpdates(event.id) : [],
       has('wishes') ? this.listWishes(event.id, false) : [],
-      has('album') ? this.albumUrls(event.id) : [],
+      has('album') ? this.approvedAlbum(event.id) : { urls: [], thumbs: {} },
       this.shortUrlOf(event, guest),
       site.sections.some((x) => x.type === 'gifts' && x.wishlist.length) ? this.claimedWishes(event.id) : [],
+      guest && s.rsvpEnabled ? this.replyOf(guest.id) : null,
     ]);
     const pick = (list: string[]) => list.map((id) => urls.get(id)).filter((u): u is string => Boolean(u));
     const showGallery = premium || owner;
@@ -244,7 +245,7 @@ export class SitesService {
         coverUrl,
         videoUrl,
         assets: Object.fromEntries(sectionIds.map((id) => [id, urls.get(id)]).filter((e): e is [string, string] => Boolean(e[1]))),
-        thumbs,
+        thumbs: { ...thumbs, ...album.thumbs },
       },
       guest: guest
         ? {
@@ -254,6 +255,7 @@ export class SitesService {
             maxPax: guest.maxPax,
             groupLabel: guest.groupLabel,
             stay: (royale || owner) && travel?.type === 'travel' && travel.showGuestStay ? (guest.stay ?? null) : null,
+            reply,
           }
         : null,
       features: { rsvp: (plan.features.has('rsvp') || owner) && s.rsvpEnabled && !teaser, branding: siteBranding(plan.tier, plan.premiumSince), gifts: has('gifts') },
@@ -262,7 +264,7 @@ export class SitesService {
       shortUrl,
       updates,
       wishes,
-      album,
+      album: album.urls,
       claimedWishes,
       expiresAt: this.expiry(fns, plan.tier, plan.extraYears)?.toISOString() ?? null,
     };
@@ -310,94 +312,22 @@ export class SitesService {
     return guest ?? null;
   }
 
-  /** Built open pages (no guest link, no key), cached briefly: the hottest public read on wedding days. */
-  static cacheKey(slug: string) {
-    return `site:v1:${slug}`;
-  }
-
-  async forgetSite(slug: string) {
-    await this.redis.del(SitesService.cacheKey(slug)).catch(() => undefined);
-  }
-
   /**
    * `visitor` is the browser's first-party id (cookie set by the view call), so the first people
    * of a free website keep the full page after its visitor limit.
    */
   async getSite(slug: string, guestToken?: string, key?: string, visitor?: string): Promise<PublicSiteResponse> {
     const anonymous = !guestToken && !key;
-    let built: PublicSiteResponse | null = null;
-    if (anonymous) {
-      const hit = await this.redis.get(SitesService.cacheKey(slug)).catch(() => null);
-      if (hit) built = JSON.parse(hit) as PublicSiteResponse;
-    }
+    let built = anonymous ? await this.siteCache.get(slug) : null;
     if (!built) {
       built = await this.buildSite(slug, guestToken, key);
       // Only open pages are shared; locked screens and private modes are never cached here.
       if (anonymous && !('locked' in built) && built.site.access.mode === 'link') {
-        await this.redis.set(SitesService.cacheKey(slug), JSON.stringify(built), 'EX', 30).catch(() => undefined);
+        await this.siteCache.put(slug, built);
       }
     }
     if ('locked' in built || built.tier !== 'free') return built;
-    return (await this.overVisitorLimit(built.event.id, guestToken ? `g:${guestToken}` : visitor ? `b:${visitor}` : null)) ? capSite(built) : built;
-  }
-
-  /**
-   * Free website past its limit, for this visitor: true unless they were among the first
-   * FREE_PLAN.siteVisitors people. One small read, and only for free sites.
-   */
-  private async overVisitorLimit(eventId: string, visitorId: string | null): Promise<boolean> {
-    const [row] = await this.db
-      .select({
-        count: events.visitorCount,
-        n: visitorId
-          ? sql<number | null>`(select ${siteVisitors.n} from ${siteVisitors} where ${siteVisitors.eventId} = ${events.id} and ${siteVisitors.visitorId} = ${visitorId})`
-          : sql<number | null>`null`,
-      })
-      .from(events)
-      .where(eq(events.id, eventId));
-    if (!row || row.count < FREE_PLAN.siteVisitors) return false;
-    return row.n === null || Number(row.n) > FREE_PLAN.siteVisitors;
-  }
-
-  /**
-   * Counts one person (once ever) per website. Personal links count by guest; everyone else by
-   * the browser id. The family's own previews never count. Emails the owner of a free site as
-   * it nears and reaches the limit.
-   */
-  private async countVisitor(event: EventRow, visitorId: string, userId?: string): Promise<void> {
-    if (userId && (userId === event.userId || (await this.isMember(event.id, userId)))) return;
-    // Bumps the counter only for a new person and records their arrival order, in one statement.
-    const { rows } = await this.db.execute<{ n: number }>(sql`
-      with bump as (
-        update events set visitor_count = visitor_count + 1
-        where id = ${event.id}
-          and not exists (select 1 from site_visitors where event_id = ${event.id} and visitor_id = ${visitorId})
-        returning visitor_count
-      )
-      insert into site_visitors (event_id, visitor_id, n)
-      select ${event.id}, ${visitorId}, visitor_count from bump
-      on conflict do nothing
-      returning n`);
-    const n = Number(rows[0]?.n ?? 0);
-    if (n !== FREE_PLAN.siteVisitorsWarnAt && n !== FREE_PLAN.siteVisitors) return;
-    const plan = await this.planOf(event.id);
-    if (plan.tier !== 'free') return;
-    const reached = n === FREE_PLAN.siteVisitors;
-    await this.mail.toUser(
-      event.userId,
-      'site.visitor_limit',
-      (u) => ({ name: u.name, eventTitle: event.title, eventId: event.id, visitors: n, limit: FREE_PLAN.siteVisitors, reached }),
-      { key: `${event.id}-${reached ? 'reached' : 'warn'}` },
-    );
-  }
-
-  private async isMember(eventId: string, userId: string): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: eventMembers.id })
-      .from(eventMembers)
-      .where(and(eq(eventMembers.eventId, eventId), eq(eventMembers.userId, userId)))
-      .limit(1);
-    return Boolean(row);
+    return (await this.visitors.overLimit(built.event.id, guestToken ? `g:${guestToken}` : visitor ? `b:${visitor}` : null)) ? capSite(built) : built;
   }
 
   private async buildSite(slug: string, guestToken?: string, key?: string): Promise<PublicSiteResponse> {
@@ -475,14 +405,18 @@ export class SitesService {
     );
   }
 
-  private async albumUrls(eventId: string): Promise<string[]> {
+  private async approvedAlbum(eventId: string): Promise<{ urls: string[]; thumbs: Record<string, string> }> {
     const rows = await this.db
-      .select({ key: mediaAssets.storageKey })
+      .select({ key: mediaAssets.storageKey, thumb: sql<boolean>`coalesce((${mediaAssets.meta}->>'thumb')::boolean, false)` })
       .from(mediaAssets)
       .where(this.albumWhere(eventId, true))
       .orderBy(desc(mediaAssets.createdAt))
       .limit(200);
-    return rows.map((r) => this.storage.publicUrl(r.key));
+    const url = (key: string) => this.storage.publicUrl(key);
+    return {
+      urls: rows.map((r) => url(r.key)),
+      thumbs: Object.fromEntries(rows.filter((r) => r.thumb).map((r) => [url(r.key), url(thumbKeyFor(r.key))])),
+    };
   }
 
   async albumOf(eventId: string) {
@@ -504,7 +438,7 @@ export class SitesService {
       .insert(siteWishes)
       .values({ eventId: event.id, guestId: guest?.id ?? null, name: input.name, message: input.message })
       .returning();
-    await this.forgetSite(event.slug);
+    await this.siteCache.forget(event.slug);
     return { id: row!.id, name: row!.name, message: row!.message, createdAt: row!.createdAt.toISOString() };
   }
 
@@ -541,15 +475,15 @@ export class SitesService {
     return { assetId: id, ...(await presignUpload(this.storage, this.env, key, input.contentType, input.bytes)) };
   }
 
-  /** Guest album step 2: confirm the object exists; it shows once the family approves it. */
+  /**
+   * Guest album step 2: checks the photo is really there and really a photo, and removes its hidden
+   * data (a phone photo can carry the GPS position). It shows once the family approves it.
+   */
   async albumComplete(slug: string, assetId: string) {
     const event = await this.publishedBySlug(slug);
     const [asset] = await this.db.select().from(mediaAssets).where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.eventId, event.id)));
     if (!asset || asset.meta.source !== ALBUM_SOURCE) throw new NotFoundException('Upload not found');
-    const head = await this.storage.head(asset.storageKey);
-    if (!head) throw new BadRequestException('Upload not found, please try again');
-    if (asset.bytes && head.bytes > asset.bytes) throw new BadRequestException('Uploaded file is larger than declared');
-    await this.db.update(mediaAssets).set({ ready: true, bytes: head.bytes }).where(eq(mediaAssets.id, assetId));
+    if (!asset.ready) await this.media.finishUpload(asset);
     return { url: this.storage.publicUrl(asset.storageKey), pending: asset.meta.approved === false };
   }
 
@@ -568,6 +502,19 @@ export class SitesService {
       source: 'guest',
     });
     return { ok: true };
+  }
+
+  /** What this guest answered before (one row per function), or null when they have not replied. */
+  private async replyOf(guestId: string): Promise<GuestReplyDto | null> {
+    const rows = await this.db.select().from(rsvps).where(eq(rsvps.guestId, guestId)).orderBy(desc(rsvps.createdAt));
+    const last = rows[0];
+    if (!last) return null;
+    return {
+      responses: rows.map((r) => ({ functionId: r.functionId, status: r.status, headcount: r.headcount })),
+      mealPreference: (last.mealPreference as GuestReplyDto['mealPreference']) ?? undefined,
+      needsAccommodation: last.needsAccommodation ?? undefined,
+      note: last.note ?? undefined,
+    };
   }
 
   /** Ids of wishlist items a guest has reserved. */
@@ -594,7 +541,7 @@ export class SitesService {
       .onConflictDoNothing()
       .returning({ id: siteGifts.id });
     if (!rows.length) throw new ConflictException('Someone has already picked this gift. Please choose another.');
-    await this.forgetSite(event.slug);
+    await this.siteCache.forget(event.slug);
     return { ok: true };
   }
 
@@ -615,7 +562,7 @@ export class SitesService {
     return QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
   }
 
-  /** Counts a view at most once per IP per hour per event/guest to keep numbers honest. */
+  /** Counts this open (see SiteVisitorsService for what counts). */
   async trackView(
     slug: string,
     ip: string,
@@ -624,41 +571,7 @@ export class SitesService {
     who: { visitor?: string; userId?: string } = {},
   ): Promise<{ ok: true; eventId: string }> {
     const event = await this.publishedBySlug(slug);
-    // Unique people first: friends on one wedding Wi-Fi share an IP, so this can't wait for the IP dedupe below.
-    const visitorId = guestToken ? `g:${guestToken}` : who.visitor ? `b:${who.visitor}` : null;
-    if (visitorId) await this.countVisitor(event, visitorId, who.userId).catch(() => undefined);
-    const dedupeKey = `view:${event.id}:${guestToken ?? '-'}:${ip}`;
-    if (!(await this.redis.set(dedupeKey, '1', 'EX', 3600, 'NX'))) return { ok: true, eventId: event.id };
-
-    // Guest-side numbers per day (India time): opens, personal-link opens, from WhatsApp, on phones.
-    const ua = userAgent ?? '';
-    const whatsapp = /WhatsApp/i.test(ua) ? 1 : 0;
-    const mobile = /mobi|iphone|android/i.test(ua) ? 1 : 0;
-    void this.db
-      .insert(invitationDaily)
-      .values({ eventId: event.id, day: sql`(now() at time zone 'Asia/Kolkata')::date`, views: 1, guestViews: guestToken ? 1 : 0, whatsappViews: whatsapp, mobileViews: mobile })
-      .onConflictDoUpdate({
-        target: [invitationDaily.eventId, invitationDaily.day],
-        set: {
-          views: sql`${invitationDaily.views} + 1`,
-          guestViews: sql`${invitationDaily.guestViews} + excluded.guest_views`,
-          whatsappViews: sql`${invitationDaily.whatsappViews} + excluded.whatsapp_views`,
-          mobileViews: sql`${invitationDaily.mobileViews} + excluded.mobile_views`,
-        },
-      })
-      .catch(() => undefined);
-
-    await this.db.update(events).set({ viewCount: sql`${events.viewCount} + 1` }).where(eq(events.id, event.id));
-    if (guestToken) {
-      await this.db
-        .update(guests)
-        .set({
-          viewCount: sql`${guests.viewCount} + 1`,
-          firstViewedAt: sql`COALESCE(${guests.firstViewedAt}, now())`,
-          lastViewedAt: new Date(),
-        })
-        .where(and(eq(guests.token, guestToken), eq(guests.eventId, event.id)));
-    }
+    await this.visitors.recordView(event, { ip, guestToken, userAgent, ...who });
     return { ok: true, eventId: event.id };
   }
 
@@ -672,13 +585,17 @@ export class SitesService {
     }
     if (!guest && !input.phone) throw new BadRequestException('Please enter your mobile number');
 
-    const fnIds = input.responses.map((r) => r.functionId);
+    // One answer per function: a repeated one would count its guests twice.
+    const responses = [...new Map(input.responses.map((r) => [r.functionId, r])).values()];
+    const fnIds = responses.map((r) => r.functionId);
     const allowed = new Set(valid.filter((f) => !guest?.functionIds || guest.functionIds.includes(f.id)).map((f) => f.id));
     if (fnIds.some((id) => !allowed.has(id))) throw new BadRequestException('Invalid function');
     const maxPax = guest?.maxPax ?? 10;
-    if (input.responses.some((r) => r.headcount > maxPax)) throw new BadRequestException(`At most ${maxPax} guests per invitation`);
+    if (responses.some((r) => r.headcount > maxPax)) throw new BadRequestException(`At most ${maxPax} guests per invitation`);
 
     await this.db.transaction(async (tx) => {
+      // A double tap sends this twice at once: the second waits for the first, then replaces it.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`rsvp:${event.id}:${guest?.id ?? input.phone}`}, 0))`);
       // Replace previous answers from the same guest (or same phone for anonymous RSVPs).
       if (guest) {
         await tx.delete(rsvps).where(and(eq(rsvps.guestId, guest.id), inArray(rsvps.functionId, fnIds)));
@@ -694,7 +611,7 @@ export class SitesService {
         await tx.delete(rsvps).where(mine);
       }
       await tx.insert(rsvps).values(
-        input.responses.map((r) => ({
+        responses.map((r) => ({
           eventId: event.id,
           functionId: r.functionId,
           guestId: guest?.id ?? null,

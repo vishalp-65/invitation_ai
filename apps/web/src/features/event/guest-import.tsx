@@ -104,7 +104,7 @@ export function GuestFileImport({
         </Button>
       )}
       {rows && (
-        <div className="flex flex-col gap-3 border border-ink/10 p-3">
+        <div className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-ink/10 p-3">
           <p className="text-sm">{t('match')}</p>
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input

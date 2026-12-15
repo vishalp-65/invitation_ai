@@ -62,7 +62,7 @@ describe.skipIf(!SAFE)('payments against Postgres', () => {
     const bus = new CacheBus({ publish: async () => 0 } as never);
     ents = new EntitlementsService(h.db);
     const offers = new OffersService(h.db, {} as never, {} as never, bus);
-    svc = new PaymentsService(h.db, gateway(), noop(), noop(), ents, noop(), offers, { record: () => undefined } as never, noop());
+    svc = new PaymentsService(h.db, gateway(), noop(), noop(), ents, offers, { record: () => undefined } as never, noop());
   }, 60_000);
 
   afterAll(async () => {

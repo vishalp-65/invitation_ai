@@ -1,7 +1,7 @@
 import { getPhotoLook, type PhotoLookId } from '../art/looks.js';
 import { faithOf, type Faith } from '../constants/faith.js';
 import type { SiteOpening } from './schema.js';
-import { OCCASION_HEADLINERS } from '../design/families-occasions.js';
+import { OCCASION_HEADLINERS } from '../design/occasion-headliners.js';
 
 /**
  * Cinematic website designs ("design packs"). One pack = painted scene + palette + fonts +
@@ -305,6 +305,8 @@ function layoutPack(
  * the occasion's own colours, ambient, opening and music. Scene colours are derived from the
  * palette so every pack stays consistent. The id matches the occasion's free card family.
  */
+const PANEL_SCENES: ReadonlySet<SceneKind> = new Set<SceneKind>(['champa-frame', 'vintage-bloom', 'jharokha-night', 'mahal-arch']);
+
 function occasionPack(o: {
   id: SiteDesignId;
   name: string;
@@ -325,6 +327,8 @@ function occasionPack(o: {
   const lift = (c: string, k: number) => mixHex(c, '#FFFFFF', k);
   const sink = (c: string, k: number) => mixHex(c, '#000000', k);
   const alt = o.night ? lift(o.bg, 0.08) : mixHex(o.bg, o.accent, 0.12);
+  // These scenes paint `mid` as the panel behind the names, so it must contrast with the text.
+  const panel = PANEL_SCENES.has(o.kind);
   return {
     id: o.id,
     name: o.name,
@@ -343,7 +347,7 @@ function occasionPack(o: {
         skyBottom: o.night ? o.bg : mixHex(o.bg, o.accent, 0.25),
         glow: o.accent,
         far: mixHex(o.primary, o.bg, 0.6),
-        mid: o.primary,
+        mid: !panel ? o.primary : o.night ? mixHex(o.bg, o.primary, 0.12) : lift(o.bg, 0.6),
         midShade: sink(o.primary, 0.25),
         trim: o.accent,
         near: o.night ? o.primary : lift(o.primary, 0.25),
@@ -1379,7 +1383,6 @@ export const SITE_DESIGNS: readonly SiteDesign[] = [
 
 /** Packs made for one occasion (the free card family of each new occasion shares its id). */
 let occasionPacks: Set<string> | null = null;
-// Built on first use: the design and site modules import each other (no init-order surprises).
 const isOccasionPack = (id: string) => (occasionPacks ??= new Set(Object.values(OCCASION_HEADLINERS))).has(id);
 let packOccasion: Map<string, string> | null = null;
 /** The occasion a pack was made for (Diwali pack → 'diwali'); null for the general packs. */

@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { VideoDesignCoverflow } from '@/components/marketing/design-coverflow';
+import { LazyVideoCoverflow } from '@/components/marketing/lazy-video-coverflow';
 import { Frame, Kicker } from './primitives';
 
 function Heading({ kicker, title, soft, body, href, cta }: { kicker: string; title: string; soft: string; body: string; href: string; cta: string }) {
@@ -51,7 +51,7 @@ export function StudioVideoCarousel({ hi }: { hi: boolean }) {
         />
       }
     >
-      <VideoDesignCoverflow hi={hi} />
+      <LazyVideoCoverflow hi={hi} />
     </Band>
   );
 }

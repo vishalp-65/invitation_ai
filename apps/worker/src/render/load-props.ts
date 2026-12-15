@@ -1,15 +1,16 @@
 import { catalogTemplates, eq, eventFunctions, events, marketplaceTemplates, mediaAssets, musicTracks, inArray, asc } from '@cardai/db';
-import { BUILTIN_TEMPLATES, buildInviteProps, type InviteProps, type LayoutId, type TemplateDefinition } from '@cardai/shared';
+import { BUILTIN_TEMPLATES, buildInviteProps, findBuiltinTemplate, type InviteProps, type LayoutId, type TemplateDefinition } from '@cardai/shared';
 import QRCode from 'qrcode';
 import type { WorkerContext } from '../context.js';
 
-async function resolveTemplate(ctx: WorkerContext, id: string): Promise<Pick<TemplateDefinition, 'id' | 'layout' | 'theme'>> {
-  const builtin = BUILTIN_TEMPLATES.find((t) => t.id === id);
+/** Retired designs included: invitations made with them keep rendering. */
+export async function resolveTemplate(ctx: Pick<WorkerContext, 'db'>, id: string): Promise<Pick<TemplateDefinition, 'id' | 'layout' | 'theme'>> {
+  const builtin = findBuiltinTemplate(id);
   if (builtin) return builtin;
   // Admin-published templates: the card is a stored design; video/website styling comes from its built-in base.
   if (id.startsWith('adm-')) {
     const [cat] = await ctx.db.select({ base: catalogTemplates.baseTemplateId }).from(catalogTemplates).where(eq(catalogTemplates.templateKey, id));
-    const base = BUILTIN_TEMPLATES.find((t) => t.id === cat?.base) ?? BUILTIN_TEMPLATES[0]!;
+    const base = findBuiltinTemplate(cat?.base) ?? BUILTIN_TEMPLATES[0]!;
     return { id, layout: base.layout, theme: base.theme };
   }
   const [row] = await ctx.db.select().from(marketplaceTemplates).where(eq(marketplaceTemplates.templateKey, id));

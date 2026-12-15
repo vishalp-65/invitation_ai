@@ -1,7 +1,7 @@
 import { QUEUES, type AiClipJobData, type RenderJobData } from '@cardai/shared';
 import { recordAppError } from '@cardai/db';
 import { Worker } from 'bullmq';
-import { createAiClipProcessor } from './ai-clip/ai-clip.processor.js';
+import { createAiClipProcessor, settleFailedClip } from './ai-clip/ai-clip.processor.js';
 import { createContext } from './context.js';
 import { RemotionRuntime } from './remotion.js';
 import { createRenderProcessor, settleFailedRender } from './render/render.processor.js';
@@ -42,6 +42,9 @@ const clipWorker = new Worker<AiClipJobData>(QUEUES.aiClip, createAiClipProcesso
 // A job BullMQ gives up on (stalled too often) fails without reaching the processor.
 renderWorker.on('failed', (job) => {
   if (job) void settleFailedRender(ctx, job).catch((err: unknown) => ctx.log.error({ err, jobId: job.id }, 'could not mark render failed'));
+});
+clipWorker.on('failed', (job) => {
+  if (job) void settleFailedClip(ctx, job).catch((err: unknown) => ctx.log.error({ err, jobId: job.id }, 'could not mark AI clip failed'));
 });
 
 for (const w of [renderWorker, clipWorker]) {

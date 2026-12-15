@@ -90,7 +90,12 @@ export function splitIso(iso: string): { date: string; time: string } {
 /** Saves edits made on the card back to the event, so website, RSVP and reminders stay in sync. */
 export function useEventWriter(event: EventDto | undefined) {
   const qc = useQueryClient();
+  const mutationKey = ['event-writer', event?.id];
   const patch = useMutation({
+    mutationKey,
+    // One at a time: each change sends the whole wording (or every function), so an older one
+    // arriving last would undo a newer one.
+    scope: { id: `event-writer-${event?.id}` },
     mutationFn: (body: Record<string, unknown>) => api<EventDto>(`/events/${event!.id}`, { method: 'PATCH', json: body }),
     onMutate: async (body) => {
       // Optimistic: the card re-renders with the new text immediately.
@@ -107,7 +112,12 @@ export function useEventWriter(event: EventDto | undefined) {
       }
       return { prev };
     },
-    onSuccess: (dto) => qc.setQueryData(qk.event(dto.id), (cur: EventDto | undefined) => (cur ? { ...dto, design: cur.design } : dto)),
+    onSuccess: (dto) => {
+      // A newer change is waiting and already on screen: its own answer will bring both.
+      if (qc.isMutating({ mutationKey }) > 1) return;
+      // The design and its version belong to the design sync, which may be ahead of this answer.
+      qc.setQueryData(qk.event(dto.id), (cur: EventDto | undefined) => (cur ? { ...dto, design: cur.design, designVersion: cur.designVersion } : dto));
+    },
     onError: (err, _b, ctx) => {
       if (ctx?.prev) qc.setQueryData(qk.event(event!.id), ctx.prev);
       toast.error(err instanceof ApiError ? err.message : 'Could not save that change.');

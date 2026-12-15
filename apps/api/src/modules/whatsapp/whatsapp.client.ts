@@ -160,8 +160,11 @@ export class WhatsAppClient {
   /** Downloads inbound media (e.g. a voice note). */
   async downloadMedia(mediaId: string): Promise<{ buffer: Buffer; mimeType: string }> {
     const headers = { Authorization: `Bearer ${this.env.WHATSAPP_ACCESS_TOKEN}` };
-    const meta = (await (await fetch(`${GRAPH}/${mediaId}`, { headers })).json()) as { url: string; mime_type: string };
+    const info = await fetch(`${GRAPH}/${mediaId}`, { headers, signal: AbortSignal.timeout(15_000) });
+    if (!info.ok) throw new Error(`WhatsApp media lookup failed (${info.status})`);
+    const meta = (await info.json()) as { url: string; mime_type: string };
     const file = await fetch(meta.url, { headers, signal: AbortSignal.timeout(30_000) });
+    if (!file.ok) throw new Error(`WhatsApp media download failed (${file.status})`);
     return { buffer: Buffer.from(await file.arrayBuffer()), mimeType: meta.mime_type };
   }
 }

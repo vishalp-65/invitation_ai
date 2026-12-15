@@ -97,7 +97,7 @@ export function SiteRenderer({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(guestToken ? { g: guestToken } : {}),
-    });
+    }).catch(() => undefined); // only a visit count: offline or blocked is fine
   }, [data.event.slug, guestToken, preview]);
 
   // The host's own heading / handwriting fonts (layout builder), Latin script only.

@@ -86,6 +86,8 @@ function installStub() {
       EVENT.designVersion += 1;
       return json({ version: EVENT.designVersion, updatedAt: new Date().toISOString() });
     }
+    // ?fail: photos and saved templates can't be fetched (checks the retry states).
+    if (new URLSearchParams(location.search).has('fail') && /\/(media|templates)$/.test(path) && method === 'GET') return json({ message: 'Down' }, 500);
     if (path === `/api/events/${ID}/media`) return json({ items: PHOTO_URL ? [{ id: 'p1', url: PHOTO_URL, kind: 'photo', contentType: 'image/png', width: 900, height: 1200, createdAt: new Date().toISOString() }] : [] });
     if (path.startsWith('/api/templates')) return json({ items: BUILTIN_TEMPLATES });
     if (path === `/api/ai/quota/${ID}`) return json({ background: { used: aiUsed, included: 3, credits: packCredits, remaining: 3 - aiUsed + packCredits, upgraded: false }, configured: true });

@@ -43,6 +43,7 @@ import { Select } from '@/components/ui/select';
 import { SiteDesignFonts, SiteDesignPreview, SiteDesignTile, type SiteFormat } from '@/components/invite/site-design-grid';
 import { isPremiumSiteDesign, occasionForSiteDesign, siteDesignsForOccasion, siteDesignText } from '@/lib/design-match';
 import { useDesignVisibility } from '@/lib/offers';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { useL } from '@/lib/use-l';
 
@@ -234,7 +235,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
   }, []);
 
   // ---------------------------------------------------------------- card catalog
-  const { data, isLoading } = useTemplates(undefined, initial?.items);
+  const { data, isLoading, isError, refetch } = useTemplates(undefined, initial?.items);
   const valuesOf = useMemo(
     () => (t: TemplateDefinition) => {
       const v = templateFacetValues(t, tagMap);
@@ -523,6 +524,8 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
                 </ul>
               </>
             )
+          ) : !data && isError ? (
+            <LoadError className="mt-5" onRetry={refetch} />
           ) : isLoading ? (
             <GallerySkeleton />
           ) : families.length === 0 ? (

@@ -125,7 +125,13 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   if (res.status === 204) return undefined as T;
 
   const text = await res.text();
-  const body = text ? (JSON.parse(text) as unknown) : undefined;
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch (e) {
+    // A proxy in front of the API answers with HTML or plain text: the status says what happened.
+    if (res.ok) throw e;
+  }
   if (!res.ok) {
     const err = body as Partial<ApiErrorBody> | undefined;
     throw new ApiError(res.status, err?.message ?? 'Something went wrong', err?.details);

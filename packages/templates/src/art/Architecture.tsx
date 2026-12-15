@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { r3 } from './round';
 import { rng, type ArtProps } from './Ornaments';
 import { useSvgId } from './svg-ids';
 
@@ -336,7 +337,9 @@ export function GendaLadi({ w, h, c, opts }: ArtProps) {
   const r = rng(41);
   const strands = Array.from({ length: n }, (_, i) => {
     const x = n === 1 ? w / 2 : (w * (i + 0.5)) / n;
-    const len = h * (0.55 + r() * 0.45);
+    // `swag`: long at the sides and short in the middle, so the strings frame a title instead of covering it.
+    const side = n > 1 ? Math.abs(i / (n - 1) - 0.5) * 2 : 1;
+    const len = opts?.swag ? r3(h * (0.4 + 0.6 * side * side)) : h * (0.55 + r() * 0.45);
     return { x, len, k: i };
   });
   const size = Math.min(w / n, 60) * 0.42;
@@ -361,7 +364,7 @@ export function GendaLadi({ w, h, c, opts }: ArtProps) {
                     <>
                       <circle r={size * 0.82} fill={col} />
                       {Array.from({ length: 10 }, (_, q) => (
-                        <circle key={q} cx={Math.cos((q * Math.PI) / 5) * size * 0.62} cy={Math.sin((q * Math.PI) / 5) * size * 0.62} r={size * 0.26} fill={col === f1 ? f2 : f1} opacity={0.55} />
+                        <circle key={q} cx={r3(Math.cos((q * Math.PI) / 5) * size * 0.62)} cy={r3(Math.sin((q * Math.PI) / 5) * size * 0.62)} r={size * 0.26} fill={col === f1 ? f2 : f1} opacity={0.55} />
                       ))}
                       <circle r={size * 0.22} fill="#B84A06" opacity={0.7} />
                     </>
@@ -407,7 +410,7 @@ export function FnIcon({ w, h, c, opts }: ArtProps) {
           <circle cx={52} cy={68} r={8} {...st} strokeWidth={1.8} />
           <circle cx={52} cy={68} r={2.6} fill={ink} />
           {[0, 60, 120, 180, 240, 300].map((a) => (
-            <circle key={a} cx={52 + Math.cos((a * Math.PI) / 180) * 12} cy={68 + Math.sin((a * Math.PI) / 180) * 12} r={1.6} fill={ink} />
+            <circle key={a} cx={r3(52 + Math.cos((a * Math.PI) / 180) * 12)} cy={r3(68 + Math.sin((a * Math.PI) / 180) * 12)} r={1.6} fill={ink} />
           ))}
           {[43.5, 50.5, 57.5, 64.5].map((x) => <circle key={x} cx={x} cy={x === 43.5 ? 24 : x === 50.5 ? 18 : x === 57.5 ? 22 : 30} r={1.8} fill={ink} />)}
         </>

@@ -3,6 +3,7 @@
 import { CheckCircle2, Copy, MessageCircle, Rocket } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -78,7 +79,7 @@ export function PublishCard({
         >
           <MessageCircle className="size-4" aria-hidden /> WhatsApp
         </a>
-        <Button variant="line" onClick={() => navigator.clipboard.writeText(liveUrl).then(() => toast.success('Link copied'))}>
+        <Button variant="line" onClick={() => copyText(liveUrl).then((ok) => ok && toast.success('Link copied'))}>
           <Copy className="size-4" /> Copy link
         </Button>
       </div>

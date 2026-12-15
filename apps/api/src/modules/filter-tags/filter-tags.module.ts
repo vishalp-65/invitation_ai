@@ -1,12 +1,14 @@
-import { adminAuditLog, asc, eq, filterTags, type Database } from '@cardai/db';
+import { asc, eq, filterTags, type Database } from '@cardai/db';
 import type { FilterTag, FilterTagDto, TemplateDefinition } from '@cardai/shared';
 import { Controller, Delete, Get, Global, Header, Inject, Injectable, Module, NotFoundException, Param, Put, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, Public, Roles, type AuthUser } from '../../common/auth.decorators.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { ZBody } from '../../common/zod.js';
 import { CacheBus } from '../../infra/cache-bus.js';
 import { DB } from '../../infra/infra.module.js';
 import { AdminAccessModule, AdminGuard, AdminScopes } from '../admin/admin-access.js';
+import { AuditService } from '../audit/audit.service.js';
 
 const CACHE_MS = 60_000;
 const slugRe = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -30,12 +32,13 @@ type TagInput = z.infer<typeof tagInput>;
  */
 @Injectable()
 export class FilterTagsService {
-  private cache: { at: number; rows: FilterTag[] } | null = null;
+  private readonly cache = new TtlCache(CACHE_MS, () => this.load());
   private listeners: Array<() => void> = [];
 
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly bus: CacheBus,
+    private readonly audit: AuditService,
   ) {
     bus.on('filter-tags', () => this.changedLocal());
   }
@@ -51,17 +54,18 @@ export class FilterTagsService {
   }
 
   private changedLocal() {
-    this.cache = null;
+    this.cache.clear();
     for (const fn of this.listeners) fn();
   }
 
   /** Active tags (cached briefly). */
-  async active(): Promise<FilterTag[]> {
-    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.rows;
+  active(): Promise<FilterTag[]> {
+    return this.cache.get();
+  }
+
+  private async load(): Promise<FilterTag[]> {
     const rows = await this.db.select().from(filterTags).where(eq(filterTags.active, true)).orderBy(asc(filterTags.facet), asc(filterTags.sortOrder));
-    const out = rows.map((r) => ({ id: r.id, label: r.label, labelHi: r.labelHi, facet: r.facet, keywords: r.keywords, targets: r.targets, sortOrder: r.sortOrder }));
-    this.cache = { at: Date.now(), rows: out };
-    return out;
+    return rows.map((r) => ({ id: r.id, label: r.label, labelHi: r.labelHi, facet: r.facet, keywords: r.keywords, targets: r.targets, sortOrder: r.sortOrder }));
   }
 
   /** Public list for the gallery: no targets (they are already on each design). */
@@ -96,7 +100,7 @@ export class FilterTagsService {
     if (!slugRe.test(id)) throw new NotFoundException('Tag ids are lowercase letters, digits and dashes.');
     const values = { ...input, labelHi: input.labelHi || null, keywords: [...new Set(input.keywords)], targets: [...new Set(input.targets)], updatedBy: admin.id };
     await this.db.insert(filterTags).values({ id, ...values }).onConflictDoUpdate({ target: filterTags.id, set: values });
-    this.audit(admin, 'filter-tag.save', id, { label: input.label, facet: input.facet, targets: input.targets.length });
+    this.audit.log(admin, 'filter-tag.save', id, { label: input.label, facet: input.facet, targets: input.targets.length });
     this.changed();
     return { ok: true };
   }
@@ -104,16 +108,9 @@ export class FilterTagsService {
   async remove(admin: AuthUser, id: string) {
     const gone = await this.db.delete(filterTags).where(eq(filterTags.id, id)).returning({ id: filterTags.id });
     if (!gone.length) throw new NotFoundException('No such tag.');
-    this.audit(admin, 'filter-tag.delete', id);
+    this.audit.log(admin, 'filter-tag.delete', id);
     this.changed();
     return { ok: true };
-  }
-
-  private audit(admin: AuthUser, action: string, target: string, details?: Record<string, unknown>) {
-    void this.db
-      .insert(adminAuditLog)
-      .values({ adminId: admin.id, action, target, details })
-      .catch(() => undefined);
   }
 }
 

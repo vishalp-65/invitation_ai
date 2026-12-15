@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Badge, Empty, PageHeader, Skeleton, Table, Toggle } from '@/features/admin/ui';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 
 interface TagRow {
@@ -44,7 +45,7 @@ const FAMILIES = groupByFamily(BUILTIN_TEMPLATES.filter((t) => !t.retired)).map(
  */
 export default function AdminFiltersPage() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: KEY, queryFn: () => api<{ items: TagRow[] }>('/admin/filter-tags') });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: KEY, queryFn: () => api<{ items: TagRow[] }>('/admin/filter-tags') });
   const [draft, setDraft] = useState<Draft | null>(null);
   const done = () => {
     void qc.invalidateQueries({ queryKey: KEY });
@@ -88,33 +89,36 @@ export default function AdminFiltersPage() {
         }
       />
       {isLoading && <Skeleton className="h-64" />}
+      {!data && isError && <LoadError onRetry={refetch} />}
       {data && data.items.length === 0 && (
         <Empty icon={<Tags />} title="No tags yet">
           Make a tag like “Trending this Diwali” or “Under ₹99”, pick its designs, and it appears as a filter for everyone.
         </Empty>
       )}
       {data && data.items.length > 0 && (
-        <Table head={['Tag', 'Filter group', 'Designs', 'Search words', 'Shown', '']}>
-          {data.items.map((t) => (
-            <tr key={t.id} className="cursor-pointer" onClick={() => setDraft({ ...t, isNew: false })}>
-              <td>
-                <p className="font-medium">{t.label}</p>
-                <p className="font-mono text-[0.6875rem] text-ink-soft">
-                  ?{customFacetId(t.facet)}={t.id}
-                  {t.labelHi ? ` · ${t.labelHi}` : ''}
-                </p>
-              </td>
-              <td>{t.facet}</td>
-              <td className="max-w-xs text-sm text-ink-soft">
-                <span className="tabular-nums text-ink">{t.targets.length}</span>
-                {t.targets.length > 0 && ` · ${t.targets.slice(0, 3).map((x) => familyName.get(x) ?? x).join(', ')}${t.targets.length > 3 ? '…' : ''}`}
-              </td>
-              <td className="max-w-xs truncate text-sm text-ink-soft">{t.keywords.join(', ') || '–'}</td>
-              <td>{t.active ? <Badge>Live</Badge> : <span className="text-sm text-ink-soft">Hidden</span>}</td>
-              <td className="text-right text-sm text-ink-soft">Edit</td>
-            </tr>
-          ))}
-        </Table>
+        <section className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
+          <Table head={['Tag', 'Filter group', 'Designs', 'Search words', 'Shown', '']}>
+            {data.items.map((t) => (
+              <tr key={t.id} className="cursor-pointer" onClick={() => setDraft({ ...t, isNew: false })}>
+                <td>
+                  <p className="font-medium">{t.label}</p>
+                  <p className="text-xs text-ink-soft">
+                    ?{customFacetId(t.facet)}={t.id}
+                    {t.labelHi ? ` · ${t.labelHi}` : ''}
+                  </p>
+                </td>
+                <td>{t.facet}</td>
+                <td className="max-w-xs text-sm text-ink-soft">
+                  <span className="tabular-nums text-ink">{t.targets.length}</span>
+                  {t.targets.length > 0 && ` · ${t.targets.slice(0, 3).map((x) => familyName.get(x) ?? x).join(', ')}${t.targets.length > 3 ? '…' : ''}`}
+                </td>
+                <td className="max-w-xs truncate text-sm text-ink-soft">{t.keywords.join(', ') || '—'}</td>
+                <td>{t.active ? <Badge tone="good">Live</Badge> : <Badge>Hidden</Badge>}</td>
+                <td className="text-right text-sm text-ink-soft">Edit</td>
+              </tr>
+            ))}
+          </Table>
+        </section>
       )}
 
       {draft && <TagDialog draft={draft} headings={headings} onChange={setDraft} onClose={() => setDraft(null)} onSave={() => save.mutate(draft)} saving={save.isPending} onDelete={draft.isNew ? undefined : () => remove.mutate(draft.id)} />}
@@ -184,8 +188,9 @@ function TagDialog({
         </Field>
         <div className="flex items-end gap-4">
           <Field label="Order">{(id) => <Input id={id} type="number" min={0} max={10000} value={d.sortOrder} onChange={(e) => set({ sortOrder: Number(e.target.value) || 0 })} className="w-24" />}</Field>
-          <div className="pb-2">
+          <div className="flex h-10 items-center gap-2.5 text-sm">
             <Toggle checked={d.active} onChange={(active) => set({ active })} label="Show in the gallery" />
+            <span aria-hidden>Show in the gallery</span>
           </div>
         </div>
       </div>
@@ -197,7 +202,7 @@ function TagDialog({
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a design" className="h-9 rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-9 pr-3 text-sm outline-none focus-visible:border-ink" />
           </label>
-          <button type="button" onClick={() => setOnlyPicked(!onlyPicked)} aria-pressed={onlyPicked} className={clsx('h-9 rounded-full border px-3 text-sm', onlyPicked ? 'border-ink bg-ink text-ivory' : 'border-ink/15')}>
+          <button type="button" onClick={() => setOnlyPicked(!onlyPicked)} aria-pressed={onlyPicked} className={clsx('h-9 rounded-full border px-3 text-sm', onlyPicked ? 'border-primary bg-primary text-on-primary' : 'border-ink/15')}>
             Picked only
           </button>
         </div>

@@ -2,6 +2,7 @@
 
 import { EMPTY_DESIGN_VISIBILITY, PRODUCTS, priceProducts, type ActiveOffersDto, type DesignVisibilityDto, type PricedProduct, type PricedProducts, type ProductCode } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
+import { qk } from '@/lib/hooks';
 import { api } from './api';
 
 const FALLBACK: ActiveOffersDto = { products: priceProducts({}, null), sale: null, announcements: [], designs: EMPTY_DESIGN_VISIBILITY };
@@ -9,7 +10,7 @@ const FALLBACK: ActiveOffersDto = { products: priceProducts({}, null), sale: nul
 /** Live prices (admin edits + running sale) and banners. Falls back to the prices in code. */
 export function useOffers() {
   return useQuery({
-    queryKey: ['offers'],
+    queryKey: qk.offers,
     queryFn: () => api<ActiveOffersDto>('/offers/active'),
     staleTime: 60_000,
     placeholderData: FALLBACK,

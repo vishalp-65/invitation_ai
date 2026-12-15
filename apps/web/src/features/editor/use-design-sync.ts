@@ -27,7 +27,8 @@ const RETRY_MS = [2000, 5000, 15000, 30000];
 const MAX_OPS = 300;
 const KEEPALIVE_MAX = 60_000;
 
-const isNetworkError = (e: unknown) => !(e instanceof ApiError) || e.status === 503 || e.status === 502 || e.status === 504 || e.status === 0;
+/** No connection, or a server asking for a pause: the same request works later. */
+const isNetworkError = (e: unknown) => !(e instanceof ApiError) || [0, 429, 502, 503, 504].includes(e.status);
 
 /**
  * Local-first design sync. Every edit is written to this device at once (IndexedDB); the server
@@ -43,6 +44,11 @@ export function useDesignSync(event: EventDto | undefined) {
   const [state, setState] = useState<SyncState>('saved');
   const [conflict, setConflict] = useState<SyncDesignConflict | null>(null);
 
+  /**
+   * This invitation's newest document. The store is shared by every editor: once this one closes it
+   * is emptied, then filled with the next invitation, while a save here may still be on its way.
+   */
+  const latest = useRef<DesignDoc | null>(null);
   // What the server has (null = never saved: the first sync sends the whole document).
   const serverDoc = useRef<DesignDoc | null>(null);
   const version = useRef(0);
@@ -62,7 +68,7 @@ export function useDesignSync(event: EventDto | undefined) {
   const saveLocal = useCallback(() => {
     if (localTimer.current) clearTimeout(localTimer.current);
     localTimer.current = null;
-    const doc = useEditor.getState().doc;
+    const doc = latest.current;
     if (eventId && doc && doc !== serverDoc.current) void writeDraft({ eventId, doc, base: version.current, savedAt: Date.now() });
   }, [eventId]);
 
@@ -78,7 +84,7 @@ export function useDesignSync(event: EventDto | undefined) {
   const send = useCallback(
     async (keepalive = false, body?: SyncDesignInput): Promise<void> => {
       if (!eventId) return;
-      const doc = useEditor.getState().doc;
+      const doc = latest.current;
       if (!doc) return;
       if (!body) {
         if (doc === serverDoc.current) return void set('saved');
@@ -98,7 +104,7 @@ export function useDesignSync(event: EventDto | undefined) {
         const res = await api<SyncDesignResult>(`/events/${eventId}/design`, { method: 'PATCH', json: body, keepalive: small });
         accept(doc, res.version);
         retry.current = 0;
-        if (useEditor.getState().doc === doc) {
+        if (latest.current === doc) {
           void clearDraft(eventId);
           set('saved');
         } else {
@@ -196,9 +202,14 @@ export function useDesignSync(event: EventDto | undefined) {
       // the whole document is a safe thing to send (a diff against our old base would be wrong).
       serverDoc.current = null;
       stateRef.current = 'pending';
-      const doc = useEditor.getState().doc;
+      const doc = latest.current;
       if (!doc) return;
-      await send(false, { base: c.version, design: doc, force: true });
+      // In the same queue as every other save, so edits made meanwhile wait for this one.
+      const run = send(false, { base: c.version, design: doc, force: true }).finally(() => {
+        if (inflight.current === run) inflight.current = null;
+      });
+      inflight.current = run;
+      await run;
     },
     [conflict, eventId, accept, send, set],
   );
@@ -207,7 +218,9 @@ export function useDesignSync(event: EventDto | undefined) {
   useEffect(
     () =>
       useEditor.subscribe((s, prev) => {
-        if (s.doc === prev.doc || !s.doc || s.version === 0 || !eventId) return;
+        if (s.doc === prev.doc || !s.doc) return;
+        latest.current = s.doc;
+        if (s.version === 0 || !eventId) return;
         if (!localTimer.current) localTimer.current = setTimeout(saveLocal, LOCAL_MS);
         if (stateRef.current === 'conflict') return;
         if (stateRef.current !== 'saving' && stateRef.current !== 'offline') set('pending');

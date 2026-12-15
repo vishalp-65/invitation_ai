@@ -1,33 +1,23 @@
 'use client';
 
-import { getEventType, type RsvpSummaryDto } from '@cardai/shared';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { Users } from 'lucide-react';
+import { getEventType } from '@cardai/shared';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/load-error';
+import { Legend, REPLY_COLORS, SegmentBar } from '@/components/ui/stats';
+import type { EventSummary } from '@/features/dashboard/event-summary';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 
-interface EventSummary {
-  id: string;
-  title: string;
-  type: string;
-  status: 'draft' | 'published' | 'archived';
-}
-
 /** Guests and replies across every invitation; each row opens that invitation's guest list. */
 export default function GuestsPage() {
-  const { data: events, isLoading } = useQuery({
+  // The dashboard's own list already carries these numbers: one request however many invitations.
+  const { data: events, isLoading, refetch } = useQuery({
     queryKey: qk.events,
     queryFn: () => api<{ items: EventSummary[] }>('/events'),
     select: (d) => d.items,
-  });
-  const summaries = useQueries({
-    queries: (events ?? []).map((e) => ({
-      queryKey: qk.rsvpSummary(e.id),
-      queryFn: () => api<RsvpSummaryDto>(`/events/${e.id}/rsvps/summary`),
-      retry: false,
-    })),
   });
 
   return (
@@ -44,9 +34,11 @@ export default function GuestsPage() {
         </div>
       )}
 
+      {!isLoading && !events && <LoadError className="mt-8" onRetry={refetch} />}
+
       {events && events.length === 0 && (
-        <div className="mt-8 flex flex-col items-center border border-dashed border-ink/20 px-6 py-14 text-center">
-          <span className="grid size-11 place-items-center border border-ink/15">
+        <div className="mt-8 flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-ink/20 px-6 py-14 text-center">
+          <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
             <Users className="size-5" strokeWidth={1.6} aria-hidden />
           </span>
           <p className="mt-4 text-lg">No guests yet</p>
@@ -58,42 +50,53 @@ export default function GuestsPage() {
       )}
 
       {events && events.length > 0 && (
-        <div className="mt-8 overflow-clip border border-ink/10 bg-ink/[0.015]">
-          <table className="w-full text-left text-[0.95rem]">
-            <thead className="border-b border-ink/10 bg-ink/[0.02]">
-              <tr>
-                <th className="px-5 py-3">Invitation</th>
-                <th className="px-3 py-3 text-right max-sm:hidden">Invited</th>
-                <th className="px-3 py-3 text-right max-sm:hidden">Opened</th>
-                <th className="px-5 py-3 text-right">Replied</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink/10">
-              {events.map((e, i) => {
-                const s = summaries[i]?.data?.totals;
-                const n = (v: number | undefined) => (v === undefined ? '–' : v.toLocaleString('en-IN'));
-                return (
-                  <tr key={e.id} className="group transition-colors hover:bg-ink/[0.025]">
-                    <td className="px-5 py-4">
-                      <Link href={`/dashboard/events/${e.id}?tab=guests`} className="underline-offset-4 group-hover:underline">
-                        {e.title}
-                      </Link>
-                      <p className="mt-0.5 font-mono text-[0.6875rem] text-ink-soft">{getEventType(e.type).label.split(' / ')[0]}</p>
-                    </td>
-                    <td className="px-3 py-4 text-right font-display text-lg tabular-nums max-sm:hidden">{n(s?.invited)}</td>
-                    <td className="px-3 py-4 text-right font-display text-lg tabular-nums max-sm:hidden">{n(s?.viewed)}</td>
-                    <td className="px-5 py-4 text-right font-display text-lg tabular-nums">
-                      <Link href={`/dashboard/events/${e.id}?tab=rsvp`} className="hover:underline">
-                        {n(s?.responded)}
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="mt-8 divide-y divide-ink/10 overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
+          {events.map((e) => (
+            <EventRow key={e.id} event={e} />
+          ))}
+        </ul>
       )}
     </div>
+  );
+}
+
+const num = (v: number) => v.toLocaleString('en-IN');
+
+/** One invitation: who it went to on the left, how they answered on the right. */
+function EventRow({ event: e }: { event: EventSummary }) {
+  const segments = e.replies && [
+    { key: 'yes', label: 'Coming', value: e.replies.yes, color: REPLY_COLORS.yes },
+    { key: 'maybe', label: 'Maybe', value: e.replies.maybe, color: REPLY_COLORS.maybe },
+    { key: 'no', label: 'Not coming', value: e.replies.no, color: REPLY_COLORS.no },
+    { key: 'waiting', label: 'No reply', value: e.replies.waiting, color: REPLY_COLORS.waiting },
+  ];
+  const answered = segments?.some((s) => s.value > 0);
+  return (
+    <li className="group relative grid gap-4 px-5 py-5 transition-colors hover:bg-ink/[0.025] md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-center md:gap-8 sm:px-6">
+      <div className="min-w-0">
+        {/* The link covers the whole row. */}
+        <Link
+          href={`/dashboard/events/${e.id}?tab=${answered ? 'rsvp' : 'guests'}`}
+          className="font-medium underline-offset-4 after:absolute after:inset-0 group-hover:underline"
+          lang={e.language}
+        >
+          {e.title}
+        </Link>
+        <p className="mt-1 text-[0.8125rem] text-ink-soft">
+          {getEventType(e.type).label.split(' / ')[0]}
+          {e.guestCount > 0 && ` · ${num(e.guestCount)} invited`}
+          {e.guestCount > 0 && e.openedCount !== undefined && ` · ${num(e.openedCount)} opened`}
+        </p>
+      </div>
+      {segments && answered ? (
+        <div className="min-w-0">
+          <SegmentBar segments={segments} />
+          <Legend segments={segments} className="mt-2.5" />
+        </div>
+      ) : (
+        <p className="text-[0.8125rem] text-ink-soft">{e.guestCount > 0 ? 'Replies show here as guests answer.' : 'No guests added yet.'}</p>
+      )}
+      <ChevronRight className="size-4 text-ink-soft transition-transform group-hover:translate-x-0.5 max-md:hidden rtl:rotate-180" aria-hidden />
+    </li>
   );
 }

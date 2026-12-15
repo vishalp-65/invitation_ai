@@ -210,7 +210,7 @@ export function CardDetailsPanel({ event, onUpgrade }: { event: EventDto; onUpgr
         <h3 className="text-[1.0625rem]">{t('functions')}</h3>
         <ol className="flex flex-col gap-3">
           {fns.map((f, i) => (
-            <li key={f.key} className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4">
+            <li key={f.key} className="rounded-xl rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 font-medium">
                   <span aria-hidden>{ICON_EMOJI[functionIcon(f.name)] ?? '🌸'}</span>

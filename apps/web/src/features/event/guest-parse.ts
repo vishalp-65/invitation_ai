@@ -47,15 +47,34 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
+/** Old Android exports write names that are not English as bytes: =E0=A4=B0 → र. */
+function decodeQuoted(s: string): string {
+  const bytes: number[] = [];
+  const raw = new TextEncoder().encode(s);
+  for (let i = 0; i < raw.length; i++) {
+    const hex = raw[i] === 61 ? /^[0-9A-F]{2}$/i.exec(String.fromCharCode(raw[i + 1] ?? 0, raw[i + 2] ?? 0)) : null;
+    bytes.push(hex ? Number.parseInt(hex[0], 16) : raw[i]!);
+    if (hex) i += 2;
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
 /** Contacts exported from a phone (Android / iPhone "Share contact" or "Export .vcf"). */
 export function parseVcf(text: string): GuestInput[] {
-  const unfolded = text.replace(/\r?\n[ \t]/g, '');
+  // Long lines continue on the next one: after a space, or after "=" in quoted-printable text.
+  const unfolded = text.replace(/\r?\n[ \t]/g, '').replace(/ENCODING=QUOTED-PRINTABLE[^\r\n]*(?:(?<==)\r?\n[^\r\n]*)*/gi, (all) => all.replace(/=\r?\n/g, ''));
   return unfolded
     .split(/BEGIN:VCARD/i)
     .slice(1)
     .map((card) => {
-      const line = (key: string) => card.split(/\r?\n/).find((l) => new RegExp(`^${key}[;:]`, 'i').test(l));
-      const value = (l?: string) => l?.slice(l.indexOf(':') + 1).trim();
+      const line = (key: string) => card.split(/\r?\n/).find((l) => new RegExp(`^(?:item\\d+\\.)?${key}[;:]`, 'i').test(l));
+      const value = (l?: string) => {
+        if (!l) return undefined;
+        const at = l.indexOf(':');
+        const v = l.slice(at + 1).trim();
+        // In vCard text a comma, semicolon or backslash is written with a backslash before it.
+        return /QUOTED-PRINTABLE/i.test(l.slice(0, at)) ? decodeQuoted(v) : v.replace(/\\([,;\\])/g, '$1');
+      };
       const fn = value(line('FN')) || value(line('N'))?.split(';').filter(Boolean).reverse().join(' ');
       return { name: (fn ?? '').slice(0, 100), phone: cleanPhone(value(line('TEL'))), maxPax: 2 };
     })

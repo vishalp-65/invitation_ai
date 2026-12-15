@@ -146,7 +146,7 @@ export function ThemeSegmented() {
             aria-checked={p === o}
             tabIndex={p === o ? 0 : -1}
             onClick={() => setThemePref(o)}
-            className="flex h-8 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 text-[0.8125rem] text-ink-soft transition-colors duration-200 hover:text-ink aria-checked:bg-ink/[0.08] aria-checked:text-ink"
+            className="flex h-8 items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 text-[0.8125rem] text-ink-soft transition-colors duration-200 hover:text-ink aria-checked:bg-ink/[0.08] aria-checked:text-ink in-[.app-ui]:aria-checked:bg-primary/12 in-[.app-ui]:aria-checked:text-primary"
           >
             <Icon className="size-3.5" strokeWidth={1.75} />
             {META[o].label}

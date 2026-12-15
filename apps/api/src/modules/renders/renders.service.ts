@@ -1,10 +1,11 @@
 import { and, desc, eq, inArray, ne, renders, sql, type Database } from '@cardai/db';
 import { OUTPUT_FEATURE, PAID_KEY_LABELS, FREE_IMAGE_FORMATS, FREE_PLAN, FREE_VIDEO_FORMATS, isPreviewRender, QUEUES, VIDEO_FORMATS, type CreateRenderInput, type RenderDto, type RenderJobData } from '@cardai/shared';
 import { InjectQueue } from '@nestjs/bullmq';
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import type { AuthUser } from '../../common/auth.decorators.js';
 import { hashJson } from '../../common/crypto.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { DB, STORAGE, type S3Storage } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService } from '../events/events.service.js';
@@ -14,6 +15,10 @@ type RenderRow = typeof renders.$inferSelect;
 
 @Injectable()
 export class RendersService {
+  /** Renders being looked up or queued right now, by user + invitation + input. */
+  private readonly inflight = new Map<string, Promise<RenderDto>>();
+  private readonly typicalSeconds = new TtlCache(5 * 60_000, () => this.loadTypicalSeconds());
+
   constructor(
     private readonly flags: FlagsService,
     @Inject(DB) private readonly db: Database,
@@ -69,8 +74,6 @@ export class RendersService {
     return work;
   }
 
-  private readonly inflight = new Map<string, Promise<RenderDto>>();
-
   private async findOrQueue(
     user: AuthUser,
     event: { id: string },
@@ -110,16 +113,22 @@ export class RendersService {
       .values({ eventId: event.id, userId: user.id, format: input.format, watermark, inputHash, notify: notify ?? null, freeCounted: !preview })
       .returning();
 
-    await this.queue.add(
-      input.format,
-      { renderId: row!.id },
-      {
-        jobId: row!.id,
-        // Paying customers jump the queue; video is heavier so it yields to quick stills. Previews
-        // are cheap but nobody is waiting to send them, so a real download goes first.
-        priority: (full.watermark ? 10 : 1) + (isVideo ? 5 : 0) + (preview ? 3 : 0),
-      },
-    );
+    try {
+      await this.queue.add(
+        input.format,
+        { renderId: row!.id },
+        {
+          jobId: row!.id,
+          // Paying customers jump the queue; video is heavier so it yields to quick stills. Previews
+          // are cheap but nobody is waiting to send them, so a real download goes first.
+          priority: (full.watermark ? 10 : 1) + (isVideo ? 5 : 0) + (preview ? 3 : 0),
+        },
+      );
+    } catch (err) {
+      // Left as "queued", this row would answer every later request for the same file and never finish.
+      await this.db.update(renders).set({ status: 'failed', error: 'Could not be queued' }).where(eq(renders.id, row!.id));
+      throw new ServiceUnavailableException('We could not start making your file. Please try again in a moment.', { cause: err });
+    }
     return this.toDto(row!);
   }
 
@@ -217,13 +226,13 @@ export class RendersService {
   async latestForEvent(user: AuthUser, eventId: string): Promise<{ items: RenderDto[] }> {
     const event = await this.events.getOwned(user, eventId, 'view');
     const [rows, { features }] = await Promise.all([
-      this.db.select().from(renders).where(eq(renders.eventId, eventId)).orderBy(desc(renders.createdAt)).limit(40),
+      this.db.selectDistinctOn([renders.format]).from(renders).where(eq(renders.eventId, eventId)).orderBy(renders.format, desc(renders.createdAt)),
       this.entitlements.forEvent(event.id),
     ]);
-    const seen = new Set<string>();
-    const items = rows.filter((r) => (seen.has(r.format) ? false : (seen.add(r.format), true)));
+    // Newest first, as the dashboard lists them.
+    const items = rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     const busy = items.some((r) => r.status === 'queued' || r.status === 'processing');
-    const typical = busy ? await this.typicalSeconds() : null;
+    const typical = busy ? await this.typicalSeconds.get() : null;
     return {
       items: items.map((r) => {
         const dto: RenderDto = { ...this.toDto(r), stale: r.inputHash !== this.inputFor(event, features, r.format, isPreviewRender(r)).inputHash };
@@ -238,27 +247,22 @@ export class RendersService {
     };
   }
 
-  private typical: { at: number; map: Map<string, number> } | null = null;
   /**
    * Median seconds from asking to done over the last week, keyed `format|preview` or `format|full`
    * (quick watermarked previews would otherwise drag down the estimate for full renders).
-   * Refreshed every 5 minutes.
    */
-  private async typicalSeconds(): Promise<Map<string, number>> {
-    if (this.typical && Date.now() - this.typical.at < 5 * 60_000) return this.typical.map;
+  private async loadTypicalSeconds(): Promise<Map<string, number>> {
     const res = await this.db.execute(sql`
       select format, free_counted, percentile_cont(0.5) within group (order by extract(epoch from completed_at - created_at)) as sec
         from renders
        where status = 'completed' and created_at > now() - interval '7 days' and completed_at is not null
        group by format, free_counted`);
-    const map = new Map(
+    return new Map(
       (res.rows as Array<{ format: string; free_counted: boolean; sec: number | string }>).map((r) => [
         `${r.format}|${isPreviewRender({ freeCounted: r.free_counted }) ? 'preview' : 'full'}`,
         Number(r.sec),
       ]),
     );
-    this.typical = { at: Date.now(), map };
-    return map;
   }
 
   /** Public cover image for link previews (OG image) — first page of the newest completed image render. */

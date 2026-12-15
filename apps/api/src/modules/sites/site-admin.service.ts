@@ -1,23 +1,30 @@
-import { and, desc, eq, events, inArray, mediaAssets, siteUpdates, siteWishes, sql, type Database } from '@cardai/db';
+import { and, desc, eq, events, inArray, mediaAssets, or, siteUpdates, siteWishes, sql, type Database } from '@cardai/db';
 import {
   siteCharacterFor,
   newSection,
   siteDocSchema,
+  type SaveSiteConflict,
+  type SaveSiteInput,
+  type SaveSiteResult,
   type SiteDoc,
   type SiteDraftInput,
   type SiteSettingsDto,
   type SiteUpdateInput,
 } from '@cardai/shared';
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../common/auth.decorators.js';
 import { hashPassword } from '../../common/crypto.js';
 import { DB } from '../../infra/infra.module.js';
 import { AiService } from '../ai/ai.service.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService } from '../events/events.service.js';
+import { PublicSiteCache } from '../events/public-site-cache.js';
 import { MediaService } from '../media/media.service.js';
 import { ShortLinksService } from '../short-links/short-links.service.js';
-import { sectionAssetIds, SitesService } from './sites.service.js';
+import { sectionAssetIds, SitesService, type EventRow } from './sites.service.js';
+
+/** Fingerprint of the saved page. Postgres stores jsonb in one fixed form, so equal pages give equal text. */
+const siteRev = sql<string>`coalesce(md5(${events.site}::text), '')`;
 
 /** Owner side of the invitation website: builder document, AI draft, links, access, live updates. */
 @Injectable()
@@ -30,14 +37,15 @@ export class SiteAdminService {
     private readonly links: ShortLinksService,
     private readonly ai: AiService,
     private readonly media: MediaService,
+    private readonly siteCache: PublicSiteCache,
   ) {}
 
   async settings(user: AuthUser, eventId: string): Promise<SiteSettingsDto> {
     const event = await this.events.getOwned(user, eventId, 'view');
-    const [plan, fns, alias] = await Promise.all([this.sites.planOf(event.id), this.events.functionsOf(event.id), this.links.aliasOf(event.id)]);
+    const [plan, fns, alias, saved] = await Promise.all([this.sites.planOf(event.id), this.events.functionsOf(event.id), this.links.aliasOf(event.id), this.saved(event)]);
     const code = await this.links.eventCode(event.id, event.shortCode);
     return {
-      site: this.sites.docOf(event),
+      ...saved,
       isDefault: !event.site,
       tier: plan.tier,
       shortUrl: this.links.url(code),
@@ -50,20 +58,37 @@ export class SiteAdminService {
     };
   }
 
-  /** Builder autosave. Everything can be saved; the public page applies the plan. */
-  async save(user: AuthUser, eventId: string, doc: SiteDoc): Promise<{ updatedAt: string }> {
-    const owned = await this.events.getOwned(user, eventId, 'edit');
-    await this.sites.forgetSite(owned.slug);
+  /** The page and its fingerprint from one read, so the two always belong together. */
+  private async saved(event: EventRow): Promise<SaveSiteConflict> {
+    const [row] = await this.db.select({ site: events.site, rev: siteRev }).from(events).where(eq(events.id, event.id));
+    return { site: this.sites.docOf({ ...event, site: row?.site ?? null }), rev: row?.rev ?? '' };
+  }
+
+  /**
+   * Builder autosave. Everything can be saved; the public page applies the plan. With `base`, the
+   * save only lands on the copy it was made from: a co-host's newer page is never overwritten unseen.
+   */
+  async save(user: AuthUser, eventId: string, { site: doc, base }: SaveSiteInput): Promise<SaveSiteResult> {
+    const event = await this.events.getOwned(user, eventId, 'edit');
     const ids = [...new Set(sectionAssetIds(doc))];
     if (ids.length) {
-      const owned = await this.db
+      // This invitation's photos, the host's library, or the co-host's own upload.
+      const usable = await this.db
         .select({ id: mediaAssets.id })
         .from(mediaAssets)
-        .where(and(inArray(mediaAssets.id, ids), eq(mediaAssets.userId, user.id)));
-      if (owned.length !== ids.length) throw new BadRequestException('One of the photos could not be found. Upload it again.');
+        .where(and(inArray(mediaAssets.id, ids), or(eq(mediaAssets.eventId, eventId), inArray(mediaAssets.userId, [event.userId, user.id]))));
+      if (usable.length !== ids.length) throw new BadRequestException('One of the photos could not be found. Upload it again.');
     }
-    const [row] = await this.db.update(events).set({ site: doc, updatedAt: new Date() }).where(eq(events.id, eventId)).returning({ updatedAt: events.updatedAt });
-    return { updatedAt: row!.updatedAt.toISOString() };
+    // The second test lets a retry through when the first try was saved but its answer got lost.
+    const unchanged = base === undefined ? undefined : or(eq(siteRev, base), sql`${events.site} = ${JSON.stringify(doc)}::jsonb`);
+    const [row] = await this.db
+      .update(events)
+      .set({ site: doc, updatedAt: new Date() })
+      .where(and(eq(events.id, eventId), unchanged))
+      .returning({ updatedAt: events.updatedAt, rev: siteRev });
+    if (!row) throw new ConflictException({ message: 'The website was changed on another device. Your last change was not saved.', details: await this.saved(event) });
+    await this.siteCache.forget(event.slug);
+    return { updatedAt: row.updatedAt.toISOString(), rev: row.rev };
   }
 
   /** Owner preview payload (not published yet, all sections, no access checks). */
@@ -143,12 +168,13 @@ export class SiteAdminService {
   }
 
   async setPassword(user: AuthUser, eventId: string, password: string | null) {
-    await this.events.getOwned(user, eventId, 'edit');
+    const event = await this.events.getOwned(user, eventId, 'edit');
     if (password) await this.entitlements.require(eventId, 'website_royale', 'Password-protected websites are part of Site Royale');
     await this.db
       .update(events)
       .set({ sitePasswordHash: password ? await hashPassword(password) : null })
       .where(eq(events.id, eventId));
+    await this.siteCache.forget(event.slug);
     return { hasPassword: Boolean(password) };
   }
 
@@ -188,18 +214,22 @@ export class SiteAdminService {
   }
 
   async addUpdate(user: AuthUser, eventId: string, input: SiteUpdateInput) {
-    const owned = await this.events.getOwned(user, eventId, 'guests');
-    await this.sites.forgetSite(owned.slug);
+    const event = await this.events.getOwned(user, eventId, 'guests');
     await this.entitlements.require(eventId, 'website_royale', 'Live updates are part of Site Royale');
-    if (input.pinned) await this.db.update(siteUpdates).set({ pinned: false }).where(eq(siteUpdates.eventId, eventId));
-    const [row] = await this.db.insert(siteUpdates).values({ eventId, text: input.text, pinned: input.pinned }).returning();
-    return { id: row!.id, text: row!.text, pinned: row!.pinned, createdAt: row!.createdAt.toISOString() };
+    // Together, so a failed insert never leaves the page with nothing pinned.
+    const row = await this.db.transaction(async (tx) => {
+      if (input.pinned) await tx.update(siteUpdates).set({ pinned: false }).where(and(eq(siteUpdates.eventId, eventId), eq(siteUpdates.pinned, true)));
+      const [added] = await tx.insert(siteUpdates).values({ eventId, text: input.text, pinned: input.pinned }).returning();
+      return added!;
+    });
+    await this.siteCache.forget(event.slug);
+    return { id: row.id, text: row.text, pinned: row.pinned, createdAt: row.createdAt.toISOString() };
   }
 
   async removeUpdate(user: AuthUser, eventId: string, updateId: string) {
-    const owned = await this.events.getOwned(user, eventId, 'guests');
-    await this.sites.forgetSite(owned.slug);
+    const event = await this.events.getOwned(user, eventId, 'guests');
     await this.db.delete(siteUpdates).where(and(eq(siteUpdates.id, updateId), eq(siteUpdates.eventId, eventId)));
+    await this.siteCache.forget(event.slug);
   }
 
   // ---------------- wishes & album moderation ----------------
@@ -210,39 +240,42 @@ export class SiteAdminService {
   }
 
   async setWishHidden(user: AuthUser, eventId: string, wishId: string, hidden: boolean) {
-    const owned = await this.events.getOwned(user, eventId, 'guests');
-    await this.sites.forgetSite(owned.slug);
+    const event = await this.events.getOwned(user, eventId, 'guests');
     const [row] = await this.db
       .update(siteWishes)
       .set({ hidden })
       .where(and(eq(siteWishes.id, wishId), eq(siteWishes.eventId, eventId)))
       .returning({ id: siteWishes.id });
     if (!row) throw new NotFoundException('Wish not found');
+    await this.siteCache.forget(event.slug);
     return { ok: true };
   }
 
-  /** Removes a guest's album photo (host moderation). */
+  /** Removes a guest's album photo (host or co-host moderation: the file belongs to the host's account). */
   async removeAlbumPhoto(user: AuthUser, eventId: string, assetId: string) {
-    await this.events.getOwned(user, eventId, 'guests');
+    const event = await this.events.getOwned(user, eventId, 'guests');
     const [asset] = await this.db.select().from(mediaAssets).where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.eventId, eventId)));
     if (!asset || asset.meta.source !== 'guest_album') throw new NotFoundException('Photo not found');
-    await this.media.remove(user, assetId);
+    await this.media.discard(asset);
+    await this.siteCache.forget(event.slug);
   }
 
   /** Shows guest photos on the photo wall (one, or every one still waiting). */
   async approveAlbum(user: AuthUser, eventId: string, assetIds: string[] | 'all') {
-    const owned = await this.events.getOwned(user, eventId, 'guests');
+    const event = await this.events.getOwned(user, eventId, 'guests');
     await this.db
       .update(mediaAssets)
       .set({ meta: sql`${mediaAssets.meta} || '{"approved": true}'::jsonb` })
       .where(
         and(
           eq(mediaAssets.eventId, eventId),
+          // "Approve all" means the ones on screen, not uploads still on their way.
+          eq(mediaAssets.ready, true),
           sql`${mediaAssets.meta}->>'source' = 'guest_album'`,
           assetIds === 'all' ? undefined : inArray(mediaAssets.id, assetIds),
         ),
       );
-    await this.sites.forgetSite(owned.slug);
+    await this.siteCache.forget(event.slug);
     return { ok: true };
   }
 

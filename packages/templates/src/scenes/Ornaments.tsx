@@ -83,7 +83,8 @@ export function Ambient({ kind, colors, glow, time, density = 1 }: { kind: Ambie
   return (
     <div aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
       {Array.from({ length: n }, (_, i) => {
-        const x = rnd(i, 1) * 100;
+        // Fireworks burst at the two sides, never over the names in the middle.
+        const x = spec.dir === 'burst' ? (i % 2 ? 78 : -14) + rnd(i, 1) * 14 : rnd(i, 1) * 100;
         const size = spec.size[0] + rnd(i, 2) * (spec.size[1] - spec.size[0]);
         const dur = spec.dur[0] + rnd(i, 3) * (spec.dur[1] - spec.dur[0]);
         const delay = rnd(i, 4) * dur;

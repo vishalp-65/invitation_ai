@@ -12,7 +12,7 @@ export function NewspaperLayout({ doc }: { doc: SiteDoc }) {
   const L = useLayoutData(doc);
   const k = useKit(doc, 'newspaper');
   const { content: c, t, fmt, fns, first } = L;
-  const today = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  const today = fmt.date.format(new Date());
   const head = k.text('np.head', `${L.title}: ${t(`${L.occasion} announced!`, `${L.occasion} की घोषणा!`)}`);
   const days = daysUntil(first?.startsAt);
   const [ref, seen] = useSeen<HTMLDivElement>('0px');
@@ -27,7 +27,8 @@ export function NewspaperLayout({ doc }: { doc: SiteDoc }) {
         </div>
         <h1 className="inv-display mt-2 text-center text-[clamp(2.4rem,11vw,5rem)] font-black leading-none tracking-tight">{k.text('np.mast')}</h1>
         <div className="mt-3 flex items-center justify-between border-y-2 border-current py-1.5 text-[0.7rem] uppercase tracking-[0.18em]">
-          <span>{today}</span>
+          {/* A cached page can be a day old; the phone's date then differs from the server's. */}
+          <span suppressHydrationWarning>{today}</span>
           <span className="hidden sm:inline">{k.text('np.edition')}</span>
           <span>☀ {k.text('np.weather')}</span>
         </div>

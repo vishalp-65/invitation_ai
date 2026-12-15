@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { shrinkImage } from '@/lib/shrink-image';
 import type { SiteSectionOf, SiteUpdateDto, SiteWishDto } from '@cardai/shared';
 import { Camera, Check, Copy, Gift, Heart, Radio, Send, Wallet } from 'lucide-react';
@@ -79,7 +80,7 @@ export function GiftsSection({ section }: { section: SiteSectionOf<'gifts'> }) {
               </a>
               <button
                 type="button"
-                onClick={() => navigator.clipboard.writeText(section.upiId!).then(() => setCopied(true))}
+                onClick={() => copyText(section.upiId!).then(setCopied)}
                 className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-current px-5 font-semibold"
               >
                 <Copy className="size-4" aria-hidden /> {copied ? t('Copied', 'कॉपी हुआ') : t('Copy UPI id', 'यूपीआई आईडी कॉपी करें')}
@@ -226,7 +227,8 @@ export function UpdatesSection({ section }: { section: SiteSectionOf<'updates'> 
     const tick = async () => {
       if (document.hidden) return;
       const r = await fetch(publicUrl('updates')).catch(() => null);
-      if (r?.ok && !stop) setItems(((await r.json()) as { items: SiteUpdateDto[] }).items);
+      const body = r?.ok ? ((await r.json().catch(() => null)) as { items: SiteUpdateDto[] } | null) : null;
+      if (body && !stop) setItems(body.items);
     };
     const id = setInterval(tick, 30_000);
     document.addEventListener('visibilitychange', tick);
@@ -342,10 +344,10 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => setPhotos(data.album), [data.album]);
 
-  async function upload(files: FileList) {
+  async function upload(files: File[]) {
     if (preview) return;
     setError('');
-    const list = [...files].slice(0, 10);
+    const list = files.slice(0, 10);
     for (const [i, file] of list.entries()) {
       setBusy(t(`Uploading ${i + 1} of ${list.length}…`, `${list.length} में से ${i + 1} अपलोड हो रही है…`));
       try {
@@ -378,7 +380,7 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
         <Camera className="size-9 text-[var(--inv-primary)]" aria-hidden />
         <p className="leading-relaxed">{section.note || t('Share the photos you clicked — everyone sees them here.', 'अपनी खींची तस्वीरें यहाँ साझा करें।')}</p>
         {!data.guest && <input className={field} autoComplete="name" autoCapitalize="words" maxLength={80} placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />}
-        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
+        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ''))} />
         <button
           type="button"
           disabled={Boolean(busy) || preview}

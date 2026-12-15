@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/load-error';
+import { ProgressBar, StatGrid } from '@/components/ui/stats';
 import { api } from '@/lib/api';
 import { qk, useEvent } from '@/lib/hooks';
 
@@ -37,7 +39,7 @@ export default function CheckInPage() {
   const qc = useQueryClient();
   const t = useTranslations('day');
   const { data: event } = useEvent(id);
-  const { data: guests } = useQuery({
+  const { data: guests, isError, refetch } = useQuery({
     queryKey: qk.guests(id),
     queryFn: () => api<{ items: GuestDto[] }>(`/events/${id}/guests`),
     select: (d) => d.items,
@@ -46,13 +48,17 @@ export default function CheckInPage() {
   const [q, setQ] = useState('');
   const [last, setLast] = useState<CheckInResult | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [sending, setSending] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const busy = useRef(false);
+  /** The pass in front of the camera: read again and again while it is held there, sent once. */
+  const scanned = useRef({ raw: '', at: 0 });
   const canScan = typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
   async function checkIn(body: { token?: string; guestId?: string; pax?: number; undo?: boolean }) {
     if (busy.current) return;
     busy.current = true;
+    setSending(true);
     try {
       const r = await api<CheckInResult>(`/events/${id}/checkin`, { method: 'POST', json: body });
       setLast(r);
@@ -66,7 +72,8 @@ export default function CheckInPage() {
       toast.error((err as Error).message);
       navigator.vibrate?.([60, 60, 60]);
     } finally {
-      setTimeout(() => (busy.current = false), 1200);
+      busy.current = false;
+      setSending(false);
     }
   }
 
@@ -80,16 +87,23 @@ export default function CheckInPage() {
     void (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (!video.current) return;
+        // Stopped while the permission question was open: let the camera go again.
+        if (stop || !video.current) return stream.getTracks().forEach((track) => track.stop());
         video.current.srcObject = stream;
         await video.current.play();
         while (!stop) {
           const codes = await detector.detect(video.current).catch(() => []);
           const raw = codes[0]?.rawValue;
-          if (raw && !busy.current) await checkIn({ token: raw });
+          const seen = scanned.current;
+          const held = raw === seen.raw && Date.now() - seen.at < 3000;
+          if (raw && (held || !busy.current)) {
+            scanned.current = { raw, at: Date.now() };
+            if (!held) await checkIn({ token: raw });
+          }
           await new Promise((r) => setTimeout(r, 250));
         }
       } catch {
+        if (stop) return;
         toast.error(t('noCamera'));
         setScanning(false);
       }
@@ -108,7 +122,7 @@ export default function CheckInPage() {
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
-      <Link href={`/dashboard/events/${id}?tab=guests`} className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-soft hover:text-ink">
+      <Link href={`/dashboard/events/${id}?tab=guests`} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink">
         <ChevronLeft className="size-3.5" aria-hidden /> {t('back')}
       </Link>
       <div>
@@ -118,20 +132,18 @@ export default function CheckInPage() {
         </p>
       </div>
 
-      <dl className="grid grid-cols-3 border-l border-t border-ink/10">
-        {(
-          [
-            [t('families'), `${arrived.length} / ${guests?.length ?? 0}`],
-            [t('people'), people],
-            [t('expected'), (guests ?? []).reduce((s, g) => s + Math.max(0, ...Object.values(g.rsvp).filter((r) => r.status !== 'no').map((r) => r.headcount)), 0)],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label} className="border-b border-r border-ink/10 px-4 py-3">
-            <dd className="font-display text-2xl tabular-nums">{value}</dd>
-            <dt className="font-mono text-[0.6875rem] text-ink-soft">{label}</dt>
-          </div>
-        ))}
-      </dl>
+      {!guests && isError && <LoadError onRetry={refetch} />}
+      {!guests && !isError && <div className="skeleton h-24" aria-busy />}
+      {guests && (<div>
+        <StatGrid
+          items={[
+            { label: t('families'), value: `${arrived.length} / ${guests.length}` },
+            { label: t('people'), value: people },
+            { label: t('expected'), value: guests.reduce((s, g) => s + Math.max(0, ...Object.values(g.rsvp).filter((r) => r.status !== 'no').map((r) => r.headcount)), 0) },
+          ]}
+        />
+        <ProgressBar className="mt-3" value={arrived.length} max={guests.length} label={t('families')} />
+      </div>)}
 
       {canScan && (
         <div className="flex flex-col gap-3">
@@ -139,12 +151,12 @@ export default function CheckInPage() {
             {scanning ? <CameraOff className="size-5" /> : <Camera className="size-5" />}
             {scanning ? t('stopScan') : t('scan')}
           </Button>
-          {scanning && <video ref={video} muted playsInline className="aspect-square w-full bg-black object-cover" />}
+          {scanning && <video ref={video} muted playsInline className="aspect-square w-full rounded-[var(--radius-card)] bg-black object-cover" />}
         </div>
       )}
 
       {last && (
-        <section className={`border p-4 ${last.alreadyCheckedIn ? 'border-gold/60 bg-gold/5' : 'border-leaf/50 bg-leaf/5'}`} aria-live="polite">
+        <section className={`rounded-[var(--radius-card)] border p-4 ${last.alreadyCheckedIn ? 'border-gold/60 bg-gold/5' : 'border-leaf/50 bg-leaf/5'}`} aria-live="polite">
           <p className="text-xl">{last.name}</p>
           <p className="text-sm text-ink-soft">
             {last.groupLabel ? `${last.groupLabel} · ` : ''}
@@ -153,14 +165,14 @@ export default function CheckInPage() {
           {last.checkedInAt ? (
             <div className="mt-3 flex items-center gap-2">
               <span className="text-sm">{t('with')}</span>
-              <Button size="icon" variant="line" aria-label={t('fewer')} onClick={() => void checkIn({ guestId: last.guestId, pax: Math.max(0, (last.checkedInPax ?? 1) - 1) })}>
+              <Button size="icon" variant="line" disabled={sending} aria-label={t('fewer')} onClick={() => void checkIn({ guestId: last.guestId, pax: Math.max(0, (last.checkedInPax ?? 1) - 1) })}>
                 <Minus className="size-4" />
               </Button>
-              <span className="w-8 text-center font-display text-2xl tabular-nums">{last.checkedInPax}</span>
-              <Button size="icon" variant="line" aria-label={t('more')} onClick={() => void checkIn({ guestId: last.guestId, pax: (last.checkedInPax ?? 0) + 1 })}>
+              <span className="w-8 text-center font-display text-2xl">{last.checkedInPax}</span>
+              <Button size="icon" variant="line" disabled={sending} aria-label={t('more')} onClick={() => void checkIn({ guestId: last.guestId, pax: (last.checkedInPax ?? 0) + 1 })}>
                 <Plus className="size-4" />
               </Button>
-              <Button size="sm" variant="quiet" className="ml-auto" onClick={() => void checkIn({ guestId: last.guestId, undo: true })}>
+              <Button size="sm" variant="quiet" className="ml-auto" disabled={sending} onClick={() => void checkIn({ guestId: last.guestId, undo: true })}>
                 <Undo2 className="size-4" /> {t('undo')}
               </Button>
             </div>
@@ -170,7 +182,7 @@ export default function CheckInPage() {
         </section>
       )}
 
-      <label className="flex items-center gap-2 border border-ink/15 px-3">
+      <label className="flex items-center gap-2 rounded-[var(--radius-control)] border border-ink/15 bg-surface px-3">
         <Search className="size-4 text-ink-soft" aria-hidden />
         <input
           className="h-12 flex-1 bg-transparent outline-none"
@@ -181,7 +193,7 @@ export default function CheckInPage() {
         />
       </label>
       {matches.length > 0 && (
-        <ul className="divide-y divide-ink/10 border border-ink/10">
+        <ul className="divide-y divide-ink/10 rounded-[var(--radius-card)] border border-ink/10 bg-surface">
           {matches.map((g) => (
             <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
@@ -189,10 +201,11 @@ export default function CheckInPage() {
                 <p className="truncate text-sm text-ink-soft">{g.groupLabel ?? g.phone ?? ''}</p>
               </div>
               {g.checkedInAt ? (
-                <span className="font-mono text-xs text-leaf">{t('arrivedN', { n: g.checkedInPax ?? 0 })}</span>
+                <span className="text-xs text-leaf">{t('arrivedN', { n: g.checkedInPax ?? 0 })}</span>
               ) : (
                 <Button
                   size="sm"
+                  disabled={sending}
                   onClick={() => {
                     setQ('');
                     void checkIn({ guestId: g.id });

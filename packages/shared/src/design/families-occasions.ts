@@ -396,5 +396,3 @@ const SPECS: Spec[] = [
 ];
 
 export const OCCASION_FAMILIES: DesignFamily[] = SPECS.map(family);
-/** Occasion → the free family made for it (its matching video / website design shares the id). */
-export const OCCASION_HEADLINERS: Record<string, string> = Object.fromEntries(SPECS.filter((s) => !s.premium).map((s) => [s.occ[0]!, s.id]));
