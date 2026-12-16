@@ -12,12 +12,33 @@ export interface PaymentGateway {
   createOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<GatewayOrder>;
   verifyCheckoutSignature(orderId: string, paymentId: string, signature: string): boolean;
   verifyWebhookSignature(rawBody: Buffer, signature: string): boolean;
-  /** Refunds a captured payment (paise). Returns the gateway's refund id. */
-  refund(paymentId: string, amountPaise: number, notes: Record<string, string>): Promise<{ id: string }>;
+  /**
+   * Refunds a captured payment (paise). Throws `GatewayRefusedError` only when the gateway said no;
+   * any other error means the refund may or may not have gone through.
+   */
+  refund(paymentId: string, amountPaise: number, notes: Record<string, string>): Promise<{ id: string; status?: GatewayRefund['status'] }>;
   /** Method used for a payment: upi, card, netbanking, wallet, emi, paylater. */
   paymentMethod(paymentId: string): Promise<string | null>;
   /** Every refund the gateway holds for a payment, oldest first (for reconciliation). */
   refundsOf(paymentId: string): Promise<GatewayRefund[]>;
+  /** Every try at paying an order, oldest first. */
+  paymentsOf(orderId: string): Promise<GatewayPayment[]>;
+  /** Takes an authorised payment; left alone, the gateway returns the money after a few days. */
+  capture(paymentId: string, amountPaise: number): Promise<void>;
+}
+
+/** The gateway answered and refused: nothing happened, so it is safe to undo or try again. */
+export class GatewayRefusedError extends Error {
+  override readonly name = 'GatewayRefusedError';
+}
+
+export interface GatewayPayment {
+  id: string;
+  status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed';
+  method: string | null;
+  /** Why it failed, worded by the gateway for customers. */
+  error: string | null;
+  createdAt: number;
 }
 
 export interface GatewayRefund {
@@ -25,6 +46,10 @@ export interface GatewayRefund {
   amountPaise: number;
   status: 'pending' | 'processed' | 'failed';
   createdAt: number;
+}
+
+interface RazorpayList<T> {
+  items?: T[];
 }
 
 /** Razorpay Orders API over plain fetch (no SDK needed). */
@@ -41,19 +66,35 @@ export class RazorpayGateway implements PaymentGateway {
     return this.keyId;
   }
 
-  async createOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<GatewayOrder> {
-    const res = await fetch('https://api.razorpay.com/v1/orders', {
-      method: 'POST',
+  /**
+   * One API call. A 4xx is a definite no (`GatewayRefusedError`); a timeout, a lost connection or a
+   * 5xx throws a plain Error, because the request may still have been carried out.
+   */
+  private async call<T>(path: string, opts: { body?: unknown; timeoutMs?: number } = {}): Promise<T> {
+    const res = await fetch(`https://api.razorpay.com/v1${path}`, {
+      method: opts.body === undefined ? 'GET' : 'POST',
       headers: {
         Authorization: `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`,
-        'Content-Type': 'application/json',
+        ...(opts.body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: JSON.stringify({ amount: amountPaise, currency: 'INR', receipt: receipt.slice(0, 40), notes }),
-      signal: AbortSignal.timeout(15_000),
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
     });
-    const body = (await res.json()) as { id?: string; amount?: number; error?: { description?: string } };
-    if (!res.ok || !body.id) throw new Error(`Razorpay order failed: ${body.error?.description ?? res.status}`);
-    return { id: body.id, amountPaise: body.amount ?? amountPaise };
+    const body = (await res.json().catch(() => null)) as (T & { error?: { description?: string } }) | null;
+    if (res.ok && body) return body;
+    const message = body?.error?.description ?? `Razorpay answered ${res.status}`;
+    if (res.status >= 400 && res.status < 500 && res.status !== 408) throw new GatewayRefusedError(message);
+    throw new Error(message);
+  }
+
+  async createOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<GatewayOrder> {
+    const o = await this.call<{ id: string; amount: number }>('/orders', {
+      // payment_capture: money is taken at once. Without it a payment can stay "authorised" and be
+      // returned days later, after we unlocked the plan.
+      body: { amount: amountPaise, currency: 'INR', receipt: receipt.slice(0, 40), notes, payment_capture: 1 },
+      timeoutMs: 15_000,
+    });
+    return { id: o.id, amountPaise: o.amount };
   }
 
   verifyCheckoutSignature(orderId: string, paymentId: string, signature: string): boolean {
@@ -65,37 +106,37 @@ export class RazorpayGateway implements PaymentGateway {
     return safeEqual(hmacSha256Hex(this.webhookSecret, rawBody), signature);
   }
 
-  private get auth() {
-    return `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`;
-  }
-
-  async refund(paymentId: string, amountPaise: number, notes: Record<string, string>): Promise<{ id: string }> {
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
-      method: 'POST',
-      headers: { Authorization: this.auth, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: amountPaise, speed: 'normal', notes }),
-      signal: AbortSignal.timeout(20_000),
+  refund(paymentId: string, amountPaise: number, notes: Record<string, string>) {
+    return this.call<{ id: string; status?: GatewayRefund['status'] }>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
+      body: { amount: amountPaise, speed: 'normal', notes },
+      timeoutMs: 20_000,
     });
-    const body = (await res.json()) as { id?: string; error?: { description?: string } };
-    if (!res.ok || !body.id) throw new Error(body.error?.description ?? `Razorpay refund failed (${res.status})`);
-    return { id: body.id };
   }
 
   async paymentMethod(paymentId: string): Promise<string | null> {
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: this.auth }, signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { method?: string };
-    return body.method ?? null;
+    return (await this.call<{ method?: string }>(`/payments/${encodeURIComponent(paymentId)}`)).method ?? null;
   }
 
   async refundsOf(paymentId: string): Promise<GatewayRefund[]> {
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refunds?count=100`, {
-      headers: { Authorization: this.auth },
-      signal: AbortSignal.timeout(10_000),
-    });
-    const body = (await res.json()) as { items?: Array<{ id: string; amount: number; status: GatewayRefund['status']; created_at: number }>; error?: { description?: string } };
-    if (!res.ok || !body.items) throw new Error(body.error?.description ?? `Razorpay refunds lookup failed (${res.status})`);
-    return body.items.map((r) => ({ id: r.id, amountPaise: r.amount, status: r.status, createdAt: r.created_at })).sort((a, b) => a.createdAt - b.createdAt);
+    const list = await this.call<RazorpayList<{ id: string; amount: number; status: GatewayRefund['status']; created_at: number }>>(
+      `/payments/${encodeURIComponent(paymentId)}/refunds?count=100`,
+    );
+    if (!list.items) throw new Error('Razorpay refunds lookup failed');
+    return list.items.map((r) => ({ id: r.id, amountPaise: r.amount, status: r.status, createdAt: r.created_at })).sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  async paymentsOf(orderId: string): Promise<GatewayPayment[]> {
+    const list = await this.call<RazorpayList<{ id: string; status: GatewayPayment['status']; method?: string; error_description?: string | null; created_at: number }>>(
+      `/orders/${encodeURIComponent(orderId)}/payments`,
+    );
+    if (!list.items) throw new Error('Razorpay payments lookup failed');
+    return list.items
+      .map((p) => ({ id: p.id, status: p.status, method: p.method ?? null, error: p.error_description ?? null, createdAt: p.created_at }))
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  async capture(paymentId: string, amountPaise: number): Promise<void> {
+    await this.call(`/payments/${encodeURIComponent(paymentId)}/capture`, { body: { amount: amountPaise, currency: 'INR' } });
   }
 }
 
@@ -127,6 +168,12 @@ export class MockGateway implements PaymentGateway {
   async refundsOf(): Promise<GatewayRefund[]> {
     return [];
   }
+
+  async paymentsOf(): Promise<GatewayPayment[]> {
+    return [];
+  }
+
+  async capture(): Promise<void> {}
 }
 
 /**
@@ -160,6 +207,12 @@ export class DisabledGateway implements PaymentGateway {
   async refundsOf(): Promise<GatewayRefund[]> {
     return [];
   }
+
+  async paymentsOf(): Promise<GatewayPayment[]> {
+    return [];
+  }
+
+  async capture(): Promise<void> {}
 }
 
 export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY');

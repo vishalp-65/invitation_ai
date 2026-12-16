@@ -66,12 +66,12 @@ export function SiteDesignTile({
         <span className="sr-only">{format === 'video' ? L('Video') : L('Website')}</span>
       </span>
       {premium && (
-        <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-wider text-white backdrop-blur">
+        <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[0.6875rem] uppercase tracking-wider text-white backdrop-blur">
           <Crown className="size-3 text-amber" aria-hidden /> {L('Premium')}
         </span>
       )}
       {selected && (
-        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-primary pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-on-primary">
+        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-primary pl-1.5 pr-2.5 font-mono text-[0.6875rem] uppercase tracking-wider text-on-primary">
           <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> {L('Selected')}
         </span>
       )}

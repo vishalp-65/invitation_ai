@@ -32,6 +32,32 @@ export class PaymentsController {
     return this.payments.verify(user, body);
   }
 
+  /** The signed-in person's payments, newest first. */
+  @Get('orders')
+  list(@CurrentUser() user: AuthUser) {
+    return this.payments.listOwn(user);
+  }
+
+  @Get('orders/:id')
+  get(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
+    return this.payments.getOwn(user, id);
+  }
+
+  /** Asks the gateway about an unpaid order. The payment page calls it while it waits. */
+  @Post('orders/:id/check')
+  @HttpCode(200)
+  @RateLimit({ limit: 60, windowSec: 600, by: 'user' })
+  check(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
+    return this.payments.checkOwn(user, id);
+  }
+
+  @Post('orders/:id/receipt')
+  @HttpCode(200)
+  @RateLimit({ limit: 5, windowSec: 600, by: 'user' })
+  receipt(@CurrentUser() user: AuthUser, @UuidParam('id') id: string) {
+    return this.payments.emailOwnReceipt(user, id);
+  }
+
   @Public()
   @SkipRateLimit()
   @Post('webhook/razorpay')
@@ -53,6 +79,15 @@ export class AdminPaymentsController {
   @RateLimit({ limit: 30, windowSec: 600, by: 'user' })
   resendReceipt(@UuidParam('id') id: string) {
     return this.payments.resendReceipt(id);
+  }
+
+  /** "The customer says they paid": ask Razorpay, and unlock the plan if they did. */
+  @Post(':id/check')
+  @HttpCode(200)
+  @AdminScopes('support')
+  @RateLimit({ limit: 60, windowSec: 600, by: 'user' })
+  check(@UuidParam('id') id: string) {
+    return this.payments.adminCheck(id);
   }
 
   /** Owners only: real money goes back to the customer. */

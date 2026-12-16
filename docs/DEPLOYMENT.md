@@ -186,7 +186,7 @@ docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env
 | Service | Set to |
 | --- | --- |
 | Google Cloud → OAuth client | Authorised redirect URI `https://noyta.in/api/auth/google/callback`, JS origin `https://noyta.in` |
-| Razorpay → Webhooks | `https://api.noyta.in/api/payments/webhook/razorpay` (secret = `RAZORPAY_WEBHOOK_SECRET`; events `payment.captured`, `order.paid`, `payment.failed`) |
+| Razorpay → Webhooks | `https://api.noyta.in/api/payments/webhook/razorpay` (secret = `RAZORPAY_WEBHOOK_SECRET`; events `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, `refund.failed`) |
 | Resend → Webhooks | `https://api.noyta.in/api/mail/webhooks/resend` (events `email.bounced`, `email.complained`), then put the signing secret in `RESEND_WEBHOOK_SECRET` and restart (below) |
 | WhatsApp (Meta) | see the next section |
 

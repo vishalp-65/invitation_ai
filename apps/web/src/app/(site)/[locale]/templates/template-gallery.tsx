@@ -386,7 +386,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={siteMode ? L('Search palace, garden, night, floral…') : L('Search diwali, haldi, shaadi, ganesha, maroon, floral…')}
-            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {q ? (

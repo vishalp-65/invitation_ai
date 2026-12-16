@@ -5,9 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { ArrowUpRight, Printer } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { ButtonLink } from '@/components/ui/button';
 import { LoadError } from '@/components/ui/load-error';
 import { StatGrid } from '@/components/ui/stats';
+import { OrdersTabs } from '@/features/checkout/payments-list';
 import { StatusPill, type Tone } from '@/features/event/panel-ui';
 import { api } from '@/lib/api';
 
@@ -46,6 +48,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day
 
 /** Printed-card orders placed from any invitation's Print tab. */
 export default function OrdersPage() {
+  const t = useTranslations('nav');
   const { data, isLoading, refetch } = useQuery({ queryKey: ['print-orders'], queryFn: () => api<PrintOrder[]>('/print/orders') });
 
   const open = data?.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length ?? 0;
@@ -54,9 +57,9 @@ export default function OrdersPage() {
 
   return (
     <div className="animate-fade-up">
-      <span className="kicker mb-5">Print</span>
-      <h1 className="page-title">Print orders</h1>
-      <p className="mt-2 max-w-2xl text-ink-soft">Printed cards you ordered from a partner press, newest first.</p>
+      <h1 className="page-title">{t('ordersShort')}</h1>
+      <OrdersTabs />
+      <p className="mt-6 max-w-2xl text-ink-soft">Printed cards you ordered from a partner press, newest first.</p>
 
       {isLoading && (
         <div className="mt-8 flex flex-col gap-2" aria-busy>

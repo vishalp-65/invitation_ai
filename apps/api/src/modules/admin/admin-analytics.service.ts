@@ -135,8 +135,8 @@ export class AdminAnalyticsService {
   }
 
   /**
-   * How each plan sells: people who opened the upgrade panel, started checkout, closed the payment
-   * window, hit an error, and paid — plus orders, net revenue, discounts and refunds per plan.
+   * How each plan sells: people who opened the upgrade panel, opened checkout, pressed Pay, closed the
+   * payment window, hit an error, and paid — plus orders, net revenue, discounts and refunds per plan.
    */
   plans(range: AnalyticsRange) {
     return this.store.cached(`plans:${range}`, async () => {
@@ -144,19 +144,23 @@ export class AdminAnalyticsService {
       const from = sql`now() - make_interval(days => ${days})`;
       const who = sql.raw(`coalesce(user_id::text, visitor_id)`);
       const [steps, panel, sold, reasons] = await Promise.all([
-        this.store.rows<{ code: string; started: string; dismissed: string; errors: string; couponTried: string }>(sql`
+        this.store.rows<{ code: string; opened: string; started: string; dismissed: string; errors: string; couponTried: string }>(sql`
           select props->>'product' as code,
+            count(distinct ${who}) filter (where name = 'checkout_view') as opened,
             count(distinct ${who}) filter (where name = 'checkout_start') as started,
             count(distinct ${who}) filter (where name = 'checkout_dismissed') as dismissed,
             count(distinct ${who}) filter (where name = 'checkout_error') as errors,
             count(distinct ${who}) filter (where name = 'checkout_start' and props->>'coupon' is not null) as "couponTried"
           from analytics_events
-          where created_at >= ${from} and name in ('checkout_start', 'checkout_dismissed', 'checkout_error') and props ? 'product'
+          where created_at >= ${from} and name in ('checkout_view', 'checkout_start', 'checkout_dismissed', 'checkout_error') and props ? 'product'
           group by 1`),
-        this.store.rows<{ viewed: string; coupon: string }>(sql`
+        this.store.rows<{ viewed: string; coupon: string; opened: string; pressed: string }>(sql`
           select count(distinct ${who}) filter (where name = 'upgrade_view') as viewed,
-                 count(distinct ${who}) filter (where name = 'coupon_applied') as coupon
-          from analytics_events where created_at >= ${from} and name in ('upgrade_view', 'coupon_applied')`),
+                 count(distinct ${who}) filter (where name = 'coupon_applied') as coupon,
+                 count(distinct ${who}) filter (where name = 'checkout_view') as opened,
+                 -- Quick buys in the editor skip the checkout page, so they don't count here.
+                 count(distinct ${who}) filter (where name = 'checkout_start' and path = '/dashboard/checkout') as pressed
+          from analytics_events where created_at >= ${from} and name in ('upgrade_view', 'coupon_applied', 'checkout_view', 'checkout_start')`),
         this.store.rows<{ code: string; orders: string; buyers: string; revenue: string; discount: string; couponOrders: string; refunds: string; abandoned: string; name: string | null }>(sql`
           select product_code as code,
             count(*) filter (where status in ('paid', 'refunded')) as orders,
@@ -185,6 +189,7 @@ export class AdminAnalyticsService {
           return {
             code,
             name: o?.name ?? null,
+            opened: n(a?.opened),
             started,
             dismissed: n(a?.dismissed),
             errors: n(a?.errors),
@@ -207,6 +212,8 @@ export class AdminAnalyticsService {
         range,
         viewedUpgrade: n(p?.viewed),
         appliedCoupon: n(p?.coupon),
+        openedCheckout: n(p?.opened),
+        pressedPay: n(p?.pressed),
         startedCheckout: items.reduce((t, i) => t + i.started, 0),
         paidOrders: items.reduce((t, i) => t + i.orders, 0),
         items,
@@ -233,6 +240,7 @@ export class AdminAnalyticsService {
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'review_link') as "askedFamily",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'share') as "shared",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'upgrade_nudge') as "tappedNudge",
+        count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'checkout_view') as "openedCheckout",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'checkout_start') as "startedCheckout",
         count(distinct coalesce(user_id::text, visitor_id)) filter (where name = 'purchase') as "paid"
       from analytics_events where created_at >= ${from}`);
@@ -250,7 +258,8 @@ export class AdminAnalyticsService {
       ['askedFamily', 'Asked family to review'],
       ['shared', 'Shared the invitation'],
       ['tappedNudge', 'Tapped an upgrade prompt'],
-      ['startedCheckout', 'Started checkout'],
+      ['openedCheckout', 'Opened checkout'],
+      ['startedCheckout', 'Pressed Pay'],
       ['paid', 'Paid'],
     ];
     return steps.map(([key, label]) => ({ key, label, count: n(r?.[key]) }));

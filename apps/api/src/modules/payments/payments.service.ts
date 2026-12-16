@@ -1,18 +1,34 @@
 import {
   and,
+  desc,
   designerEarnings,
   designerProfiles,
   entitlements,
   eq,
   events,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
   marketplaceTemplates,
   ne,
+  or,
   orders,
   sql,
   users,
   type Database,
 } from '@cardai/db';
-import { builtinPlanDef, DEFAULT_DESIGNER_REVENUE_SHARE_PCT, productName, type CheckoutDto, type Feature, type CreateOrderInput, type PlanDef, type VerifyPaymentInput } from '@cardai/shared';
+import {
+  DEFAULT_DESIGNER_REVENUE_SHARE_PCT,
+  planOwned,
+  type CheckoutConflict,
+  type CheckoutDto,
+  type CreateOrderInput,
+  type PaymentDto,
+  type PricedProduct,
+  type VerifyPaymentInput,
+} from '@cardai/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -32,51 +48,20 @@ import { MailService } from '../mail/mail.service.js';
 import { OffersService } from '../offers/offers.service.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService } from '../events/events.service.js';
-import { PAYMENT_GATEWAY, type GatewayOrder, type PaymentGateway } from './payment-gateway.js';
+import { paymentDto, soldName } from './payment-dto.js';
+import { GatewayRefusedError, PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway.js';
+import { revocationPlan, soldPlan, type SoldOrder } from './plans.js';
 
+type OrderRow = typeof orders.$inferSelect;
+
+/** An unpaid order this young is continued instead of replaced. Well under the 30-minute coupon hold. */
+const REUSE_ORDER_MS = 15 * 60_000;
+/** `refund_reason` of refunds we learned about from the gateway; the health check looks for it. */
+export const REFUND_FOUND_REASON = 'Recorded from Razorpay';
 /** `orders.refund_id` while a refund call is in flight: `pending:<epoch ms>` (legacy: bare `pending`). */
-const REFUND_CLAIM = 'pending';
-const REFUND_CLAIM_STALE_MS = 15 * 60_000;
-/** When a claim was taken; a legacy claim without a timestamp counts as long stale. */
-export const claimedAt = (refundId: string) => Number(refundId.split(':')[1]) || 0;
+export const REFUND_CLAIM = 'pending';
 
-type EntitlementRow = { feature: Feature; credits: number; orderId: string | null };
-export type RevocationStep = { feature: Feature; action: 'delete' } | { feature: Feature; action: 'update'; credits: number; orderId: string | null };
-
-type SoldOrder = { id: string; productCode: string; planSnapshot?: PlanSnapshot | null };
-type PlanSnapshot = { name: string; features: string[]; credits?: Record<string, number> };
-
-/** What an order unlocked: its stored snapshot, else the built-in plan (orders before snapshots). */
-export function soldPlan(o: SoldOrder): PlanDef | undefined {
-  return (o.planSnapshot as PlanDef | null | undefined) ?? builtinPlanDef(o.productCode);
-}
-
-/**
- * What a full refund of `refunded` takes back from the event's entitlement rows:
- * - its credits come off the shared row (never below zero);
- * - a feature is removed only when no other paid order of the event grants it and the row is not
- *   an admin grant (`order_id` null; a purchase on top of a grant keeps it null);
- * - a kept row that pointed at the refunded order is re-pointed at an order that still grants it.
- */
-export function revocationPlan(refunded: SoldOrder, otherPaid: SoldOrder[], rows: EntitlementRow[]): RevocationStep[] {
-  const product = soldPlan(refunded);
-  const steps: RevocationStep[] = [];
-  if (!product) return steps;
-  for (const feature of product.features) {
-    const row = rows.find((r) => r.feature === feature);
-    if (!row) continue;
-    const stillGranted = otherPaid.filter((o) => soldPlan(o)?.features.includes(feature));
-    const credits = Math.max(0, row.credits - (product.credits?.[feature] ?? 0));
-    const adminGrant = row.orderId === null;
-    if (!stillGranted.length && !adminGrant && credits === 0) {
-      steps.push({ feature, action: 'delete' });
-      continue;
-    }
-    const orderId = row.orderId === refunded.id ? (stillGranted[0]?.id ?? null) : row.orderId;
-    if (credits !== row.credits || orderId !== row.orderId) steps.push({ feature, action: 'update', credits, orderId });
-  }
-  return steps;
-}
+const conflict = (message: string, details: CheckoutConflict) => new ConflictException({ message, details });
 
 /** Retries a DB write a few times with a short backoff (for writes that must land after money moved). */
 export async function withRetry<T>(fn: () => PromiseLike<T>, attempts = 3, baseMs = 250): Promise<T> {
@@ -116,105 +101,266 @@ export class PaymentsService {
     const event = await this.events.getOwned(user, input.eventId);
     const product = await this.offers.product(input.productCode);
     if (product.disabled) throw new BadRequestException(`${product.name} is not available right now.`);
-    if (product.code === 'royale_upgrade' && !(await this.entitlements.has(event.id, 'website_premium'))) {
+
+    // Money may already be in from an earlier try whose result never reached us: never charge twice.
+    const paidId = await this.settleEarlierTries(user.id, event.id, product.code);
+    if (paidId) throw conflict('Your earlier payment for this went through. There is nothing more to pay.', { reason: 'already_paid', orderId: paidId });
+
+    const { features } = await this.entitlements.forEvent(event.id);
+    if (product.code === 'royale_upgrade' && !features.has('website_premium')) {
       throw new BadRequestException('The Royale upgrade is for invitations that already have Site Premium. Choose Site Royale instead.');
     }
-    if ((product.code === 'website_royale' || product.code === 'royale_upgrade') && (await this.entitlements.has(event.id, 'website_royale'))) {
-      throw new BadRequestException('This invitation already has Site Royale.');
-    }
-    const [me] = await this.db.select({ phone: users.phone, name: users.name }).from(users).where(eq(users.id, user.id));
+    if (planOwned(product, [...features])) throw new BadRequestException(`This invitation already has everything in ${product.name}.`);
 
-    // Price is always computed here (admin override -> running sale -> coupon), never trusted from the browser.
-    // One coupon checkout per user at a time, so parallel requests can't each pass the limit check.
-    const couponLock = input.couponCode ? `coupon:checkout:${user.id}:${input.couponCode.trim().toUpperCase()}` : null;
-    if (couponLock && !(await this.redis.set(couponLock, '1', 'EX', 15, 'NX'))) {
-      throw new ConflictException('Your checkout is already starting. Please wait a moment.');
-    }
-    try {
-      if (input.couponCode) await this.offers.releaseOwnHolds(user.id, input.couponCode);
-      return await this.startCheckout(user, input, event, product, me);
-    } finally {
-      if (couponLock) await this.redis.del(couponLock).catch(() => undefined);
-    }
-  }
-
-  private async startCheckout(
-    user: AuthUser,
-    input: CreateOrderInput,
-    event: { id: string; templateId: string },
-    product: Awaited<ReturnType<OffersService['product']>>,
-    me: { phone: string | null; name: string | null } | undefined,
-  ): Promise<CheckoutDto> {
-    const coupon = input.couponCode ? await this.offers.quote(user.id, input.couponCode, product.code) : null;
-    const amountPaise = coupon ? coupon.totalPaise : product.pricePaise;
-
-    const [order] = await this.db
-      .insert(orders)
-      .values({
-        userId: user.id,
-        eventId: event.id,
-        productCode: product.code,
-        amountPaise,
-        listPricePaise: product.basePricePaise,
-        discountPaise: product.basePricePaise - amountPaise,
-        couponCode: coupon?.code ?? null,
-        saleId: product.sale?.id ?? null,
-        provider: this.gateway.name,
-        templateId: event.templateId,
-        planSnapshot: await this.offers.planDef(product.code),
-      })
-      .returning();
-
-    let gw: GatewayOrder;
-    try {
-      gw = await this.gateway.createOrder(amountPaise, order!.id, { orderId: order!.id, eventId: event.id, product: product.code });
-      // Without the gateway id a payment could never be matched back to this order: retry, then give up cleanly.
-      await withRetry(() => this.db.update(orders).set({ providerOrderId: gw.id }).where(eq(orders.id, order!.id)));
-    } catch (err) {
-      this.logger.error({ err, orderId: order!.id }, 'Could not start checkout');
-      await this.db.update(orders).set({ status: 'failed' }).where(eq(orders.id, order!.id)).catch(() => undefined);
-      throw new ServiceUnavailableException('We could not start the payment right now. Please try again in a minute.');
-    }
-
+    const [me] = await this.db.select({ phone: users.phone, name: users.name, email: users.email }).from(users).where(eq(users.id, user.id));
+    const order = await this.openOrder(user.id, event, product, input);
     return {
-      orderId: order!.id,
+      orderId: order.id,
       provider: 'razorpay',
-      providerOrderId: gw.id,
+      providerOrderId: order.providerOrderId ?? (await this.openAtGateway(order)),
       keyId: this.gateway.publicKey,
-      amountPaise,
+      amountPaise: order.amountPaise,
       currency: 'INR',
       productName: product.name,
-      discountPaise: product.basePricePaise - amountPaise,
-      prefill: { contact: me?.phone ?? '', name: me?.name ?? undefined },
+      discountPaise: order.discountPaise,
+      prefill: { contact: me?.phone ?? '', name: me?.name ?? undefined, email: me?.email ?? undefined },
     };
   }
 
-  /** Called by the browser right after Checkout succeeds. The webhook is the backup path. */
+  /**
+   * The order row to pay: the same unpaid one when nothing changed since the last try, else a new
+   * one. Continuing an order matters for money: the gateway accepts one payment per order, so a
+   * second tab or a second click can't charge twice.
+   *
+   * The price is always computed here (admin override -> running sale -> coupon), never trusted from
+   * the browser.
+   */
+  private async openOrder(userId: string, event: { id: string; templateId: string }, product: PricedProduct, input: CreateOrderInput): Promise<OrderRow> {
+    const plan = await this.offers.planDef(product.code);
+    return this.db.transaction(async (tx) => {
+      if (input.couponCode) await this.offers.lockCoupon(input.couponCode, tx);
+      const coupon = input.couponCode ? await this.offers.quote(userId, input.couponCode, product.code, tx) : null;
+      const amountPaise = coupon ? coupon.totalPaise : product.pricePaise;
+      if (input.expectedPaise != null && amountPaise > input.expectedPaise) {
+        throw conflict('The price changed while this page was open. Please check the new total.', { reason: 'price_changed' });
+      }
+
+      const [open] = await tx
+        .select()
+        .from(orders)
+        .where(
+          and(
+            eq(orders.userId, userId),
+            eq(orders.eventId, event.id),
+            eq(orders.productCode, product.code),
+            eq(orders.status, 'created'),
+            eq(orders.provider, this.gateway.name),
+            eq(orders.amountPaise, amountPaise),
+            sql`${orders.couponCode} is not distinct from ${coupon?.code ?? null}::text`,
+            sql`${orders.planSnapshot} = ${JSON.stringify(plan)}::jsonb`,
+            isNotNull(orders.providerOrderId),
+            gte(orders.createdAt, new Date(Date.now() - REUSE_ORDER_MS)),
+          ),
+        )
+        .orderBy(desc(orders.createdAt))
+        .limit(1);
+      if (open) return open;
+
+      if (coupon) await this.offers.releaseOwnHolds(userId, coupon.code, tx);
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          userId,
+          eventId: event.id,
+          productCode: product.code,
+          amountPaise,
+          listPricePaise: product.basePricePaise,
+          discountPaise: product.basePricePaise - amountPaise,
+          couponCode: coupon?.code ?? null,
+          saleId: product.sale?.id ?? null,
+          provider: this.gateway.name,
+          templateId: event.templateId,
+          planSnapshot: plan,
+        })
+        .returning();
+      return order!;
+    });
+  }
+
+  /** Makes the gateway's order for ours and returns its id. */
+  private async openAtGateway(order: OrderRow): Promise<string> {
+    try {
+      const gw = await this.gateway.createOrder(order.amountPaise, order.id, { orderId: order.id, eventId: order.eventId, product: order.productCode });
+      // Without the gateway id a payment could never be matched back to this order: retry, then give up cleanly.
+      await withRetry(() => this.db.update(orders).set({ providerOrderId: gw.id }).where(eq(orders.id, order.id)));
+      return gw.id;
+    } catch (err) {
+      this.logger.error({ err, orderId: order.id }, 'Could not start checkout');
+      await this.db.update(orders).set({ status: 'failed' }).where(eq(orders.id, order.id)).catch(() => undefined);
+      throw new ServiceUnavailableException('We could not start the payment right now. Please try again in a minute.');
+    }
+  }
+
+  /** Asks the gateway about this person's latest unpaid tries at the same plan; returns one that was paid. */
+  private async settleEarlierTries(userId: string, eventId: string, productCode: string): Promise<string | null> {
+    const tries = await this.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          eq(orders.userId, userId),
+          eq(orders.eventId, eventId),
+          eq(orders.productCode, productCode),
+          inArray(orders.status, ['created', 'failed']),
+          eq(orders.provider, this.gateway.name),
+          isNotNull(orders.providerOrderId),
+          gte(orders.createdAt, new Date(Date.now() - 86_400_000)),
+        ),
+      )
+      .orderBy(desc(orders.createdAt))
+      .limit(3);
+    const paid = await Promise.all(
+      tries.map((o) =>
+        this.syncOrder(o).catch((err: Error) => {
+          // The gateway is slow or down: opening checkout is still the best we can do.
+          this.logger.warn({ err, orderId: o.id }, 'Could not check an earlier payment');
+          return false;
+        }),
+      ),
+    );
+    return tries[paid.indexOf(true)]?.id ?? null;
+  }
+
+  /**
+   * Asks the gateway what became of an unpaid order and records it: unlocks the plan when money
+   * came in (the browser was closed, the webhook was lost), or notes why the last try failed.
+   * Returns true when the order is paid now.
+   */
+  async syncOrder(order: Pick<OrderRow, 'id' | 'providerOrderId' | 'amountPaise'>): Promise<boolean> {
+    if (!order.providerOrderId) return false;
+    const payments = await this.gateway.paymentsOf(order.providerOrderId);
+    let good = payments.find((p) => p.status === 'captured');
+    if (!good) {
+      good = payments.find((p) => p.status === 'authorized');
+      if (good) await this.gateway.capture(good.id, order.amountPaise);
+    }
+    if (good) {
+      await this.fulfil(order.providerOrderId, good.id, good.method);
+      return true;
+    }
+    const last = payments.at(-1);
+    if (last?.status === 'failed') await this.recordFailure(order.providerOrderId, last.error, new Date(last.createdAt * 1000));
+    await this.db.update(orders).set({ gatewayCheckedAt: new Date() }).where(eq(orders.id, order.id));
+    return false;
+  }
+
+  /** Notes a declined try. The order stays payable, and one that is already paid is left alone. */
+  private async recordFailure(providerOrderId: string, reason: string | null | undefined, at: Date) {
+    await this.db
+      .update(orders)
+      .set({ failedAt: at, failureReason: reason?.slice(0, 300) ?? null })
+      .where(and(eq(orders.providerOrderId, providerOrderId), eq(orders.status, 'created'), or(isNull(orders.failedAt), lt(orders.failedAt, at))));
+  }
+
+  /** Called by the browser right after Checkout succeeds. The webhook and `syncOrder` are the backup paths. */
   async verify(user: AuthUser, input: VerifyPaymentInput) {
-    const [order] = await this.db.select().from(orders).where(eq(orders.id, input.orderId));
-    if (!order || order.userId !== user.id) throw new NotFoundException('Order not found');
-    if (order.providerOrderId !== input.razorpayOrderId) throw new BadRequestException('Order mismatch');
+    const order = await this.ownOrder(user, input.orderId);
+    if (!order.providerOrderId || order.providerOrderId !== input.razorpayOrderId) throw new BadRequestException('Order mismatch');
     if (!this.gateway.verifyCheckoutSignature(input.razorpayOrderId, input.razorpayPaymentId, input.razorpaySignature)) {
       throw new BadRequestException('Payment verification failed');
     }
     await this.fulfil(order.providerOrderId, input.razorpayPaymentId);
-    return { ok: true, eventId: order.eventId };
+    return { ok: true, orderId: order.id, eventId: order.eventId };
   }
+
+  // ---------------- The customer's own payments ----------------
+
+  private async ownOrder(user: AuthUser, id: string): Promise<OrderRow> {
+    const [order] = await this.db.select().from(orders).where(and(eq(orders.id, id), eq(orders.userId, user.id)));
+    if (!order) throw new NotFoundException('Payment not found');
+    return order;
+  }
+
+  /** Payments made, plus declined tries from the last 30 days. Checkouts merely opened are left out. */
+  async listOwn(user: AuthUser): Promise<{ items: PaymentDto[] }> {
+    const rows = await this.db
+      .select({ order: orders, title: events.title, deletedAt: events.deletedAt })
+      .from(orders)
+      .innerJoin(events, eq(events.id, orders.eventId))
+      .where(
+        and(
+          eq(orders.userId, user.id),
+          or(inArray(orders.status, ['paid', 'refunded']), and(eq(orders.status, 'created'), gte(orders.failedAt, new Date(Date.now() - 30 * 86_400_000)))),
+        ),
+      )
+      .orderBy(desc(orders.createdAt))
+      .limit(100);
+    return { items: rows.map((r) => paymentDto(r.order, r)) };
+  }
+
+  async getOwn(user: AuthUser, id: string): Promise<PaymentDto> {
+    const order = await this.ownOrder(user, id);
+    const [event] = await this.db.select({ title: events.title, deletedAt: events.deletedAt }).from(events).where(eq(events.id, order.eventId));
+    return paymentDto(order, event);
+  }
+
+  /** "Did my payment go through?": asks the gateway when we don't know yet, then answers. */
+  async checkOwn(user: AuthUser, id: string): Promise<PaymentDto> {
+    const order = await this.ownOrder(user, id);
+    if (order.status === 'created' || order.status === 'failed') {
+      await this.syncOrder(order).catch((err: Error) => this.logger.warn({ err, orderId: id }, 'Could not check a payment'));
+    }
+    return this.getOwn(user, id);
+  }
+
+  async emailOwnReceipt(user: AuthUser, id: string) {
+    const order = await this.ownOrder(user, id);
+    if (!order.paidAt) throw new BadRequestException('Only paid orders have a receipt');
+    const to = await this.mail.recipient(user.id);
+    if (!to) throw new BadRequestException('Add an email address in Settings to get receipts by email.');
+    // Once a minute at most: a double tap sends one.
+    await this.queueReceipt(order, `${order.id}-asked-${Math.floor(Date.now() / 60_000)}`);
+    return { to: to.email };
+  }
+
+  /** Admin: check one unpaid order with the gateway now. */
+  async adminCheck(orderId: string) {
+    const [order] = await this.db.select().from(orders).where(eq(orders.id, orderId));
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.status !== 'created' && order.status !== 'failed') throw new BadRequestException('This order is already settled.');
+    if (!order.providerOrderId) throw new BadRequestException('This checkout never reached Razorpay, so nothing was paid.');
+    try {
+      return { paid: await this.syncOrder(order) };
+    } catch (err) {
+      throw new ServiceUnavailableException(`Razorpay could not be checked: ${(err as Error).message}`);
+    }
+  }
+
+  // ---------------- Webhook ----------------
 
   async handleWebhook(rawBody: Buffer, signature: string | undefined) {
     if (!signature || !this.gateway.verifyWebhookSignature(rawBody, signature)) {
       await this.countWebhookFailure();
       throw new BadRequestException('Invalid signature');
     }
-    const payload = JSON.parse(rawBody.toString('utf8')) as {
+    const { event, payload } = JSON.parse(rawBody.toString('utf8')) as {
       event: string;
-      payload?: { payment?: { entity?: { id: string; order_id: string; method?: string } } };
+      payload?: {
+        payment?: { entity?: { id: string; order_id?: string | null; method?: string; error_description?: string | null; created_at?: number } };
+        refund?: { entity?: { id: string; payment_id: string } };
+      };
     };
-    const payment = payload.payload?.payment?.entity;
+    const payment = payload?.payment?.entity;
+    const refund = payload?.refund?.entity;
     try {
-      if ((payload.event === 'payment.captured' || payload.event === 'order.paid') && payment?.order_id) {
-        await this.fulfil(payment.order_id, payment.id);
-        if (payment.method) await this.db.update(orders).set({ paymentMethod: payment.method }).where(eq(orders.providerOrderId, payment.order_id));
+      if ((event === 'payment.captured' || event === 'order.paid') && payment?.order_id) {
+        await this.fulfil(payment.order_id, payment.id, payment.method);
+      } else if (event === 'payment.failed' && payment?.order_id) {
+        await this.recordFailure(payment.order_id, payment.error_description, payment.created_at ? new Date(payment.created_at * 1000) : new Date());
+      } else if (event.startsWith('refund.') && refund) {
+        const [order] = await this.db.select().from(orders).where(eq(orders.providerPaymentId, refund.payment_id));
+        // A refund being made from here right now records itself (or `reconcileRefunds` settles it).
+        if (order && !order.refundId?.startsWith(REFUND_CLAIM)) await this.settleRefunds(order);
       }
     } catch (err) {
       await this.countWebhookFailure();
@@ -252,11 +398,21 @@ export class PaymentsService {
       .returning({ id: orders.id });
     if (!claimed) throw new ConflictException('A refund for this order is already in progress.');
     let refundId: string;
+    let refundStatus: OrderRow['refundStatus'];
     try {
-      refundId = (await this.gateway.refund(order.providerPaymentId, amount, { orderId, reason: input.reason.slice(0, 200), by: adminId })).id;
+      const made = await this.gateway.refund(order.providerPaymentId, amount, { orderId, reason: input.reason.slice(0, 200), by: adminId });
+      refundId = made.id;
+      refundStatus = made.status ?? 'pending';
     } catch (err) {
+      if (!(err instanceof GatewayRefusedError)) {
+        // No answer: the refund may have gone through. Releasing the claim now could pay it twice.
+        this.logger.error({ err, orderId, amount }, 'Refund sent but not confirmed; left for reconciliation');
+        throw new ServiceUnavailableException(
+          'Razorpay did not answer, so this refund may or may not have gone through. It is checked automatically within 30 minutes. Do not refund again before then.',
+        );
+      }
       await this.db.update(orders).set({ refundId: order.refundId }).where(eq(orders.id, orderId));
-      throw new BadRequestException(`Refund failed: ${(err as Error).message}`);
+      throw new BadRequestException(`Refund failed: ${err.message}`);
     }
 
     const full = amount === left;
@@ -266,6 +422,7 @@ export class PaymentsService {
           .update(orders)
           .set({
             refundId,
+            refundStatus,
             refundedPaise: sql`${orders.refundedPaise} + ${amount}`,
             refundedAt: new Date(),
             refundReason: input.reason,
@@ -294,13 +451,7 @@ export class PaymentsService {
         this.logger.error({ err, orderId }, 'Refund recorded but revoking access failed');
       }
     }
-    const eventTitle = await this.eventTitle(order.eventId);
-    await this.mail.toUser(
-      order.userId,
-      'payment.refund',
-      (u) => ({ name: u.name, product: order.planSnapshot?.name ?? productName(order.productCode), eventTitle, amountPaise: amount, full, refundId }),
-      { key: `refund-${refundId}` },
-    );
+    await this.sendRefundMail(order, amount, full, refundId);
     this.logger.log(`Order ${orderId} refunded ${amount} paise (${full ? 'full' : 'partial'})`);
     return { ok: true, refundId, amountPaise: amount, full, revoked };
   }
@@ -331,56 +482,60 @@ export class PaymentsService {
   }
 
   /**
-   * Settles refund claims older than 15 minutes (a crash or DB error after the gateway call) from
-   * the gateway's refund list: records refunds it holds that we don't, or releases the claim.
-   * Access is never revoked here; that stays an admin decision. Run by the 10-minute ops check.
+   * Makes an order match the refunds the gateway holds for it: one made in the Razorpay dashboard,
+   * one whose answer we never got, or one the bank sent back (which makes the order paid again).
+   * Access is never touched here; that stays an admin decision. Returns nothing when the order
+   * changed meanwhile.
    */
-  async reconcileRefunds(): Promise<{ settled: Array<{ orderId: string; refundedPaise: number; recovered: boolean }>; failed: string[] }> {
-    const cutoff = Date.now() - REFUND_CLAIM_STALE_MS;
-    const claims = await this.db
-      .select({ id: orders.id, refundId: orders.refundId, providerPaymentId: orders.providerPaymentId, refundedPaise: orders.refundedPaise, amountPaise: orders.amountPaise })
-      .from(orders)
-      .where(sql`${orders.refundId} like ${`${REFUND_CLAIM}%`}`)
-      .limit(50);
-    const settled: Array<{ orderId: string; refundedPaise: number; recovered: boolean }> = [];
-    const failed: string[] = [];
-    for (const c of claims) {
-      const claim = c.refundId!;
-      if (claimedAt(claim) > cutoff || !c.providerPaymentId) continue;
-      try {
-        const live = (await this.gateway.refundsOf(c.providerPaymentId)).filter((r) => r.status !== 'failed');
-        const total = Math.min(c.amountPaise, live.reduce((sum, r) => sum + r.amountPaise, 0));
-        const latest = live.at(-1)?.id ?? null;
-        const recovered = total > c.refundedPaise;
-        const [row] = await this.db
-          .update(orders)
-          .set(
-            recovered
-              ? { refundId: latest, refundedPaise: total, refundedAt: new Date(), status: total >= c.amountPaise ? 'refunded' : 'paid' }
-              : { refundId: latest },
-          )
-          // Only if nobody touched the claim meanwhile.
-          .where(and(eq(orders.id, c.id), eq(orders.refundId, claim)))
-          .returning({ id: orders.id });
-        if (row) settled.push({ orderId: c.id, refundedPaise: total, recovered });
-      } catch (err) {
-        this.logger.error({ err, orderId: c.id }, 'Refund reconciliation failed');
-        failed.push(c.id);
+  async settleRefunds(order: OrderRow): Promise<{ orderId: string; refundedPaise: number; recovered: boolean } | undefined> {
+    const all = await this.gateway.refundsOf(order.providerPaymentId!);
+    const live = all.filter((r) => r.status !== 'failed');
+    const total = Math.min(order.amountPaise, live.reduce((sum, r) => sum + r.amountPaise, 0));
+    const refundId = live.at(-1)?.id ?? null;
+    const recovered = total > order.refundedPaise;
+    const full = total >= order.amountPaise;
+    const [row] = await this.db
+      .update(orders)
+      .set({
+        refundId,
+        refundStatus: all.at(-1)?.status ?? null,
+        ...(total !== order.refundedPaise ? { refundedPaise: total, status: full ? ('refunded' as const) : ('paid' as const) } : {}),
+        ...(recovered ? { refundedAt: new Date(), refundReason: REFUND_FOUND_REASON } : {}),
+      })
+      // Only if nobody else recorded a refund meanwhile.
+      .where(and(eq(orders.id, order.id), eq(orders.refundedPaise, order.refundedPaise), sql`${orders.refundId} is not distinct from ${order.refundId}::text`))
+      .returning({ id: orders.id });
+    if (!row) return undefined;
+    if (recovered) {
+      if (full && order.couponCode) {
+        await this.offers.releaseUse(order.couponCode).catch((err: Error) => this.logger.warn({ err, orderId: order.id }, 'Could not give the coupon use back'));
       }
+      await this.sendRefundMail(order, total - order.refundedPaise, full, refundId!);
+      this.logger.log(`Order ${order.id}: ${total} paise refunded, recorded from the gateway`);
     }
-    return { settled, failed };
+    return { orderId: order.id, refundedPaise: total, recovered };
+  }
+
+  private async sendRefundMail(order: OrderRow, amountPaise: number, full: boolean, refundId: string) {
+    const eventTitle = await this.eventTitle(order.eventId);
+    await this.mail.toUser(
+      order.userId,
+      'payment.refund',
+      (u) => ({ name: u.name, orderId: order.id, product: soldName(order), eventTitle, amountPaise, full, refundId }),
+      { key: `refund-${refundId}` },
+    );
   }
 
   /**
    * Idempotent: the conditional UPDATE ensures entitlements are granted exactly once even if the
    * browser callback and the webhook race each other.
    */
-  private async fulfil(providerOrderId: string, providerPaymentId: string) {
+  private async fulfil(providerOrderId: string, providerPaymentId: string, method?: string | null) {
     type Paid = { order: typeof orders.$inferSelect; earning?: { designerId: string; templateName: string; amountPaise: number } };
     const paid = await this.db.transaction(async (tx): Promise<Paid | undefined> => {
       const [order] = await tx
         .update(orders)
-        .set({ status: 'paid', providerPaymentId, paidAt: new Date() })
+        .set({ status: 'paid', providerPaymentId, paidAt: new Date(), failureReason: null, ...(method ? { paymentMethod: method } : {}) })
         // Only unpaid orders. A refunded order must never flip back to paid: the browser can resend its
         // still-valid Checkout signature and Razorpay retries webhooks, both long after a refund.
         // 'failed' stays allowed: an admin may cancel a checkout the customer then still paid.
@@ -456,7 +611,7 @@ export class PaymentsService {
   }
 
   private async queueReceipt(order: typeof orders.$inferSelect, key: string) {
-    const [eventTitle, product] = [await this.eventTitle(order.eventId), order.planSnapshot?.name ?? productName(order.productCode)];
+    const [eventTitle, product] = [await this.eventTitle(order.eventId), soldName(order)];
     await this.mail.toUser(
       order.userId,
       'payment.receipt',

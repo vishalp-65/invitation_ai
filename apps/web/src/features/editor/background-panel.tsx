@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { ImagePlus, Loader2, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { tip } from '@/components/ui/tooltip';
 import { useEventMedia } from '@/features/event/use-event-props';
@@ -41,6 +42,7 @@ interface Quota {
 
 function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: string) => void }) {
   const L = useL();
+  const tc = useTranslations('checkout');
   const qc = useQueryClient();
   const pack = usePrice('ai_backgrounds');
   const [prompt, setPrompt] = useState('');
@@ -70,7 +72,9 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
   async function buyPack() {
     setBuying(true);
     try {
-      if (await buy(event.id, 'ai_backgrounds')) {
+      const r = await buy(event.id, 'ai_backgrounds', { expectedPaise: pack.pricePaise });
+      if (r.status === 'pending') toast.info(tc('pendingToast'));
+      if (r.status === 'paid') {
         toast.success(`${pack.credits!.ai_background} more AI backgrounds added`);
         await qc.invalidateQueries({ queryKey: qk.aiQuota(event.id) });
         void qc.invalidateQueries({ queryKey: qk.event(event.id) });
@@ -117,7 +121,7 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
         </div>
       </div>
       {out ? (
-        <button type="button" onClick={buyPack} disabled={buying} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-sindoor font-medium text-white transition-colors hover:bg-sindoor-deep disabled:opacity-60">
+        <button type="button" onClick={buyPack} disabled={buying} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60">
           {buying ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
           Get {pack.credits!.ai_background} more for {formatINR(pack.pricePaise)}
         </button>

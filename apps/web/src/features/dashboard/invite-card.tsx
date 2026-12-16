@@ -4,6 +4,7 @@ import { DEFAULT_TIME_ZONE, getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { Check, Eye, Link2, Loader2, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
+import { copyText } from '@/lib/copy-text';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
@@ -21,13 +22,9 @@ export function InviteCard({ e }: { e: EventSummary }) {
   const days = e.firstStartsAt ? daysUntil(e.firstStartsAt, e.timezone) : null;
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(siteUrl(e.slug));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard blocked: the share button still works */
-    }
+    if (!(await copyText(siteUrl(e.slug)))) return; // the share button still works
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
   };
 
   return (

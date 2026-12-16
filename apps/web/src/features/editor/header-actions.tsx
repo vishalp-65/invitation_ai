@@ -99,10 +99,13 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
   const paidKeys = useEditor((s) => designPaidUses(s.doc, s.paidAllowance).keys.join(','));
   const needsUnlock = Boolean(paidKeys) && !event.features.includes('image_hd') && format !== 'print_pdf';
   const [buying, setBuying] = useState(false);
+  const tc = useTranslations('checkout');
   async function unlock() {
     setBuying(true);
     try {
-      if (await buy(event.id, 'card')) {
+      const r = await buy(event.id, 'card');
+      if (r.status === 'pending') toast.info(tc('pendingToast'));
+      if (r.status === 'paid') {
         await qc.invalidateQueries({ queryKey: qk.event(event.id) });
         toast.success(te('ready'));
       }

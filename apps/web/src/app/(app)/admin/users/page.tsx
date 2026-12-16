@@ -145,8 +145,8 @@ export default function AdminUsersPage() {
             { value: 'disabled', label: 'Disabled' },
           ]}
         />
-        <div className="flex min-w-0 flex-1 gap-2 xl:justify-end">
-          <label className="relative min-w-[180px] flex-1 xl:max-w-sm">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2 xl:flex-nowrap xl:justify-end">
+          <label className="relative min-w-[180px] flex-1 max-sm:basis-full xl:max-w-sm">
             <span className="sr-only">Search users</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or phone" className={`${controlClass} h-10 w-full pl-9 pr-3 text-sm`} />

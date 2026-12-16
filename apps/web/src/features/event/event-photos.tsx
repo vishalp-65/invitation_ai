@@ -176,7 +176,7 @@ export function EventPhotos({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-semibold">{L('Your photos')}</h3>
+          <h2 className="font-semibold">{L('Your photos')}</h2>
           <p className="mt-0.5 text-sm text-ink-soft">
             {compact
               ? L('Shown in your card, video and website.')
@@ -216,7 +216,7 @@ export function EventPhotos({
               />
             </button>
             {i === 0 && (
-              <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                 {L('Cover')}
               </span>
             )}
@@ -277,7 +277,7 @@ export function EventPhotos({
             >
               <ImagePlus className="size-5" aria-hidden />
               {L('Add photos')}
-              <span className="text-[10px] leading-tight max-sm:hidden">
+              <span className="text-[11px] leading-tight max-sm:hidden">
                 {L('or drop them here')}
               </span>
             </button>

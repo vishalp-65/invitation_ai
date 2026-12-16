@@ -467,9 +467,9 @@ export function Editor({ eventId }: { eventId: string }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="ml-1 min-w-0 flex-1">
-          <p className="truncate text-[0.95rem] leading-tight tracking-[-0.01em] sm:text-lg" lang={event.language}>
+          <h1 className="truncate text-[0.95rem] font-normal leading-tight tracking-[-0.01em] sm:text-lg" lang={event.language}>
             {L(event.title)}
-          </p>
+          </h1>
           <SaveBadge state={saveState} writing={writer.saving} onRetry={() => void save()} />
           <PaidBadge features={event.features} onUnlock={() => setDownload(true)} />
         </div>

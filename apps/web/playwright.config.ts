@@ -21,6 +21,8 @@ export default defineConfig({
     channel: process.env.E2E_CHANNEL ?? 'chrome',
     trace: 'retain-on-failure',
   },
+  // CI has no app running, so it starts one. Locally, point E2E_BASE_URL at yours.
+  webServer: process.env.CI ? { command: 'npm run dev', url: 'http://localhost:3000/login', timeout: 180_000 } : undefined,
   projects: [
     { name: 'unit', testMatch: /.*\.unit\.spec\.ts/ },
     { name: 'phone', testIgnore: /.*\.unit\.spec\.ts/, use: { ...devices['Pixel 7'], channel: process.env.E2E_CHANNEL ?? 'chrome' } },

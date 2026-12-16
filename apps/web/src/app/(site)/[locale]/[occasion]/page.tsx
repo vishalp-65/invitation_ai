@@ -225,7 +225,7 @@ export default async function OccasionLandingPage({ params }: Props) {
                       </div>
                       <span className="mt-2.5 flex items-center justify-between gap-2 text-sm">
                         <span className="truncate">{family}</span>
-                        {d.premium && <span className="font-mono text-[0.625rem] uppercase tracking-widest text-ink-soft">Premium</span>}
+                        {d.premium && <span className="font-mono text-[0.6875rem] uppercase tracking-widest text-ink-soft">Premium</span>}
                       </span>
                     </Link>
                   </li>

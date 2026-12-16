@@ -83,7 +83,7 @@ export function TemplateSearchBar({
             value={state.q}
             onChange={(e) => onChange({ ...state, q: e.target.value })}
             placeholder={L('Search: shaadi, ganesha, maroon, floral, nikah…')}
-            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {state.q && (

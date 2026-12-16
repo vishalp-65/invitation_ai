@@ -57,7 +57,7 @@ export function SystemBars() {
         </div>
       )}
       {maintenance && (
-        <div role="status" className="flex items-center justify-center gap-2 bg-marigold px-4 py-2 text-center text-sm font-medium text-[#1a1300]">
+        <div role="status" className="flex items-center justify-center gap-2 border-b border-black/15 bg-marigold px-4 py-2 text-center text-sm font-medium text-[#1a1300]">
           <Wrench className="size-4 shrink-0" aria-hidden />
           <span>{data?.flags?.maintenance.message || 'We are doing a quick upgrade. You can look around, but saving is paused for a few minutes. / थोड़ी देर के लिए रखरखाव चल रहा है।'}</span>
         </div>

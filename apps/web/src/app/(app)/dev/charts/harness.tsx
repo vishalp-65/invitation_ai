@@ -52,7 +52,7 @@ const REVENUE = {
   byTier: [],
 };
 
-const PLANS = { viewedUpgrade: 420, appliedCoupon: 60, startedCheckout: 130, paidOrders: 61, items: [], errorReasons: [{ reason: 'Payment was not completed in time', count: 9 }, { reason: 'Bank declined the payment', count: 4 }] };
+const PLANS = { viewedUpgrade: 420, appliedCoupon: 60, openedCheckout: 210, pressedPay: 118, startedCheckout: 130, paidOrders: 61, items: [], errorReasons: [{ reason: 'Payment was not completed in time', count: 9 }, { reason: 'Bank declined the payment', count: 4 }] };
 
 const SUMMARY: RsvpSummaryDto = {
   functions: [

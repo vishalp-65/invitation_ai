@@ -4,15 +4,16 @@ import type { LockedSiteDto } from '@cardai/shared';
 import { Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { postJson } from '@/features/site/utils';
+import { guestError, postJson } from '@/features/site/utils';
+import { siteT, type SiteWords } from '@/features/site/words';
 
 /** Password / guests-only gate for private websites (Site Royale). */
-export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }) {
+export function LockedSite({ slug, site, words }: { slug: string; site: LockedSiteDto; words?: SiteWords | null }) {
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const hi = site.language === 'hi';
+  const t = siteT(site.language, words);
 
   async function unlock(e: React.FormEvent) {
     e.preventDefault();
@@ -22,19 +23,20 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
     try {
       ({ key } = await postJson<{ key: string }>(`/api/public/events/${slug}/unlock`, { password }));
     } catch (err) {
-      const offline = (err as Error).name === 'NetworkError';
-      if (offline) setError(hi ? 'इंटरनेट कनेक्शन नहीं है, फिर कोशिश करें' : (err as Error).message);
-      else setError(hi ? 'पासवर्ड सही नहीं है' : 'That password is not right');
+      // Only a refusal means the password is wrong; too many tries or a fault on our side says so.
+      const { status } = err as { status?: number };
+      setError(status === 400 || status === 401 || status === 403 ? t('That password is not right', 'पासवर्ड सही नहीं है') : guestError(err, t));
       return;
     } finally {
       setBusy(false);
     }
-    document.cookie = `inv_k_${slug}=${key}; path=/i/${slug}; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+    // For the whole site: guests arrive on /i/<slug>, a short /s/<code> link or the family's own /<name>.
+    document.cookie = `inv_k_${slug}=${key}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
     router.refresh();
   }
 
   return (
-    <main id="main" className="grid min-h-svh place-items-center bg-[#083b52] px-6 py-16 text-center text-white">
+    <main id="main" lang={site.language} className="grid min-h-svh place-items-center bg-[#083b52] px-6 py-16 text-center text-white">
       <div className="w-full max-w-sm">
         {site.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -44,12 +46,12 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
         <h1 className="mt-4 text-3xl">{site.title}</h1>
         {site.locked === 'guests' ? (
           <p className="mt-3 text-white/80">
-            {hi ? 'यह निमंत्रण केवल आमंत्रित मेहमानों के लिए है। कृपया परिवार द्वारा भेजा गया अपना निजी लिंक खोलें।' : 'This invitation is for invited guests only. Please open the personal link the family sent you.'}
+            {t('This invitation is for invited guests only. Please open the personal link the family sent you.', 'यह निमंत्रण केवल आमंत्रित मेहमानों के लिए है। कृपया परिवार द्वारा भेजा गया अपना निजी लिंक खोलें।')}
           </p>
         ) : (
           <form onSubmit={unlock} className="mt-6 flex flex-col gap-3">
             <label htmlFor="pw" className="text-white/80">
-              {hi ? 'परिवार द्वारा दिया गया पासवर्ड लिखें' : 'Enter the password the family shared with you'}
+              {t('Enter the password the family shared with you', 'परिवार द्वारा दिया गया पासवर्ड लिखें')}
             </label>
             <input
               id="pw"
@@ -66,7 +68,7 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
               </p>
             )}
             <button type="submit" disabled={busy} className="h-12 rounded-lg bg-[#F2A900] font-semibold text-[#083b52] disabled:opacity-60">
-              {hi ? 'निमंत्रण खोलें' : 'Open invitation'}
+              {t('Open invitation', 'निमंत्रण खोलें')}
             </button>
           </form>
         )}

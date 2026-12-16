@@ -140,7 +140,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <nav className="thin-scroll flex flex-1 flex-col overflow-y-auto px-3 pb-4" aria-label="Admin">
           {groups.map((g) => (
             <div key={g.label} className="flex flex-col gap-0.5">
-              <p className="px-3 pb-1.5 pt-5 text-xs text-ink-soft/80">{g.label}</p>
+              <p className="px-3 pb-1.5 pt-5 text-xs text-ink-soft">{g.label}</p>
               {g.items.map(({ href, label, icon: Icon }) => {
                 const on = active(href);
                 return (

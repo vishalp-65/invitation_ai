@@ -12,8 +12,9 @@ export const webUrl = (max = 500) => z.url({ protocol: /^https?$/, error: 'Enter
 export const phoneSchema = z
   .string()
   .trim()
-  .transform((v) => v.replace(/[\s-]/g, ''))
-  .transform((v) => (/^[6-9]\d{9}$/.test(v) ? `+91${v}` : v))
+  .transform((v) => v.replace(/[\s().-]/g, '').replace(/^00(?=[1-9])/, '+'))
+  // Indian mobiles as people type them: 98765 43210, 098765 43210, 91 98765 43210, +91 098765 43210.
+  .transform((v) => v.replace(/^(?:\+?91)?0?([6-9]\d{9})$/, '+91$1'))
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Enter a valid mobile number'));
 
 /** Normalised (trimmed, lower-cased) email address. */

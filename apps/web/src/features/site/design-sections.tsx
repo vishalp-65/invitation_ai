@@ -412,7 +412,7 @@ export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
             <p className="inv-script mt-3 text-2xl opacity-80">{t('Tap to open', 'खोलें')}</p>
           </Reveal>
         ) : (
-          <div id={`${section.id}-form`} className="inv-enter mt-8 text-left" style={delay(0)}>
+          <div id={`${section.id}-form`} className="inv-enter mt-8 text-start" style={delay(0)}>
             <RsvpForm />
           </div>
         )}

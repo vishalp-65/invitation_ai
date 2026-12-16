@@ -3,9 +3,10 @@
 import { getLanguage, getSiteDesign, RTL_LANGUAGES, siteEditFonts, siteMusicUrl, type LanguageCode, type PublicSiteDto, type SiteDoc } from '@cardai/shared';
 import { EditsProvider } from './edits';
 import { Ambient, Divider } from '@cardai/templates/scenes';
-import { CalendarHeart, Languages, MapPin, Music2, Pause, Share2 } from 'lucide-react';
+import { CalendarHeart, Check, Languages, MapPin, Music2, Pause, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { preconnect } from 'react-dom';
+import { copyText } from '@/lib/copy-text';
 import { BrandBar, BrandFooter, CappedNote } from './brand';
 import { safeHref, SiteProvider } from './context';
 import { EntryPass, SaveTheDateRibbon } from './interactive';
@@ -20,22 +21,10 @@ import dynamic from 'next/dynamic';
 
 // Layout designs (stories, premiere, chat, scrapbook) load only on pages that use one.
 const LayoutView = dynamic(() => import('./layouts').then((m) => m.LayoutView));
+import { loadSiteWords, siteT, type SiteWords } from './words';
 import { bandVars, googleFontsHref, siteVars } from './theme';
 import './scenes.css';
 import './site.css';
-
-const OPEN_LABEL: Record<string, string> = {
-  hi: 'निमंत्रण खोलें',
-  mr: 'निमंत्रण उघडा',
-  gu: 'આમંત્રણ ખોલો',
-  bn: 'আমন্ত্রণ খুলুন',
-  ta: 'அழைப்பைத் திறக்கவும்',
-  te: 'ఆహ్వానం తెరవండి',
-  kn: 'ಆಹ್ವಾನ ತೆರೆಯಿರಿ',
-  ml: 'ക്ഷണം തുറക്കുക',
-  pa: 'ਸੱਦਾ ਖੋਲ੍ਹੋ',
-  ur: 'دعوت نامہ کھولیں',
-};
 
 /**
  * The invitation website. Same component for the public page and the builder preview
@@ -50,6 +39,7 @@ export function SiteRenderer({
   replayKey = 0,
   liveNow,
   editing = false,
+  words: sentWords,
 }: {
   data: PublicSiteDto;
   doc?: SiteDoc;
@@ -61,6 +51,8 @@ export function SiteRenderer({
   liveNow?: number;
   /** Builder canvas: hidden elements show faded so they can be picked again. */
   editing?: boolean;
+  /** The page's own text in the invitation's language, sent by the server; other languages load when shown. */
+  words?: SiteWords | null;
 }) {
   const doc = docOverride ?? data.site;
   const [useAlt, setUseAlt] = useState(false);
@@ -68,6 +60,19 @@ export function SiteRenderer({
   const language = useAlt && alt ? alt.language : data.event.language;
   const content = useAlt && alt ? alt.content : data.event.content;
   const lang = getLanguage(language);
+  const [allWords, setAllWords] = useState<Record<string, SiteWords | null>>(() => (sentWords ? { [data.event.language]: sentWords } : {}));
+  const words = allWords[language];
+  useEffect(() => {
+    if (words !== undefined) return;
+    let on = true;
+    void loadSiteWords(language)
+      .then((w) => on && setAllWords((all) => ({ ...all, [language]: w })))
+      .catch(() => undefined); // the page still reads in English
+    return () => {
+      on = false;
+    };
+  }, [language, words]);
+  const t = siteT(language, words);
   const level = useEffectiveMotion(doc.motion.level);
   // Builder preview shows the page straight away; the opening plays when the host taps Replay.
   const openingKind = preview && replayKey === 0 ? 'none' : doc.opening.kind;
@@ -208,11 +213,15 @@ export function SiteRenderer({
 
   const music = useMemo(() => ({ available: hasMusic, playing, toggle: toggleMusic }), [hasMusic, playing, toggleMusic]);
 
+  const [linkCopied, setLinkCopied] = useState(false);
   async function share() {
     const url = data.shortUrl;
     const text = `${data.event.title}`;
     if (navigator.share) await navigator.share({ title: text, url }).catch(() => undefined);
-    else await navigator.clipboard.writeText(url).catch(() => undefined);
+    else if (await copyText(url)) {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1800);
+    }
   }
 
   const branding = data.features.branding;
@@ -222,7 +231,7 @@ export function SiteRenderer({
   return (
     <MotionContext.Provider value={level}>
       <MusicProvider value={music}>
-      <SiteProvider data={ctxData} content={content} language={language} guestToken={guestToken} accessKey={accessKey} preview={preview}>
+      <SiteProvider data={ctxData} content={content} language={language} guestToken={guestToken} accessKey={accessKey} preview={preview} words={words}>
       <EditsProvider edits={doc.edits} assets={data.media.assets} texts={!(useAlt && alt)}>
         <link rel="stylesheet" href={fontsHref} />
         <div
@@ -238,7 +247,7 @@ export function SiteRenderer({
             names={names}
             connector={content.connector}
             kind={openingKind}
-            label={doc.opening.label || OPEN_LABEL[language] || 'Open invitation'}
+            label={doc.opening.label || t('Open invitation', 'निमंत्रण खोलें')}
             greeting={greeting}
             title={content.headline || data.event.title}
             monogram={monogram}
@@ -367,7 +376,7 @@ export function SiteRenderer({
             >
               {has('rsvp') && data.features.rsvp && (
                 <a href="#rsvp" className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold hover:bg-white/10">
-                  <CalendarHeart className="size-4" aria-hidden /> RSVP
+                  <CalendarHeart className="size-4" aria-hidden /> {t('RSVP', 'RSVP')}
                 </a>
               )}
               {first && (
@@ -377,11 +386,12 @@ export function SiteRenderer({
                   rel="noopener"
                   className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold hover:bg-white/10"
                 >
-                  <MapPin className="size-4" aria-hidden /> {language === 'hi' ? 'स्थान' : 'Venue'}
+                  <MapPin className="size-4" aria-hidden /> {t('Venue', 'स्थान')}
                 </a>
               )}
               <button type="button" onClick={share} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold hover:bg-white/10">
-                <Share2 className="size-4" aria-hidden /> {language === 'hi' ? 'भेजें' : 'Share'}
+                {linkCopied ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
+                <span aria-live="polite">{linkCopied ? t('Link copied', 'लिंक कॉपी हुआ') : t('Share', 'भेजें')}</span>
               </button>
             </nav>
           )}

@@ -580,7 +580,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{event.title}</p>
+          <h1 className="truncate text-base font-medium">{event.title}</h1>
           <p className="flex items-center gap-1.5 text-xs text-ink-soft" aria-live="polite">
             {save === 'saved' ? <Check className="size-3.5" aria-hidden /> : <CloudUpload className="size-3.5" aria-hidden />}
             {saveLabel}
@@ -596,11 +596,12 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
           </Button>
         </div>
         <div className="seg" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
+          <button type="button" aria-label="Edit" aria-pressed={editing} onClick={() => setEditing(true)}>
             <MousePointer2 className="size-3.5" aria-hidden /> <span className="max-sm:hidden">Edit</span>
           </button>
           <button
             type="button"
+            aria-label="Preview"
             aria-pressed={!editing}
             onClick={() => {
               setEditing(false);
@@ -743,7 +744,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
                 <button type="button" onClick={() => add(t)} className="flex h-full w-full flex-col rounded-xl border border-ink/10 bg-ink/[0.03] p-3 text-left hover:border-ink/30">
                   <span className="flex items-center gap-1.5 font-medium">
                     {SECTION_INFO[t].label}
-                    {!tierAtLeast(tier, needs) && <span className="rounded-lg bg-marigold/20 px-1.5 text-[10px] font-medium uppercase tracking-wide">{needs === 'royale' ? 'Royale' : 'Premium'}</span>}
+                    {!tierAtLeast(tier, needs) && <span className="rounded-lg bg-marigold/20 px-1.5 text-[11px] font-medium uppercase tracking-wide">{needs === 'royale' ? 'Royale' : 'Premium'}</span>}
                     {used && <span className="text-xs font-normal text-ink-soft">· added</span>}
                   </span>
                   <span className="text-sm text-ink-soft">{SECTION_INFO[t].help}</span>

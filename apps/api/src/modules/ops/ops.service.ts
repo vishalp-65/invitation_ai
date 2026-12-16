@@ -7,7 +7,8 @@ import type { Queue } from 'bullmq';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { MailService } from '../mail/mail.service.js';
-import { PaymentsService } from '../payments/payments.service.js';
+import { PaymentWatchService } from '../payments/payment-watch.service.js';
+import { REFUND_FOUND_REASON } from '../payments/payments.service.js';
 import { WhatsAppClient } from '../whatsapp/whatsapp.client.js';
 
 export type OpsJob = { type: 'check' } | { type: 'digest' } | { type: 'nightly' } | { type: 'followups' };
@@ -49,7 +50,7 @@ export class OpsService implements OnApplicationBootstrap {
     @Inject(STORAGE) private readonly storage: S3Storage,
     private readonly mail: MailService,
     private readonly whatsapp: WhatsAppClient,
-    private readonly payments: PaymentsService,
+    private readonly payments: PaymentWatchService,
     @InjectQueue(QUEUES.ops) private readonly queue: Queue<OpsJob>,
   ) {}
 
@@ -122,17 +123,7 @@ export class OpsService implements OnApplicationBootstrap {
       this.logger.error(`Refund reconciliation crashed: ${err.message}`);
       return { settled: [], failed: ['(all)'] };
     });
-    const recovered = refunds.settled.filter((r) => r.recovered);
-    if (recovered.length) {
-      alerts.push({
-        kind: 'refund-reconciled',
-        severity: 'warn',
-        title: `${recovered.length} refund(s) recovered from Razorpay`,
-        detail: `Razorpay held refunds that were not saved here. They are recorded now. Access was not revoked: check these orders and revoke by hand if needed.`,
-        actions: ['Open Orders and review the listed orders'],
-        data: { orders: recovered.map((r) => r.orderId) },
-      });
-    }
+    alerts.push(...(await this.checkMoney()));
     if (refunds.failed.length) {
       alerts.push({
         kind: 'refund-reconcile-failed',
@@ -206,6 +197,69 @@ export class OpsService implements OnApplicationBootstrap {
       });
     }
     for (const a of alerts) await this.raise(a);
+    return alerts;
+  }
+
+  /** Payments that need a person to look, after unpaid orders were matched with the gateway. */
+  private async checkMoney(): Promise<Alert[]> {
+    const open = await this.payments.reconcileOpenOrders().catch((err: Error) => {
+      this.logger.error(`Payment reconciliation crashed: ${err.message}`);
+      return { recovered: [] as string[], failed: 1 };
+    });
+    // After the check above, so nobody whose money did arrive is told that it failed.
+    await this.payments.mailFailures().catch((err: Error) => this.logger.error(`Failed-payment mails crashed: ${err.message}`));
+    const [found, returned, twice] = await Promise.all([
+      this.rows<{ id: string }>(sql`select id from orders where refund_reason = ${REFUND_FOUND_REASON} and refunded_at >= now() - interval '2 hours'`),
+      this.rows<{ id: string }>(sql`select id from orders where refund_status = 'failed'`),
+      // The same one-time plan (not a credit pack) paid twice for one invitation: two devices, or a very late payment.
+      this.rows<{ id: string }>(sql`
+        select o.id from orders o
+        where o.status = 'paid' and o.paid_at >= now() - interval '2 hours' and exists (select 1 from jsonb_array_elements_text(o.plan_snapshot->'features') f where o.plan_snapshot->'credits'->f is null)
+          and exists (select 1 from orders p where p.event_id = o.event_id and p.product_code = o.product_code and p.id <> o.id and p.status = 'paid' and p.paid_at < o.paid_at)`),
+    ]);
+    const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+    const list = (what: string[]) => what.map((id) => id.slice(0, 8)).join(', ');
+    const alerts: Alert[] = [];
+    if (open.recovered.length) {
+      alerts.push({
+        kind: 'payments-recovered',
+        severity: 'critical',
+        title: `${open.recovered.length} payment(s) reached us only by checking Razorpay`,
+        detail: `Customers paid, but neither their browser nor the webhook told us. Their plans are unlocked now (orders ${list(open.recovered)}). The webhook is probably not arriving.`,
+        actions: ['Check the webhook address and its recent deliveries in the Razorpay dashboard'],
+        data: { orders: open.recovered },
+      });
+    }
+    if (found.length) {
+      alerts.push({
+        kind: 'refund-reconciled',
+        severity: 'warn',
+        title: `${found.length} refund(s) recorded from Razorpay`,
+        detail: `These refunds were made in the Razorpay dashboard, or Razorpay's answer got lost (orders ${list(ids(found))}). The customers were emailed. Access was not removed.`,
+        actions: ['Open Orders, review them, and remove access by hand if needed'],
+        data: { orders: ids(found) },
+      });
+    }
+    if (returned.length) {
+      alerts.push({
+        kind: 'refund-failed',
+        severity: 'critical',
+        title: `${returned.length} refund(s) failed at the bank`,
+        detail: `The money came back to Razorpay, so these customers have not been paid (orders ${list(ids(returned))}).`,
+        actions: ['Open the order and refund again, or pay the customer another way'],
+        data: { orders: ids(returned) },
+      });
+    }
+    if (twice.length) {
+      alerts.push({
+        kind: 'paid-twice',
+        severity: 'warn',
+        title: `${twice.length} plan(s) paid for twice`,
+        detail: `The same plan was paid twice for one invitation (orders ${list(ids(twice))}).`,
+        actions: ['Refund the second payment, without removing access'],
+        data: { orders: ids(twice) },
+      });
+    }
     return alerts;
   }
 

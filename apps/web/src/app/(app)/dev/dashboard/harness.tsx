@@ -1,6 +1,6 @@
 'use client';
 
-import { eventSettingsSchema, INSIGHT_DAYS, type EventInsightsDto, type InsightDays } from '@cardai/shared';
+import { eventSettingsSchema, INSIGHT_DAYS, PRODUCTS, type EventInsightsDto, type InsightDays, type PaymentDto } from '@cardai/shared';
 import { sampleSiteData } from '@/features/site/sample-site';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
@@ -13,6 +13,9 @@ import DesignerPage from '../../designer/page';
 import GuestsPage from '../../dashboard/guests/page';
 import OrdersPage from '../../dashboard/orders/page';
 import DashboardPage from '../../dashboard/page';
+import { CheckoutPage } from '@/features/checkout/checkout-page';
+import { PaymentPage } from '@/features/checkout/payment-page';
+import { PaymentsList } from '@/features/checkout/payments-list';
 import SettingsPage from '../../dashboard/settings/page';
 
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -93,10 +96,31 @@ const GIFTS = {
   items: [['Meera Joshi', 5100, 'upi'], ['Karan Mehta', 2100, 'cash'], ['Nisha Rao', null, 'gift']].map(([name, amount, method], i) => ({ id: `s${i}`, guestId: null, name, phone: null, amount, method, note: i === 2 ? 'Silver bowl set' : null, source: i ? 'host' : 'guest', thankedAt: i ? null : iso(-1), wishId: null, createdAt: iso(-i) })),
 };
 const MEMBERS = { items: [['Rohan Verma', 'editor', true], [null, 'guests', false]].map(([name, role, accepted], i) => ({ id: `m${i}`, email: `family${i}@example.test`, name, role, accepted, createdAt: iso(-i) })) };
-const PAGES: Record<string, () => React.ReactNode> = { checkin: CheckInPage, designer: DesignerPage, guests: GuestsPage, orders: OrdersPage, settings: SettingsPage };
+const PAYMENTS: PaymentDto[] = (
+  [
+    ['paid', 'combo', 'Complete', 119900, 0],
+    ['failed', 'video', 'Video Invite', 24900, 0],
+    ['open', 'website', 'Site Premium', 59900, 0],
+    ['partly_refunded', 'card', 'Image Card', 7900, 3900],
+    ['refunded', 'print', 'Print-ready PDF', 9900, 9900],
+  ] as const
+).map(([state, productCode, productName, list, refundedPaise], i) => {
+  const off = i === 0 ? 24000 : 0;
+  const paid = state !== 'failed' && state !== 'open';
+  return {
+    id: `${state}-9b2f6c1e`, eventId: 'dev', eventTitle: EVENT.title, eventExists: i !== 4, productCode, productName, features: [...PRODUCTS[productCode].features], credits: PRODUCTS[productCode].credits ?? {}, state,
+    listPricePaise: list, discountPaise: off, couponCode: off ? 'SHAADI20' : null, amountPaise: list - off, refundedPaise, refundedAt: refundedPaise ? iso(-1) : null, refundStatus: refundedPaise ? 'processed' : null,
+    method: paid ? 'upi' : null, paymentId: paid ? 'pay_PQ8x2LmN0aBc' : null, failureReason: state === 'failed' ? 'Your payment was declined by the bank.' : null, createdAt: iso(-i * 3), paidAt: paid ? iso(-i * 3) : null,
+  };
+});
+/** `?page=payment&state=paid|failed|open|partly_refunded|refunded` (`&new=1`: just back from paying). */
+const PaymentSample = () => <PaymentPage id={`${useSearchParams().get('state') ?? 'paid'}-9b2f6c1e`} />;
+
+const PAGES: Record<string, () => React.ReactNode> = { checkout: CheckoutPage, payment: PaymentSample, payments: PaymentsList, checkin: CheckInPage, designer: DesignerPage, guests: GuestsPage, orders: OrdersPage, settings: SettingsPage };
 
 /**
  * Internal QA page: the dashboard against stubbed data (no backend or sign-in needed).
+ * `?page=checkout&event=dev&plan=combo` is the checkout, `?page=payments` and `?page=payment` what comes after it.
  * `?page=guests|orders|settings|checkin|designer` (`&fail`: the last two when loading fails) shows those pages instead. `?empty` shows the first-run state, `?draft` only a draft (the "pick up where you left off" panel).
  */
 export function DashboardHarness() {
@@ -124,6 +148,7 @@ export function DashboardHarness() {
     // The page reads its id from the address, which has none here.
     const photos = params.has('photos') ? PHOTOS : [];
     const shown = { ...EVENT, settings: { ...EVENT.settings, photoAssetIds: photos.map((p) => p.id) } };
+    seed(qk.event('dev'), shown);
     seed(['events', undefined], params.has('print') ? { ...shown, features: [...EVENT.features, 'print_pdf'] } : shown);
     seed(qk.media('dev'), { items: photos });
     seed(['events', 'dev', 'gifts'], GIFTS);
@@ -141,11 +166,13 @@ export function DashboardHarness() {
     if (!params.has('fail')) for (const d of INSIGHT_DAYS) seed(qk.insights('dev', d), params.has('quiet') ? quietInsights(d) : sampleInsights(d));
     seed(['events', 'dev', 'rsvps'], RSVPS);
     seed(['print-orders'], params.has('empty') ? [] : ORDERS);
+    seed(['payments'], { items: params.has('empty') ? [] : PAYMENTS });
+    for (const p of PAYMENTS) seed(['payments', p.id], p);
     seed(['auth', 'sessions'], SESSIONS);
     seed(qk.renders('dev'), { items: [] });
     return null;
   });
-  const Page = params.has('event') ? EventPage : (PAGES[params.get('page') ?? ''] ?? DashboardPage);
+  const Page = PAGES[params.get('page') ?? ''] ?? (params.has('event') ? EventPage : DashboardPage);
   return (
     <AppShell>
       <Page />

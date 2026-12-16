@@ -132,9 +132,9 @@ export default function AdminDesignsPage() {
                 const design = getSiteDesign(d.id);
                 const on = picked.has(d.id);
                 return (
-                  <li key={d.id} className={clsx('flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition-colors', on ? 'border-primary' : 'border-ink/10', d.hidden && 'opacity-70')}>
+                  <li key={d.id} className={clsx('flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface transition-colors', on ? 'border-primary' : 'border-ink/10')}>
                     <div className="relative aspect-video overflow-hidden border-b border-ink/10">
-                      {design && <DesignPoster design={design} still />}
+                      {design && <div className={clsx('absolute inset-0', d.hidden && 'opacity-50')}><DesignPoster design={design} still /></div>}
                       <label className="absolute left-2 top-2 grid size-8 cursor-pointer place-items-center rounded-[6px] bg-surface/90">
                         <input
                           type="checkbox"

@@ -254,6 +254,36 @@ function RefundButton({ order }: { order: OrderRow }) {
   );
 }
 
+/** "I paid but nothing unlocked": asks Razorpay, and unlocks the plan if the money is there. */
+function CheckOrder({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant="line"
+      className="h-8 px-3"
+      loading={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await api<{ paid: boolean }>(`/admin/orders/${id}/check`, { method: 'POST' });
+          if (r.paid) toast.success('Razorpay has the payment. The plan is unlocked.');
+          else toast.info('Razorpay has no payment for this order.');
+          void qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+          void qc.invalidateQueries({ queryKey: ['admin', 'order', id] });
+        } catch (e) {
+          toast.error(e instanceof ApiError ? e.message : 'Could not check it');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      Check with Razorpay
+    </Button>
+  );
+}
+
 /** Unpaid checkout the customer abandoned: close it so it stops counting and gets no reminder. */
 function CancelOrder({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -343,6 +373,8 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               {o.provider_payment_id && <div>Payment: {String(o.provider_payment_id)}</div>}
               {o.refund_id && <div>Refund: {String(o.refund_id)}</div>}
               {o.refund_reason && <div className="font-sans">Refund reason: {String(o.refund_reason)}</div>}
+              {o.refund_status === 'failed' && <div className="font-sans text-sindoor">The last refund failed at the bank. The customer does not have the money.</div>}
+              {o.failure_reason && <div className="font-sans">Last try declined: {String(o.failure_reason)}</div>}
             </dl>
           </Section>
           <Section title="What it unlocked">
@@ -366,6 +398,7 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           </Section>
           <Section title="Actions">
             <div className="flex flex-wrap gap-2">
+              {(o.status === 'created' || o.status === 'failed') && o.provider_order_id && <CheckOrder id={o.id} />}
               {o.status === 'created' && <CancelOrder id={o.id} />}
               {o.status === 'paid' && <ResendReceipt id={o.id} />}
               {o.status === 'paid' && (

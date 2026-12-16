@@ -9,6 +9,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { DateTimePicker } from '@/components/ui/time-picker';
 import { fromLocalInput, toLocalInput, Toggle } from '@/features/admin/ui';
 import { call } from '@/features/admin/call';
+import { copyText } from '@/lib/copy-text';
 import { api } from '@/lib/api';
 import type { Coupon } from './coupons';
 import { DateRange, ProductPicker } from './shared';
@@ -71,7 +72,7 @@ export function BulkCouponDialog({ onClose, onSaved }: { onClose: () => void; on
       <Dialog open onClose={onClose} title={`${codes.length} codes ready`}>
         <Textarea readOnly rows={8} value={codes.join('\n')} className="font-mono text-xs" aria-label="Generated codes" />
         <div className="mt-4 flex justify-end gap-2">
-          <Button size="sm" variant="line" onClick={() => void navigator.clipboard.writeText(codes.join('\n')).then(() => toast.success('Copied'))}>
+          <Button size="sm" variant="line" onClick={() => void copyText(codes.join('\n')).then((ok) => ok && toast.success('Copied'))}>
             <Copy className="size-4" /> Copy
           </Button>
           <Button size="sm" variant="solid" onClick={download}>

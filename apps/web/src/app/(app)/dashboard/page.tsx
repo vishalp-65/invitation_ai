@@ -162,7 +162,7 @@ export default function DashboardPage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search by name or occasion"
-                className="h-11 w-full rounded-[var(--radius-field)] border border-ink/15 bg-surface pl-9 pr-3 text-sm text-ink transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-primary focus:outline-none"
+                className="h-11 w-full rounded-[var(--radius-field)] border border-ink/15 bg-surface pl-9 pr-3 text-sm text-ink transition-colors placeholder:text-ink-soft hover:border-ink/30 focus:border-primary focus:outline-none"
               />
             </label>
           )}

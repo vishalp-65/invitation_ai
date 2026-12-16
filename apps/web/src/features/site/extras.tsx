@@ -7,6 +7,7 @@ import { safeHref, useSite } from './context';
 import { Reveal } from './motion';
 import { lookOf, PhotoMask } from './photo-look';
 import { Shell } from './sections';
+import { guestError, networkError } from './utils';
 
 /*
  * Website extras (Nov 2026): family tree, gift wishlist and wedding-day live mode.
@@ -86,6 +87,8 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), guestToken, key: accessKey }),
+      }).catch(() => {
+        throw networkError();
       });
       const body = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.status === 409) {
@@ -97,14 +100,14 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
       setMine((c) => new Set(c).add(id));
       setOpen(null);
     } catch (err) {
-      setError((err as Error).message);
+      setError(guestError(err, t));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-8 text-left">
+    <div className="mt-8 text-start">
       <h3 className="inv-display mb-1 text-center text-2xl text-[var(--inv-primary)]">{t('Gift wishlist', 'उपहार सूची')}</h3>
       <p className="mb-5 text-center text-sm opacity-75">{t('Pick one so nobody brings the same gift.', 'एक उपहार चुनें ताकि दो लोग एक जैसा उपहार न लाएँ।')}</p>
       <ul className="flex flex-col gap-3">
@@ -162,7 +165,7 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
         })}
       </ul>
       {error && (
-        <p role="alert" className="mt-3 text-center text-[#C0392B]">
+        <p role="alert" className="mt-3 text-center text-[var(--inv-error)]">
           {error}
         </p>
       )}

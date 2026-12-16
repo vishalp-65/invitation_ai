@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEnv, type Env } from '../../config/env.js';
-import { createGateway } from './payment-gateway.js';
+import { createGateway, GatewayRefusedError, RazorpayGateway } from './payment-gateway.js';
 
 const prodBase = {
   NODE_ENV: 'production',
@@ -39,5 +39,33 @@ describe('payment gateway selection', () => {
 
   it('keeps the mock gateway outside production', () => {
     expect(createGateway({ NODE_ENV: 'development' } as Env).name).toBe('mock');
+  });
+});
+
+describe('Razorpay answers', () => {
+  const gw = new RazorpayGateway('k', 's', 'w');
+  const answer = (status: number, body: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a 4xx is a definite no', async () => {
+    answer(400, JSON.stringify({ error: { description: 'The payment has been fully refunded already' } }));
+    const err = await gw.refund('pay_1', 100, {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GatewayRefusedError);
+    expect((err as Error).message).toContain('fully refunded');
+  });
+
+  it('a 5xx or a lost connection is not: the refund may have gone through', async () => {
+    answer(502, '<html>Bad gateway</html>');
+    expect(await gw.refund('pay_1', 100, {}).catch((e: unknown) => e)).not.toBeInstanceOf(GatewayRefusedError);
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('network'))));
+    expect(await gw.refund('pay_1', 100, {}).catch((e: unknown) => e)).not.toBeInstanceOf(GatewayRefusedError);
+  });
+
+  it('lists the tries on an order, oldest first', async () => {
+    answer(200, JSON.stringify({ items: [{ id: 'p2', status: 'captured', method: 'upi', created_at: 2 }, { id: 'p1', status: 'failed', error_description: 'Declined', created_at: 1 }] }));
+    expect(await gw.paymentsOf('order_1')).toEqual([
+      { id: 'p1', status: 'failed', method: null, error: 'Declined', createdAt: 1 },
+      { id: 'p2', status: 'captured', method: 'upi', error: null, createdAt: 2 },
+    ]);
   });
 });

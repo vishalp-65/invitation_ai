@@ -371,6 +371,16 @@ export const orders = pgTable(
     refundReason: text(),
     /** What the plan unlocked when bought (name, features, credits), so later plan edits never change it. */
     planSnapshot: jsonb().$type<{ name: string; features: string[]; credits?: Record<string, number> }>(),
+    /** Last declined try. The order stays payable ('created'): customers usually retry and succeed. */
+    failedAt: timestamp({ withTimezone: true }),
+    /** Why, in the gateway's words for customers. */
+    failureReason: text(),
+    /** "Your payment did not go through" email sent (at most one per order). */
+    failureMailedAt: timestamp({ withTimezone: true }),
+    /** Last time the gateway was asked whether this unpaid order was paid after all. */
+    gatewayCheckedAt: timestamp({ withTimezone: true }),
+    /** pending | processed | failed, from the gateway, for the latest refund. */
+    refundStatus: text().$type<'pending' | 'processed' | 'failed'>(),
   },
   (t) => [
     uniqueIndex().on(t.providerOrderId),
@@ -382,6 +392,9 @@ export const orders = pgTable(
     index('orders_coupon_idx').on(t.couponCode).where(sql`${t.couponCode} is not null`),
     // Refunds left half-done, settled every 10 minutes.
     index('orders_refund_claim_idx').on(t.refundId).where(sql`${t.refundId} like 'pending%'`),
+    // Refund webhooks name the payment, not the order.
+    index('orders_payment_idx').on(t.providerPaymentId).where(sql`${t.providerPaymentId} is not null`),
+    index('orders_refund_failed_idx').on(t.refundedAt).where(sql`${t.refundStatus} = 'failed'`),
   ],
 );
 

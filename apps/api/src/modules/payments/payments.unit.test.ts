@@ -1,3 +1,4 @@
+import { planOwned, PRODUCTS } from '@cardai/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { GatewayRefund, PaymentGateway } from './payment-gateway.js';
 
@@ -10,15 +11,18 @@ vi.mock('../../infra/infra.module.js', () => ({
   OPENROUTER: Symbol('OPENROUTER'),
 }));
 
-const { claimedAt, PaymentsService, revocationPlan, withRetry } = await import('./payments.service.js');
+const { PaymentsService, withRetry } = await import('./payments.service.js');
+const { claimedAt, PaymentWatchService } = await import('./payment-watch.service.js');
+const { revocationPlan } = await import('./plans.js');
+const { paymentState } = await import('./payment-dto.js');
 
-type Claim = { id: string; refundId: string; providerPaymentId: string | null; refundedPaise: number; amountPaise: number };
+type Claim = { id: string; refundId: string; providerPaymentId: string | null; refundedPaise: number; amountPaise: number; couponCode: string | null };
 
-/** Just enough of Drizzle's chain for reconcileRefunds: one select of claims, then guarded updates. */
+/** Just enough of Drizzle's chain for reconcileRefunds: a select of claims (or the event's title), then guarded updates. */
 function fakeDb(claims: Claim[], updateHits = true) {
   const updates: Array<Record<string, unknown>> = [];
   const db = {
-    select: () => ({ from: () => ({ where: () => ({ limit: async () => claims }) }) }),
+    select: () => ({ from: () => ({ where: () => Object.assign(Promise.resolve([{ title: 'Test' }]), { limit: async () => claims }) }) }),
     update: () => ({
       set: (values: Record<string, unknown>) => ({
         where: () => ({
@@ -41,11 +45,14 @@ function service(db: unknown, refunds: GatewayRefund[] | Error) {
     }),
   } as unknown as PaymentGateway;
   const none = {} as never;
-  return new PaymentsService(db as never, gateway, none, none, none, none, none, none);
+  const mail = { toUser: vi.fn(async () => undefined) };
+  const offers = { releaseUse: vi.fn(async () => undefined) };
+  const payments = new PaymentsService(db as never, gateway, none, none, none, offers as never, none, mail as never);
+  return Object.assign(new PaymentWatchService(db as never, gateway, payments, mail as never), { sent: mail.toUser, released: offers.releaseUse });
 }
 
 const stale = `pending:${Date.now() - 60 * 60_000}`;
-const claim = (over: Partial<Claim> = {}): Claim => ({ id: 'o1', refundId: stale, providerPaymentId: 'pay_1', refundedPaise: 0, amountPaise: 10_000, ...over });
+const claim = (over: Partial<Claim> = {}): Claim => ({ id: 'o1', refundId: stale, providerPaymentId: 'pay_1', refundedPaise: 0, amountPaise: 10_000, couponCode: null, ...over });
 const refund = (id: string, amountPaise: number, status: GatewayRefund['status'] = 'processed'): GatewayRefund => ({ id, amountPaise, status, createdAt: 1 });
 
 describe('reconcileRefunds', () => {
@@ -66,7 +73,25 @@ describe('reconcileRefunds', () => {
     const { db, updates } = fakeDb([claim({ refundedPaise: 4_000 })]);
     const out = await service(db, [refund('rfnd_1', 4_000)]).reconcileRefunds();
     expect(out.settled[0]?.recovered).toBe(false);
-    expect(updates[0]).toEqual({ refundId: 'rfnd_1' });
+    expect(updates[0]).toEqual({ refundId: 'rfnd_1', refundStatus: 'processed' });
+  });
+
+  it('emails the customer about a recovered refund and gives the coupon use back', async () => {
+    const { db } = fakeDb([claim({ couponCode: 'TEN', refundedPaise: 4_000 })]);
+    const svc = service(db, [refund('rfnd_1', 4_000), refund('rfnd_2', 6_000)]);
+    await svc.reconcileRefunds();
+    expect(svc.sent).toHaveBeenCalledTimes(1);
+    const build = (svc.sent.mock.calls[0] as unknown[])[2] as (u: { name: string }) => unknown;
+    expect(build({ name: 'A' })).toMatchObject({ amountPaise: 6_000, full: true, refundId: 'rfnd_2' });
+    expect(svc.released).toHaveBeenCalledWith('TEN');
+  });
+
+  it('makes the order paid again when the bank sent the refund back', async () => {
+    const { db, updates } = fakeDb([claim({ refundedPaise: 10_000 })]);
+    const svc = service(db, [refund('rfnd_1', 10_000, 'failed')]);
+    await svc.reconcileRefunds();
+    expect(updates[0]).toEqual({ refundId: null, refundStatus: 'failed', refundedPaise: 0, status: 'paid' });
+    expect(svc.sent).not.toHaveBeenCalled();
   });
 
   it('leaves fresh claims alone (a refund may still be in flight)', async () => {
@@ -97,6 +122,22 @@ describe('reconcileRefunds', () => {
 });
 
 describe('helpers', () => {
+  it('planOwned is true when a plan would add nothing lasting; packs can always be bought again', () => {
+    const owned = ['image_hd', 'ai_clip'];
+    expect(planOwned({ features: ['image_hd'] }, owned)).toBe(true);
+    expect(planOwned({ features: ['image_hd', 'video_hd'] }, owned)).toBe(false);
+    expect(planOwned({ features: ['ai_clip'], credits: { ai_clip: 1 } }, owned)).toBe(false);
+    expect(planOwned(PRODUCTS.combo, PRODUCTS.combo.features)).toBe(true);
+  });
+
+  it('paymentState tells an open checkout from a declined one', () => {
+    const o = { status: 'created' as const, failedAt: null, refundedPaise: 0 };
+    expect(paymentState(o)).toBe('open');
+    expect(paymentState({ ...o, failedAt: new Date() })).toBe('failed');
+    expect(paymentState({ ...o, status: 'paid', failedAt: new Date() })).toBe('paid');
+    expect(paymentState({ ...o, status: 'paid', refundedPaise: 100 })).toBe('partly_refunded');
+  });
+
   it('claimedAt reads the claim time, 0 for legacy claims', () => {
     expect(claimedAt('pending:1700000000000')).toBe(1_700_000_000_000);
     expect(claimedAt('pending')).toBe(0);

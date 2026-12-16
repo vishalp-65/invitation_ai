@@ -75,7 +75,7 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
     return (
       <Shell>
         <div className="mx-auto max-w-md py-16 text-center">
-          <p className="text-xl">{L('This review link is not valid any more.')}</p>
+          <h1 className="text-xl">{L('This review link is not valid any more.')}</h1>
           <p className="mt-2 text-ink-soft">{L('Ask the family member who sent it for a new link.')}</p>
         </div>
       </Shell>
@@ -87,8 +87,16 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
 
   return (
     <Shell>
-      <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-12">
-        <div className="mx-auto w-full max-w-[380px]">
+      <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,380px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+        {/* First on phones: what is being asked, before the card itself. */}
+        <div className="lg:col-start-2">
+          <p className="kicker mb-3">{L('Please review')}</p>
+          <h1 className="text-3xl leading-tight" lang={event.language}>
+            {event.title}
+          </h1>
+          <p className="mt-2 text-ink-soft">{L('Check the names, dates and venue. Then tell the family if it looks good or what to change.')}</p>
+        </div>
+        <div className="mx-auto w-full max-w-[380px] lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <div className="seg mb-3 w-full" role="radiogroup" aria-label={L('Preview')}>
             {(['card', 'video'] as const).map((m) => (
               <button
@@ -112,15 +120,7 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
           )}
         </div>
 
-        <div className="flex flex-col gap-6">
-          <div>
-            <p className="kicker mb-3">{L('Please review')}</p>
-            <h1 className="text-3xl leading-tight" lang={event.language}>
-              {event.title}
-            </h1>
-            <p className="mt-2 text-ink-soft">{L('Check the names, dates and venue. Then tell the family if it looks good or what to change.')}</p>
-          </div>
-
+        <div className="flex flex-col gap-6 lg:col-start-2">
           {sent ? (
             <div className="rounded-[var(--radius-card)] border border-leaf/30 bg-leaf/[0.06] p-5" role="status">
               <p className="text-lg">{L('Thank you! Your reply was sent.')}</p>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { SiteT } from './words';
 
 /**
  * POSTs JSON to a public (no sign-in) endpoint and returns the JSON reply. Throws an Error with
@@ -16,11 +17,19 @@ export async function postJson<T>(url: string, body: unknown, fallbackError = 'S
       body: JSON.stringify(body),
     });
   } catch {
-    throw Object.assign(new Error('No connection. Check your internet and try again.'), { name: 'NetworkError' });
+    throw networkError();
   }
   const json = (await res.json().catch(() => ({}))) as T & { message?: string };
-  if (!res.ok) throw new Error(json.message ?? fallbackError);
+  if (!res.ok) throw Object.assign(new Error(json.message ?? fallbackError), { status: res.status });
   return json;
+}
+
+export const networkError = () => Object.assign(new Error('No connection. Check your internet and try again.'), { name: 'NetworkError' });
+
+/** What went wrong, for the guest: a lost connection in their language, else the API's own message. */
+export function guestError(err: unknown, t: SiteT): string {
+  if ((err as Error).name === 'NetworkError') return t('No connection. Check your internet and try again.', 'इंटरनेट कनेक्शन नहीं है। फिर कोशिश करें।');
+  return (err as Error).message;
 }
 
 /** Google Maps search link for a venue name / address. */

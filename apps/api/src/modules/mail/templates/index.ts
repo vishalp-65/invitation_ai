@@ -49,6 +49,10 @@ interface Definition<P> {
 
 const define = <P>(d: Definition<P>) => d;
 
+/** Checkout with the plan (and code) already chosen. */
+const checkoutPath = (eventId: string, plan: string, coupon?: string | null) =>
+  `/dashboard/checkout?${new URLSearchParams({ event: eventId, plan, ...(coupon ? { coupon } : {}) })}`;
+
 const DATE_FMT = {
   en: new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }),
   hi: new Intl.DateTimeFormat('hi-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }),
@@ -453,6 +457,7 @@ export const TEMPLATES = {
             ...(p.paymentId ? [{ label: t('Payment ID', 'पेमेंट ID'), value: p.paymentId }] : []),
           ]),
           button(t('Open your invitation', 'अपना निमंत्रण खोलें'), url(`/dashboard/events/${p.eventId}`)),
+          para(t('[View or print this receipt](receipt)', '[यह रसीद देखें या प्रिंट करें](receipt)'), { small: true, inline: () => url(`/dashboard/payments/${p.orderId}`) }),
           para(
             t('Keep this email for your records. For billing questions, reply with your order number.', 'यह ईमेल अपने रिकॉर्ड के लिए रखें। भुगतान से जुड़े सवालों के लिए ऑर्डर नंबर के साथ जवाब दें।'),
             { muted: true, small: true },
@@ -636,11 +641,11 @@ export const TEMPLATES = {
     render: (p, r) => renderNotification(p, r),
   }),
 
-  'lifecycle.abandoned_checkout': define<{ name: string | null; product: string; eventTitle: string; eventId: string; pricePaise: number; couponCode: string | null }>({
+  'lifecycle.abandoned_checkout': define<{ name: string | null; product: string; productCode: string; eventTitle: string; eventId: string; pricePaise: number; couponCode: string | null }>({
     label: 'Abandoned checkout reminder',
     group: 'Automations',
     category: 'marketing',
-    sample: { name: 'Priya Sharma', product: 'Video Invite', eventTitle: 'Priya & Arjun — Wedding', eventId: '00000000-0000-4000-8000-000000000000', pricePaise: 49900, couponCode: 'COMEBACK10' },
+    sample: { name: 'Priya Sharma', product: 'Video Invite', productCode: 'video', eventTitle: 'Priya & Arjun — Wedding', eventId: '00000000-0000-4000-8000-000000000000', pricePaise: 49900, couponCode: 'COMEBACK10' },
     render: (p, { t, layout, kicker, heading, greeting, para, codeBox, button, url, ctx }) =>
       layout({
         appUrl: ctx.appUrl,
@@ -661,7 +666,7 @@ export const TEMPLATES = {
             ),
           ),
           ...(p.couponCode ? [codeBox(p.couponCode, t('A little extra off', 'थोड़ी और छूट'))] : []),
-          button(t('Finish checkout', 'भुगतान पूरा करें'), url(`/dashboard/events/${p.eventId}`)),
+          button(t('Finish checkout', 'भुगतान पूरा करें'), url(checkoutPath(p.eventId, p.productCode, p.couponCode))),
           para(t('Had trouble paying? Reply to this email and we will help.', 'भुगतान में दिक्कत आई? इस ईमेल का जवाब दें, हम मदद करेंगे।'), { muted: true, small: true }),
         ],
       }),
@@ -805,12 +810,69 @@ export const TEMPLATES = {
       }),
   }),
 
-  'payment.refund': define<{ name: string | null; product: string; eventTitle: string; amountPaise: number; full: boolean; refundId: string }>({
+  'payment.failed': define<{
+    name: string | null;
+    product: string;
+    productCode: string;
+    eventTitle: string;
+    eventId: string;
+    amountPaise: number;
+    couponCode: string | null;
+    /** The gateway's own words (English), when it gave any. */
+    reason: string | null;
+  }>({
+    label: 'Payment did not go through',
+    group: 'Payments',
+    category: 'transactional',
+    sample: {
+      name: 'Priya Sharma',
+      product: 'Video Invite',
+      productCode: 'video',
+      eventTitle: 'Priya & Arjun — Wedding',
+      eventId: '00000000-0000-4000-8000-000000000000',
+      amountPaise: 24900,
+      couponCode: null,
+      reason: 'Payment was declined by the bank.',
+    },
+    render: (p, { t, layout, kicker, heading, greeting, para, details, notice, button, url, ctx }) =>
+      layout({
+        appUrl: ctx.appUrl,
+        subject: t(`Your payment for ${p.product} did not go through`, `${p.product} का भुगतान पूरा नहीं हुआ`),
+        preheader: t('Your design is saved. You can try again any time.', 'आपका डिज़ाइन सुरक्षित है। आप कभी भी दोबारा कोशिश कर सकते हैं।'),
+        blocks: [
+          kicker(t('Payment', 'भुगतान'), 'bad'),
+          heading(t('Your payment did not go through', 'आपका भुगतान पूरा नहीं हुआ')),
+          greeting(p.name),
+          para(
+            t(
+              `We could not complete your payment for “${p.eventTitle}”, so ${p.product} is not unlocked yet. Your design is saved as you left it.`,
+              `“${p.eventTitle}” के लिए आपका भुगतान पूरा नहीं हो सका, इसलिए ${p.product} अभी चालू नहीं है। आपका डिज़ाइन वैसे ही सुरक्षित है।`,
+            ),
+          ),
+          details([
+            { label: t('Item', 'आइटम'), value: p.product },
+            { label: t('Amount', 'राशि'), value: formatINR(p.amountPaise), strong: true },
+            ...(p.reason ? [{ label: t('Reason', 'कारण'), value: p.reason }] : []),
+          ]),
+          button(t('Try again', 'दोबारा कोशिश करें'), url(checkoutPath(p.eventId, p.productCode, p.couponCode))),
+          notice(
+            t(
+              'Either the payment still reaches us and your plan unlocks by itself, or your bank returns the money, usually within 5–7 working days.',
+              'या तो भुगतान हम तक पहुँचेगा और प्लान अपने आप चालू हो जाएगा, या बैंक पैसे लौटा देगा, आमतौर पर 5–7 कार्यदिवस में।',
+            ),
+            t('Did money leave your account?', 'क्या खाते से पैसे कट गए?'),
+          ),
+          para(t('Another UPI app or card often works. Need help? Reply to this email.', 'अक्सर दूसरे UPI ऐप या कार्ड से भुगतान हो जाता है। मदद चाहिए? इस ईमेल का जवाब दें।'), { muted: true, small: true }),
+        ],
+      }),
+  }),
+
+  'payment.refund': define<{ name: string | null; orderId: string; product: string; eventTitle: string; amountPaise: number; full: boolean; refundId: string }>({
     label: 'Refund issued',
     group: 'Payments',
     category: 'transactional',
-    sample: { name: 'Priya Sharma', product: 'Video Invite', eventTitle: 'Priya & Arjun — Wedding', amountPaise: 24900, full: true, refundId: 'rfnd_PQ8x2LmN0aBc' },
-    render: (p, { t, layout, kicker, heading, greeting, para, details, ctx }) =>
+    sample: { name: 'Priya Sharma', orderId: '9b2f6c1e-4d0a-4f7e-8a51-3c2d1e0f9a87', product: 'Video Invite', eventTitle: 'Priya & Arjun — Wedding', amountPaise: 24900, full: true, refundId: 'rfnd_PQ8x2LmN0aBc' },
+    render: (p, { t, layout, kicker, heading, greeting, para, details, button, url, ctx }) =>
       layout({
         appUrl: ctx.appUrl,
         subject: t(`Refund of ${formatINR(p.amountPaise)} started`, `${formatINR(p.amountPaise)} का रिफ़ंड शुरू हो गया`),
@@ -830,6 +892,7 @@ export const TEMPLATES = {
             { label: t('Type', 'प्रकार'), value: p.full ? t('Full refund', 'पूरा रिफ़ंड') : t('Partial refund', 'आंशिक रिफ़ंड') },
             { label: t('Refund ID', 'रिफ़ंड ID'), value: p.refundId },
           ]),
+          button(t('View this payment', 'यह भुगतान देखें'), url(`/dashboard/payments/${p.orderId}`)),
           para(
             t('UPI refunds usually arrive within 2 days; cards and net banking can take 5–7 working days. Your bank may show it under the refund ID above.', 'UPI रिफ़ंड आमतौर पर 2 दिन में आ जाता है; कार्ड और नेट बैंकिंग में 5–7 कार्यदिवस लग सकते हैं। बैंक स्टेटमेंट में ऊपर दिया रिफ़ंड ID दिख सकता है।'),
             { muted: true, small: true },

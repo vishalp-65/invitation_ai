@@ -1,4 +1,4 @@
-import { and, announcements, asc, coupons, customPlans, desc, eq, gte, isNull, lte, or, orders, productOverrides, sales, siteDesignOverrides, siteMedia, sql, templateOverrides, type Database } from '@cardai/db';
+import { and, announcements, asc, coupons, customPlans, desc, eq, gte, isNull, lte, ne, or, orders, productOverrides, sales, siteDesignOverrides, siteMedia, sql, templateOverrides, type Database } from '@cardai/db';
 import {
   builtinPlanDef,
   couponDiscount,
@@ -10,6 +10,7 @@ import {
   type ActiveOffersDto,
   type AnnouncementDto,
   type CouponQuoteDto,
+  type CouponQuotesDto,
   type PricedProduct,
   type SaleDto,
 } from '@cardai/shared';
@@ -25,6 +26,7 @@ const CACHE_MS = 30_000;
 export const COUPON_HOLD_SEC = 30 * 60;
 
 type SaleRow = typeof sales.$inferSelect;
+type CouponRow = typeof coupons.$inferSelect;
 type CustomPlanRow = typeof customPlans.$inferSelect;
 
 export function customPlanOf(r: CustomPlanRow): CustomPlan {
@@ -151,35 +153,68 @@ export class OffersService {
   }
 
   /** Validates a coupon for this user and product; throws a friendly 400 when it can't be used. */
-  async quote(userId: string, rawCode: string, productCode: string): Promise<CouponQuoteDto & { couponId: string }> {
+  async quote(userId: string, rawCode: string, productCode: string, tx: DbExecutor = this.db): Promise<CouponQuoteDto> {
+    const coupon = await this.usableCoupon(userId, rawCode, tx);
+    return couponQuote(coupon, await this.product(productCode));
+  }
+
+  /**
+   * The same code against every plan on sale. Throws when it works on none of them, or not on the
+   * plan being bought (`productCode`), with the reason that fits.
+   */
+  async quotes(userId: string, rawCode: string, productCode?: string): Promise<CouponQuotesDto> {
+    const coupon = await this.usableCoupon(userId, rawCode, this.db);
+    if (productCode) couponQuote(coupon, await this.product(productCode));
+    const quotes: Record<string, CouponQuoteDto> = {};
+    let refused: unknown;
+    for (const p of Object.values((await this.active()).products)) {
+      if (p.disabled) continue;
+      try {
+        quotes[p.code] = couponQuote(coupon, p);
+      } catch (err) {
+        refused = err;
+      }
+    }
+    if (!Object.keys(quotes).length) throw refused ?? new BadRequestException('This coupon code is not valid.');
+    return { code: coupon.code, description: coupon.description, quotes };
+  }
+
+  /** The checks that don't depend on the plan: dates, total uses, and what this person already used. */
+  private async usableCoupon(userId: string, rawCode: string, tx: DbExecutor): Promise<CouponRow> {
     const code = rawCode.trim().toUpperCase();
-    const [c] = await this.db.select().from(coupons).where(eq(coupons.code, code));
+    const [c] = await tx.select().from(coupons).where(eq(coupons.code, code));
     const now = new Date();
     if (!c || !c.active) throw new BadRequestException('This coupon code is not valid.');
     if (c.startsAt && c.startsAt > now) throw new BadRequestException('This coupon is not active yet.');
     if (c.endsAt && c.endsAt < now) throw new BadRequestException('This coupon has expired.');
-    const codes = c.productCodes;
-    if (codes.length && !codes.includes(productCode)) throw new BadRequestException('This coupon does not apply to this product.');
-    // `usedCount` only moves when a payment lands, so checkouts still open hold a use too: otherwise
-    // many checkouts started together could all pay with a one-time coupon.
-    const held = sql`${orders.status} = 'created' and ${orders.createdAt} > now() - make_interval(secs => ${COUPON_HOLD_SEC})`;
-    const [heldAll, mine] = await Promise.all([
-      c.maxUses != null ? this.db.$count(orders, and(eq(orders.couponCode, code), held)) : 0,
-      this.db.$count(orders, and(eq(orders.userId, userId), eq(orders.couponCode, code), or(eq(orders.status, 'paid'), held))),
-    ]);
-    if (c.maxUses != null && c.usedCount + heldAll >= c.maxUses) throw new BadRequestException('This coupon has been fully used.');
-    if (mine >= c.perUserLimit) throw new BadRequestException('You have already used this coupon.');
-
-    const price = (await this.product(productCode)).pricePaise;
-    if (c.minAmountPaise != null && price < c.minAmountPaise) {
-      throw new BadRequestException(`This coupon works on plans of ₹${Math.round(c.minAmountPaise / 100)} or more.`);
+    if (c.maxUses != null) {
+      // `usedCount` only moves when a payment lands, so other people's open checkouts hold a use too:
+      // otherwise many started together could all pay with a one-time coupon. Your own open checkout
+      // never counts against you: it is continued or replaced, not added to.
+      const held = await tx.$count(
+        orders,
+        and(
+          eq(orders.couponCode, code),
+          ne(orders.userId, userId),
+          sql`${orders.status} = 'created' and ${orders.createdAt} > now() - make_interval(secs => ${COUPON_HOLD_SEC})`,
+        ),
+      );
+      if (c.usedCount + held >= c.maxUses) throw new BadRequestException('This coupon has been fully used.');
     }
-    if (c.firstOrderOnly && (await this.db.$count(orders, and(eq(orders.userId, userId), eq(orders.status, 'paid'))))) {
+    const mine = await tx.$count(orders, and(eq(orders.userId, userId), eq(orders.couponCode, code), eq(orders.status, 'paid')));
+    if (mine >= c.perUserLimit) throw new BadRequestException('You have already used this coupon.');
+    if (c.firstOrderOnly && (await tx.$count(orders, and(eq(orders.userId, userId), eq(orders.status, 'paid'))))) {
       throw new BadRequestException('This coupon is for your first purchase only.');
     }
-    const discountPaise = couponDiscount({ kind: c.kind, value: c.value }, price);
-    if (discountPaise <= 0) throw new BadRequestException('This coupon does not lower the price of this product.');
-    return { couponId: c.id, code, pricePaise: price, discountPaise, totalPaise: price - discountPaise, description: c.description };
+    return c;
+  }
+
+  /**
+   * Makes checkouts with this code wait for each other until the transaction ends, so two people
+   * can't both take its last use.
+   */
+  async lockCoupon(code: string, tx: DbExecutor) {
+    await tx.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code.trim().toUpperCase())).for('update');
   }
 
   /** Pass the open transaction so a rolled-back payment never counts as a coupon use. */
@@ -196,10 +231,21 @@ export class OffersService {
    * The user's own earlier unpaid checkouts with this coupon stop holding a use when they start a
    * new one (closing the Razorpay window and trying again must keep working).
    */
-  async releaseOwnHolds(userId: string, code: string) {
-    await this.db
+  async releaseOwnHolds(userId: string, code: string, tx: DbExecutor = this.db) {
+    await tx
       .update(orders)
       .set({ status: 'failed' })
       .where(and(eq(orders.userId, userId), eq(orders.couponCode, code.trim().toUpperCase()), eq(orders.status, 'created')));
   }
+}
+
+/** What a usable coupon takes off one plan; throws a friendly 400 when it doesn't fit the plan. */
+export function couponQuote(c: Pick<CouponRow, 'code' | 'description' | 'kind' | 'value' | 'productCodes' | 'minAmountPaise'>, p: Pick<PricedProduct, 'code' | 'pricePaise'>): CouponQuoteDto {
+  if (c.productCodes.length && !c.productCodes.includes(p.code)) throw new BadRequestException('This coupon does not apply to this plan.');
+  if (c.minAmountPaise != null && p.pricePaise < c.minAmountPaise) {
+    throw new BadRequestException(`This coupon works on plans of ₹${Math.round(c.minAmountPaise / 100)} or more.`);
+  }
+  const discountPaise = couponDiscount({ kind: c.kind, value: c.value }, p.pricePaise);
+  if (discountPaise <= 0) throw new BadRequestException('This coupon does not lower the price of this plan.');
+  return { code: c.code, pricePaise: p.pricePaise, discountPaise, totalPaise: p.pricePaise - discountPaise, description: c.description };
 }

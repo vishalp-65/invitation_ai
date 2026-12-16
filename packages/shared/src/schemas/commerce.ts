@@ -70,6 +70,8 @@ export const createOrderSchema = z.object({
   /** Built-in code or an admin-made `x-…` plan. */
   productCode: z.union([z.enum(PRODUCT_CODES), z.string().regex(CUSTOM_PLAN_CODE_RE)]),
   couponCode: z.string().trim().toUpperCase().min(1).max(24).optional(),
+  /** The total the customer was looking at. If the price went up since, checkout stops and says so. */
+  expectedPaise: z.number().int().positive().optional(),
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
@@ -90,7 +92,43 @@ export interface CheckoutDto {
   currency: 'INR';
   productName: string;
   discountPaise?: number;
-  prefill: { contact: string; name?: string };
+  prefill: { contact: string; name?: string; email?: string };
+}
+
+/**
+ * - `open`: waiting for money (or for the bank to confirm it)
+ * - `failed`: the last try was declined, or the checkout was closed; it can be tried again
+ */
+export type PaymentState = 'open' | 'failed' | 'paid' | 'partly_refunded' | 'refunded';
+
+/** `details` of the 409 an order can be refused with, so the page can react to it. */
+export type CheckoutConflict = { reason: 'price_changed' } | { reason: 'already_paid'; orderId: string };
+
+/** A customer's own payment: the result page, the receipt and the payments list. */
+export interface PaymentDto {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  /** False once the invitation was deleted: there is nothing left to open. */
+  eventExists: boolean;
+  productCode: string;
+  productName: string;
+  features: string[];
+  credits: Record<string, number>;
+  state: PaymentState;
+  listPricePaise: number;
+  discountPaise: number;
+  couponCode: string | null;
+  amountPaise: number;
+  refundedPaise: number;
+  refundedAt: string | null;
+  refundStatus: 'pending' | 'processed' | 'failed' | null;
+  /** upi | card | netbanking | wallet | emi | paylater */
+  method: string | null;
+  paymentId: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  paidAt: string | null;
 }
 
 // ---------- Print ----------

@@ -320,7 +320,7 @@ function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeo
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className={`inline-flex h-6 items-center gap-2 rounded-full px-2.5 text-xs ${live ? 'bg-reply-yes/12 text-reply-yes' : 'bg-ink/10 text-ink-soft'}`}>
+            <span className={`inline-flex h-6 items-center gap-2 rounded-full px-2.5 text-xs ${live ? 'bg-leaf/10 text-leaf' : 'bg-ink/10 text-ink-soft'}`}>
               <span className={`size-1.5 rounded-full ${live ? 'animate-pulse bg-current' : 'bg-ink-soft/50'}`} aria-hidden />
               {live ? t('live') : t('draft')}
             </span>

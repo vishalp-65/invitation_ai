@@ -185,7 +185,7 @@ export function TestRecipientsInput({ value, onChange }: { value: string; onChan
       onChange={(e) => onChange(e.target.value)}
       placeholder="Also send tests to… (up to 5 teammate emails)"
       aria-label="Also send test emails to"
-      className="h-8 w-full rounded-[var(--radius-control)] border border-ink/10 bg-transparent px-2.5 text-[0.8125rem] outline-none placeholder:text-ink-soft/70 focus:border-ink/40"
+      className="h-8 w-full rounded-[var(--radius-control)] border border-ink/10 bg-transparent px-2.5 text-[0.8125rem] outline-none placeholder:text-ink-soft focus:border-ink/40"
     />
   );
 }
@@ -347,7 +347,7 @@ export function LivePreview({
             list="preview-as-people"
             placeholder="Preview as… (any user's email, blank = sample person)"
             aria-label="Preview as user"
-            className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-ink-soft/70"
+            className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-ink-soft"
           />
           <datalist id="preview-as-people">
             {sample?.map((p) => <option key={p.email} value={p.email}>{p.name ?? ''}</option>)}

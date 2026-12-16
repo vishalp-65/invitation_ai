@@ -2,9 +2,9 @@
 
 import { MEAL_PREFERENCES, type RsvpStatus } from '@cardai/shared';
 import { Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSite } from './context';
-import { postJson } from './utils';
+import { guestError, postJson } from './utils';
 import { Select } from '@/components/ui/select';
 
 /**
@@ -39,10 +39,23 @@ export function RsvpForm() {
   const [note, setNote] = useState(reply?.note ?? '');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
+  const thanks = useRef<HTMLDivElement>(null);
+  // The thank-you is much shorter than the form, so the page moves up under the guest: bring it to them.
+  useEffect(() => {
+    if (state !== 'done') return;
+    thanks.current?.focus({ preventScroll: true });
+    thanks.current?.scrollIntoView({ block: 'center' });
+  }, [state]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (preview) return;
+    const digits = phone.replace(/\D/g, '').length;
+    if (!site.guest && (digits < 10 || digits > 15)) {
+      setError(t('Enter a valid mobile number.', 'सही मोबाइल नंबर लिखें।'));
+      setState('error');
+      return;
+    }
     setState('sending');
     try {
       await postJson(
@@ -62,15 +75,15 @@ export function RsvpForm() {
       setState('done');
     } catch (err) {
       // Network drops used to leave the button stuck on "sending"; now the guest can retry.
-      setError((err as Error).message);
+      setError(guestError(err, t));
       setState('error');
     }
   }
 
   if (state === 'done') {
     return (
-      <div className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)]" role="status">
-        <p className="inv-display inv-enter text-3xl">{t(`Thank you, ${name}!`, `धन्यवाद, ${name}!`)}</p>
+      <div ref={thanks} tabIndex={-1} className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)] outline-none" role="status">
+        <p className="inv-display inv-enter text-3xl">{t('Thank you, {name}!', 'धन्यवाद, {name}!', { name })}</p>
         <p className="mt-2">{t('Your reply has been sent to the family. You can open this link again to change it.', 'आपका जवाब परिवार तक पहुँच गया है। बदलने के लिए यह लिंक फिर खोलें।')}</p>
       </div>
     );
@@ -83,7 +96,7 @@ export function RsvpForm() {
       <div className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)]">
         <p className="inv-display text-3xl">{t('Replies are closed', 'जवाब देने का समय समाप्त')}</p>
         <p className="mt-2">
-          {t(`The last day to reply was ${fmt.short.format(new Date(deadline))}. Please call the family to let them know.`, `जवाब देने की आख़िरी तारीख ${fmt.short.format(new Date(deadline))} थी। कृपया परिवार को फ़ोन करके बताएँ।`)}
+          {t('The last day to reply was {date}. Please call the family to let them know.', 'जवाब देने की आख़िरी तारीख {date} थी। कृपया परिवार को फ़ोन करके बताएँ।', { date: fmt.short.format(new Date(deadline)) })}
         </p>
       </div>
     );
@@ -100,7 +113,7 @@ export function RsvpForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 font-semibold">
               {t('Your name', 'आपका नाम')}
-              <input className={`${field} font-normal`} required autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => setName(e.target.value)} />
+              <input className={`${field} font-normal`} required maxLength={100} autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1.5 font-semibold">
               {t('Mobile', 'मोबाइल')}
@@ -118,7 +131,7 @@ export function RsvpForm() {
                 {(['yes', 'maybe', 'no'] as const).map((s) => (
                   <label
                     key={s}
-                    className="cursor-pointer rounded-full border-2 inv-line px-4 py-2 has-[:checked]:border-[var(--inv-primary)] has-[:checked]:bg-[var(--inv-primary)] has-[:checked]:text-[var(--inv-on-primary)]"
+                    className="cursor-pointer rounded-full border-2 inv-line px-4 py-2 has-[:checked]:border-[var(--inv-primary)] has-[:checked]:bg-[var(--inv-primary)] has-[:checked]:text-[var(--inv-on-primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-current"
                   >
                     <input
                       type="radio"
@@ -184,11 +197,11 @@ export function RsvpForm() {
         )}
         <label className="flex flex-col gap-1.5 font-semibold">
           {t('Message for the family (optional)', 'परिवार के लिए संदेश (वैकल्पिक)')}
-          <textarea className={`${field} h-auto min-h-20 py-2 font-normal`} value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea className={`${field} h-auto min-h-20 py-2 font-normal`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
 
         {state === 'error' && (
-          <p className="text-[#C0392B]" role="alert">
+          <p className="text-[var(--inv-error)]" role="alert">
             {error}
           </p>
         )}

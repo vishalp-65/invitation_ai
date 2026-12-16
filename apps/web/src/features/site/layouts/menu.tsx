@@ -59,7 +59,7 @@ export function MenuLayout({ doc }: { doc: SiteDoc }) {
         {c.familyLines.length > 0 && <p className="inv-script mt-3 whitespace-pre-line text-2xl text-[var(--inv-primary)]">{c.familyLines.join('\n')}</p>}
 
         {/* The bill */}
-        <div className="inv-mn-receipt mx-auto mt-10 max-w-xs px-5 py-4 text-left font-mono text-sm">
+        <div className="inv-mn-receipt mx-auto mt-10 max-w-xs px-5 py-4 text-start font-mono text-sm">
           <p className="text-center font-bold uppercase tracking-widest">{t('Bill', 'बिल')}</p>
           <p className="mt-2 flex justify-between border-b border-dashed border-current/40 pb-2">
             <span>{fns.length} × {t('courses', 'व्यंजन')}</span>

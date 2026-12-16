@@ -93,7 +93,7 @@ export default function AdminAcquisitionPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <DimTable title="States" rows={data.states} label={(k) => INDIA_STATES[k] ?? k} compact />
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6">
               <DimTable title="City tier" description="Metros, tier 2 and everything else" rows={data.tiers} label={(k) => CITY_TIER_LABEL[k as CityTier] ?? k} compact />
               <Card title="Languages" description="Page language at first visit">
                 <BarList format={num} items={data.languages.map((l) => ({ key: l.key, label: langName(l.key), value: l.visitors }))} />

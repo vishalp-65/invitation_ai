@@ -187,3 +187,13 @@ export const FREE_AI_QUOTA_PER_DAY = {
   transliteration: 200,
   image: 3,
 } as const;
+
+/**
+ * True when an invitation already has everything lasting in a plan, so buying it would waste money.
+ * Features that come as credits can always be topped up: a pure credit pack is never owned, and a
+ * bundle with a few credits in it (Complete) is owned once the rest of it is.
+ */
+export function planOwned(plan: { features: readonly string[]; credits?: Partial<Record<string, number>> | null }, owned: readonly string[]): boolean {
+  const lasting = plan.features.filter((f) => !plan.credits?.[f]);
+  return lasting.length > 0 && lasting.every((f) => owned.includes(f));
+}

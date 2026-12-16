@@ -60,6 +60,7 @@ export class LifecycleService implements OnApplicationBootstrap {
         userId: orders.userId,
         eventId: orders.eventId,
         productCode: orders.productCode,
+        planSnapshot: orders.planSnapshot,
         amountPaise: orders.amountPaise,
         eventTitle: events.title,
         email: users.email,
@@ -99,7 +100,8 @@ export class LifecycleService implements OnApplicationBootstrap {
         r.email!,
         {
           name: r.name,
-          product: productName(r.productCode),
+          product: r.planSnapshot?.name ?? productName(r.productCode),
+          productCode: r.productCode,
           eventTitle: r.eventTitle,
           eventId: r.eventId,
           pricePaise: r.amountPaise,

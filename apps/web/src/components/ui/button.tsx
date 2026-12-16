@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-hover',
   /** Alias of primary, kept for existing call sites. */
   solid: 'bg-primary text-on-primary hover:bg-primary-hover',
-  brand: 'bg-sindoor text-white hover:bg-sindoor-deep',
+  brand: 'bg-sindoor text-white hover:bg-sindoor-deep dark:text-[#2a0a0b] dark:hover:bg-sindoor/85',
   line: 'border border-ink/20 bg-transparent text-ink hover:border-ink/60 hover:bg-ink/5',
   outline: 'border border-ink text-ink hover:bg-primary hover:text-on-primary',
   quiet: 'bg-transparent text-ink hover:bg-mist',

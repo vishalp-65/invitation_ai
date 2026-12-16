@@ -662,7 +662,7 @@ function EditorBody({
                               style={{ filter: s.demo }}
                             />
                           )}
-                          <span className="absolute left-1.5 top-1.5 rounded-[6px] bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="absolute left-1.5 top-1.5 rounded-[6px] bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                             AI
                           </span>
                           {aiBusy === s.id && (

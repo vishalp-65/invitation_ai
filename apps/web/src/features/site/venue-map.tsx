@@ -3,6 +3,7 @@
 import { qrLabel, qrSettingsOf, qrTargetUrl, venueMapsUrl, type EventFunctionDto } from '@cardai/shared';
 import { Check, Copy, Map as MapIcon, Navigation, SquareArrowOutUpRight, X } from 'lucide-react';
 import { useState } from 'react';
+import { copyText } from '@/lib/copy-text';
 import { useQrDataUrl } from '@/lib/qr';
 import { safeHref, useSite } from './context';
 import { mapsUrl } from './utils';
@@ -30,13 +31,13 @@ export function VenueMap({ fn, showMap = true, className = '' }: { fn: EventFunc
   const route = q ? directionsUrl(q) : open;
 
   async function copy() {
-    await navigator.clipboard?.writeText(q).catch(() => undefined);
+    if (!(await copyText(q))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
 
   return (
-    <div className={`inv-venue-card overflow-hidden rounded-[20px] border border-[var(--inv-primary-a28)] bg-[var(--inv-bg-a60)] text-left ${className}`}>
+    <div className={`inv-venue-card overflow-hidden rounded-[20px] border border-[var(--inv-primary-a28)] bg-[var(--inv-bg-a60)] text-start ${className}`}>
       {showMap && (
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--inv-bg-alt)]">
           {qrSrc && qrTarget && (
@@ -87,7 +88,7 @@ export function VenueMap({ fn, showMap = true, className = '' }: { fn: EventFunc
         </p>
         <p className="inv-display mt-1.5 text-2xl leading-tight">{fn.venueName}</p>
         {fn.venueAddress && (
-          <button type="button" onClick={copy} className="mt-1 flex min-h-10 items-start gap-1.5 py-1 text-left text-[15px] leading-snug opacity-80">
+          <button type="button" onClick={copy} className="mt-1 flex min-h-10 items-start gap-1.5 py-1 text-start text-[15px] leading-snug opacity-80">
             <span>{fn.venueAddress}</span>
             {copied ? <Check className="mt-0.5 size-4 shrink-0" aria-label={t('Copied', 'कॉपी हो गया')} /> : <Copy className="mt-0.5 size-4 shrink-0 opacity-60" aria-label={t('Copy address', 'पता कॉपी करें')} />}
           </button>

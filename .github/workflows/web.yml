@@ -40,3 +40,6 @@ jobs:
       - run: npx turbo run typecheck lint test --filter=@cardai/web...
       # Every internal link must hit a real route, blog post or public file.
       - run: npm run check:links -w @cardai/web
+      # The real checkout pages in the runner's own Chrome; the API and Razorpay are stand-ins.
+      - run: npx playwright test checkout --project=phone
+        working-directory: apps/web

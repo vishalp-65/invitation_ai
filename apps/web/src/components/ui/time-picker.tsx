@@ -87,7 +87,7 @@ export function TimePicker({ id, value, onChange, placeholder, clearable, disabl
         className={clsx(controlClass, 'flex h-10 w-full items-center gap-2.5 pl-3 text-left text-[0.95rem]', clearable && value ? 'pr-9' : 'pr-3', open && 'border-primary')}
       >
         <Clock className="size-4 shrink-0 text-ink-soft" aria-hidden />
-        <span className={clsx('min-w-0 flex-1 truncate tabular-nums', !value && 'text-ink-soft/70')}>{value ? format(value) : (placeholder ?? t('chooseTime'))}</span>
+        <span className={clsx('min-w-0 flex-1 truncate tabular-nums', !value && 'text-ink-soft')}>{value ? format(value) : (placeholder ?? t('chooseTime'))}</span>
       </button>
       {clearable && value && !disabled && (
         <button type="button" onClick={() => onChange('')} aria-label={t('clear')} className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-control)] text-ink-soft hover:bg-ink/[0.06] hover:text-ink">

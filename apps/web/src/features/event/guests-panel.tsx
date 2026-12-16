@@ -40,6 +40,7 @@ import { cleanPhone } from './guest-parse';
 import { FollowUpsCard } from './follow-ups-card';
 import { Panel } from './panel-ui';
 import { LoadError } from '@/components/ui/load-error';
+import { copyText } from '@/lib/copy-text';
 import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { withCredit } from '@/lib/share-credit';
@@ -224,7 +225,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guests, wanted]);
   const copy = (g: GuestDto) =>
-    navigator.clipboard.writeText(g.shortUrl).then(() => toast.success(t('linkCopied')));
+    copyText(g.shortUrl).then((ok) => ok && toast.success(t('linkCopied')));
   /** A guest who was never sent anything goes at once; one who has their link or replied asks first. */
   const remove = async (g: GuestDto) => {
     if (

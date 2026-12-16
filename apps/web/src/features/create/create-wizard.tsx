@@ -585,7 +585,7 @@ function Stepper({ labels, step, onJump, chosen }: { labels: string[]; step: num
                 <span
                   className={clsx(
                     'grid size-6 shrink-0 place-items-center rounded-full border text-xs tabular-nums transition-colors',
-                    done ? 'border-primary bg-primary text-on-primary' : current ? 'border-primary text-primary' : 'border-ink/15 text-ink-soft/70',
+                    done ? 'border-primary bg-primary text-on-primary' : current ? 'border-primary text-primary' : 'border-ink/15 text-ink-soft',
                   )}
                 >
                   {done ? <Check className="size-3.5 animate-pop" strokeWidth={2.5} aria-hidden /> : i + 1}

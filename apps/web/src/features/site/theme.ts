@@ -64,6 +64,7 @@ export function siteVars(theme: Theme, look: SiteDoc['look'], fonts: { display: 
     '--inv-bg-alt': bgAlt,
     '--inv-surface': surface,
     '--inv-on-surface': readableOn(surface),
+    '--inv-error': luminance(surface) > 0.42 ? '#B3261E' : '#FFB4A8',
     '--inv-primary': primary,
     // Precomputed shades: `color-mix()` is missing on older Android WebViews.
     '--inv-primary-deep': mix(primary, '#000000', 0.2),

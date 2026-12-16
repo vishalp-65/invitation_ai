@@ -3,7 +3,7 @@
 import { CITY_TIER_LABEL, INDIA_STATES, type AnalyticsRange, type CityTier } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { BadgePercent, CreditCard, IndianRupee, ReceiptText, RotateCcw, Smartphone, UserCheck, Users, Wallet } from 'lucide-react';
+import { BadgePercent, CreditCard, IndianRupee, ReceiptText, RotateCcw, ShoppingBag, Smartphone, UserCheck, Users, Wallet } from 'lucide-react';
 import { useMemo } from 'react';
 import { LoadError } from '@/components/ui/load-error';
 import { BarList, TrendChart } from '@/components/ui/charts';
@@ -38,11 +38,15 @@ interface Revenue {
 interface PlanStats {
   viewedUpgrade: number;
   appliedCoupon: number;
+  openedCheckout: number;
+  /** People who pressed Pay on the checkout page (not a quick buy in the editor). */
+  pressedPay: number;
   startedCheckout: number;
   paidOrders: number;
   items: Array<{
     code: string;
     name: string | null;
+    opened: number;
     started: number;
     dismissed: number;
     errors: number;
@@ -169,19 +173,21 @@ function PlanPerformance({ range }: { range: AnalyticsRange }) {
   const lost = data.items.reduce((t, i) => t + i.dismissed, 0);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <StatCard tone="views" label="Opened upgrade plans" icon={<CreditCard />} value={num(data.viewedUpgrade)} hint={`${num(data.appliedCoupon)} tried a coupon`} />
-        <StatCard label="Started checkout" icon={<ReceiptText />} value={num(data.startedCheckout)} hint={`${pct(data.startedCheckout, data.viewedUpgrade, 0)} of those who opened plans`} />
-        <StatCard tone="waiting" label="Closed without paying" icon={<RotateCcw />} value={num(lost)} hint={`${pct(lost, data.startedCheckout, 0)} of checkouts`} />
+        <StatCard tone="views" label="Opened checkout" icon={<ShoppingBag />} value={num(data.openedCheckout)} hint={`${pct(data.pressedPay, data.openedCheckout, 0)} of them pressed Pay`} />
+        <StatCard label="Pressed Pay" icon={<ReceiptText />} value={num(data.startedCheckout)} hint="On checkout, or a quick buy in the editor" />
+        <StatCard tone="waiting" label="Closed without paying" icon={<RotateCcw />} value={num(lost)} hint={`${pct(lost, data.startedCheckout, 0)} of those who pressed Pay`} />
         <StatCard label="Paid orders" icon={<UserCheck />} value={num(data.paidOrders)} hint="Orders created in this period that were paid" />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2" title="Plan performance" description="People per step, from checkout start to paid; revenue is net of refunds" pad={false}>
+        <Card className="lg:col-span-2" title="Plan performance" description="People per step, from opening checkout to paid; revenue is net of refunds" pad={false}>
           {data.items.length ? (
-            <Table head={['Plan', 'Checkout', 'Closed', 'Failed', 'Paid', 'Converts', 'Net revenue', 'Avg order', 'Coupon orders', 'Refunds']}>
+            <Table head={['Plan', 'Opened', 'Pressed Pay', 'Closed', 'Failed', 'Paid', 'Converts', 'Net revenue', 'Avg order', 'Coupon orders', 'Refunds']}>
               {data.items.map((i) => (
                 <tr key={i.code}>
                   <td className="font-medium">{i.name ?? planName(i.code)}</td>
+                  <td className="tabular-nums text-ink-soft">{num(i.opened)}</td>
                   <td className="tabular-nums">{num(i.started)}</td>
                   <td className="tabular-nums text-ink-soft">{num(i.dismissed)}</td>
                   <td className={clsx('tabular-nums', i.errors ? 'text-sindoor' : 'text-ink-soft')}>{num(i.errors)}</td>

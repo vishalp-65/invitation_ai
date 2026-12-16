@@ -2,6 +2,7 @@
 
 import { getLanguage, getSiteDesign, sectionHeading, type EventContent, type PublicSiteDto, type SiteDesign, type SiteSection } from '@cardai/shared';
 import { createContext, useContext, useMemo } from 'react';
+import { siteT, type SiteT, type SiteWords } from './words';
 
 export interface SiteCtx {
   data: PublicSiteDto;
@@ -16,7 +17,7 @@ export interface SiteCtx {
   preview: boolean;
   fmt: { date: Intl.DateTimeFormat; time: Intl.DateTimeFormat; short: Intl.DateTimeFormat };
   heading: (s: Pick<SiteSection, 'type' | 'title'>) => string;
-  t: (en: string, hi: string) => string;
+  t: SiteT;
   asset: (id: string | undefined) => string | undefined;
   /** The small copy of a photo URL when there is one (grids); the full photo otherwise. */
   thumb: (src: string) => string;
@@ -39,6 +40,7 @@ export function SiteProvider({
   guestToken,
   accessKey,
   preview,
+  words,
   children,
 }: {
   data: PublicSiteDto;
@@ -47,12 +49,13 @@ export function SiteProvider({
   guestToken?: string;
   accessKey?: string;
   preview: boolean;
+  /** The page's own text in this language (see words/). */
+  words?: SiteWords | null;
   children: React.ReactNode;
 }) {
   const value = useMemo<SiteCtx>(() => {
     const locale = getLanguage(language).locale;
     const tz = data.event.settings.timezone;
-    const hi = language === 'hi' || language === 'mr';
     return {
       data,
       content,
@@ -72,12 +75,12 @@ export function SiteProvider({
         short: new Intl.DateTimeFormat(locale, { timeZone: tz, day: 'numeric', month: 'short' }),
       },
       heading: (s) => sectionHeading(s, language),
-      t: (en, h) => (hi ? h : en),
+      t: siteT(language, words),
       asset: (id) => (id ? data.media.assets[id] : undefined),
       thumb: (src) => data.media.thumbs?.[src] ?? src,
       design: getSiteDesign(data.site.design),
     };
-  }, [data, content, language, guestToken, accessKey, preview]);
+  }, [data, content, language, guestToken, accessKey, preview, words]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

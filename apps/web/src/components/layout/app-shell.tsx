@@ -14,7 +14,7 @@ import { Logo } from './logo';
 import { Avatar, LocaleSwitch } from './site-header';
 import { SidebarAccount } from './sidebar-account';
 
-type NavKey = 'invitations' | 'guests' | 'orders' | 'templates' | 'sell' | 'admin' | 'settings';
+type NavKey = 'invitations' | 'guests' | 'ordersShort' | 'templates' | 'sell' | 'admin' | 'settings';
 interface NavItem {
   key: NavKey;
   href: string;
@@ -26,7 +26,7 @@ interface NavItem {
 const MAIN: NavItem[] = [
   { key: 'invitations', href: '/dashboard', icon: LayoutGrid, match: (p) => p === '/dashboard' || p.startsWith('/dashboard/events') },
   { key: 'guests', href: '/dashboard/guests', icon: Users, match: (p) => p.startsWith('/dashboard/guests') },
-  { key: 'orders', href: '/dashboard/orders', icon: Package, match: (p) => p.startsWith('/dashboard/orders') },
+  { key: 'ordersShort', href: '/dashboard/payments', icon: Package, match: (p) => /^\/dashboard\/(payments|orders|checkout)/.test(p) },
   { key: 'templates', href: '/dashboard/designs', icon: Palette, match: (p) => p.startsWith('/dashboard/designs') || p.startsWith('/templates') },
 ];
 const MORE: NavItem[] = [{ key: 'sell', href: '/designer', icon: Store, match: (p) => p.startsWith('/designer') }];
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {...(drawer.open ? drawer.swipe : {})}
         data-tip-side={rtl ? 'left' : 'right'}
         data-tip-delay="150"
-        className="app-sidebar fixed inset-y-0 start-0 z-50 flex touch-pan-y flex-col border-e border-ink/10 bg-surface lg:z-40"
+        className="app-sidebar print:hidden fixed inset-y-0 start-0 z-50 flex touch-pan-y flex-col border-e border-ink/10 bg-surface lg:z-40"
       >
         <div className="sb-head flex h-14 shrink-0 items-center gap-2 border-b border-ink/10 px-5 lg:h-16">
           <Logo className="sb-label" />
@@ -228,7 +228,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Inert behind the open drawer, so Tab and screen readers stay inside it. */}
       <div className="app-main flex min-h-dvh flex-col" inert={drawer.open}>
         {/* Slim top bar on phones / tablets only; the drawer holds everything else. */}
-        <header className="sticky top-0 z-30 border-b border-ink/10 bg-ivory/85 backdrop-blur-xl lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-ink/10 bg-ivory/85 backdrop-blur-xl lg:hidden print:hidden">
           <div className="flex h-14 items-center gap-1.5 px-2 sm:px-4">
             <button
               ref={drawer.trigger}
@@ -257,11 +257,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-8 sm:px-6 lg:px-10 lg:pb-20 lg:pt-14">{children}</main>
       </div>
 
-      {/* ---------------- Tab bar (phones / tablets) ---------------- */}
+      {/* ---------------- Tab bar (phones / tablets); a page with its own `data-bottom-bar` replaces it ---------------- */}
       <nav
         aria-label="Dashboard"
         inert={drawer.open}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden [.app-frame:has([data-bottom-bar])_&]:hidden"
       >
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
           <TabLink item={MAIN[0]!} label={t('invitations')} active={MAIN[0]!.match(pathname)} />

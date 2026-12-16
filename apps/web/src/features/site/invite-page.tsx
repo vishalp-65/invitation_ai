@@ -7,6 +7,7 @@ import { ExpiredSite, LockedSite } from '@/app/(guest)/i/[slug]/gates';
 import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/server-api';
 import { SiteRenderer } from './site-renderer';
+import { loadSiteWords } from './words';
 
 /**
  * The invitation page, shared by `/i/<slug>` and every short link (`/<name>`, `/<code>`, `/s/<code>`).
@@ -96,11 +97,11 @@ export function inviteMetadata(loaded: LoadedInvite, slug: string, shareUrl: str
   };
 }
 
-export function InviteView({ loaded, slug, guestToken }: { loaded: LoadedInvite; slug: string; guestToken?: string | null }) {
+export async function InviteView({ loaded, slug, guestToken }: { loaded: LoadedInvite; slug: string; guestToken?: string | null }) {
   if (!loaded) notFound();
   if (loaded.kind === 'gone') return <ExpiredSite />;
-  if (isLockedSite(loaded.site)) return <LockedSite slug={slug} site={loaded.site} />;
-  return <SiteRenderer data={loaded.site} guestToken={guestToken ?? undefined} accessKey={loaded.key} />;
+  if (isLockedSite(loaded.site)) return <LockedSite slug={slug} site={loaded.site} words={await loadSiteWords(loaded.site.language)} />;
+  return <SiteRenderer data={loaded.site} guestToken={guestToken ?? undefined} accessKey={loaded.key} words={await loadSiteWords(loaded.site.event.language)} />;
 }
 
 export const shareUrlFor = (path: string) => `${APP_URL}${path}`;

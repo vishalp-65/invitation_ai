@@ -284,7 +284,7 @@ function DesignThumb({
         />
       )}
       {d.isNew && !selected && (
-        <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium uppercase text-white">
+        <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium uppercase text-white">
           New
         </span>
       )}

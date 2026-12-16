@@ -148,7 +148,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Card({ title, description, action, children, className, pad = true }: { title?: string; description?: string; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={clsx('overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface', className)}>
+    <section className={clsx('min-w-0 overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface', className)}>
       {(title || action) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
           <div className="min-w-0 flex-1 basis-64">
@@ -265,7 +265,8 @@ export const EVENT_LABELS: Record<string, string> = {
   render_download: 'Downloaded a card / video',
   site_published: 'Published a website',
   upgrade_view: 'Opened the upgrade plans',
-  checkout_start: 'Started checkout',
+  checkout_view: 'Opened checkout',
+  checkout_start: 'Pressed Pay',
   checkout_dismissed: 'Closed the payment window',
   checkout_error: 'Checkout failed',
   coupon_applied: 'Applied a coupon',

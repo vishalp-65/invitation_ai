@@ -9,7 +9,7 @@ import { Wishlist } from './extras';
 import { safeHref, useSite } from './context';
 import { Reveal } from './motion';
 import { PhotoGrid, Shell, youtubeEmbed } from './sections';
-import { postJson as post } from './utils';
+import { guestError, networkError, postJson as post } from './utils';
 import { Select } from '@/components/ui/select';
 
 const card = 'rounded-[22px] bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
@@ -127,7 +127,7 @@ function ShagunNote() {
     );
   return (
     <form
-      className="mt-6 flex flex-col gap-3 text-left"
+      className="mt-6 flex flex-col gap-3 text-start"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -143,7 +143,7 @@ function ShagunNote() {
           });
           setDone(true);
         } catch (err) {
-          setError((err as Error).message);
+          setError(guestError(err, t));
         } finally {
           setBusy(false);
         }
@@ -166,7 +166,7 @@ function ShagunNote() {
         </Select>
       </div>
       <input className={field} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('A blessing or note (optional)', 'आशीर्वाद या संदेश (वैकल्पिक)')} aria-label={t('Note', 'संदेश')} />
-      {error && <p className="text-sm text-[var(--inv-primary)]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--inv-error)]">{error}</p>}
       <button type="submit" disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--inv-primary)] px-5 font-semibold text-[var(--inv-on-primary)] disabled:opacity-60">
         <Send className="size-4" aria-hidden /> {t('Send to the family', 'परिवार को भेजें')}
       </button>
@@ -284,7 +284,7 @@ export function WishesSection({ section }: { section: SiteSectionOf<'wishes'> })
       setMessage('');
       setState('sent');
     } catch (err) {
-      setError((err as Error).message);
+      setError(guestError(err, t));
       setState('idle');
     }
   }
@@ -298,11 +298,12 @@ export function WishesSection({ section }: { section: SiteSectionOf<'wishes'> })
           required
           maxLength={500}
           placeholder={t('Write your blessings…', 'अपनी शुभकामनाएँ लिखें…')}
+          aria-label={t('Write your blessings…', 'अपनी शुभकामनाएँ लिखें…')}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
         {error && (
-          <p role="alert" className="text-[#C0392B]">
+          <p role="alert" className="text-[var(--inv-error)]">
             {error}
           </p>
         )}
@@ -311,7 +312,7 @@ export function WishesSection({ section }: { section: SiteSectionOf<'wishes'> })
           disabled={state === 'sending' || preview}
           className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--inv-primary)] font-semibold text-[var(--inv-on-primary)] disabled:opacity-60"
         >
-          <Send className="size-4" aria-hidden /> {state === 'sent' ? t('Sent — add another', 'भेज दिया — और लिखें') : t('Send wishes', 'शुभकामनाएँ भेजें')}
+          <Send className="size-4" aria-hidden /> {state === 'sending' ? t('Sending…', 'भेज रहे हैं…') : state === 'sent' ? t('Sent — add another', 'भेज दिया — और लिखें') : t('Send wishes', 'शुभकामनाएँ भेजें')}
         </button>
       </form>
       {items.length > 0 && (
@@ -333,6 +334,8 @@ export function WishesSection({ section }: { section: SiteSectionOf<'wishes'> })
 
 /** Guest photos: smaller than the family's own (2000 px). */
 const shrink = (file: File) => shrinkImage(file, 2000, 0.85);
+/** Photos sent in one go. */
+const ALBUM_BATCH = 30;
 
 export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
   const { data, t, preview, guestToken, accessKey } = useSite();
@@ -347,9 +350,11 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
   async function upload(files: File[]) {
     if (preview) return;
     setError('');
-    const list = files.slice(0, 10);
+    const list = files.slice(0, ALBUM_BATCH);
+    let failed = 0;
+    let stopped = '';
     for (const [i, file] of list.entries()) {
-      setBusy(t(`Uploading ${i + 1} of ${list.length}…`, `${list.length} में से ${i + 1} अपलोड हो रही है…`));
+      setBusy(t('Uploading {i} of {n}…', '{n} में से {i} अपलोड हो रही है…', { i: i + 1, n: list.length }));
       try {
         const blob = await shrink(file);
         const contentType = blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg';
@@ -360,17 +365,35 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
           contentType,
           bytes: blob.size,
         });
-        const put = await fetch(slot.uploadUrl, { method: 'PUT', headers: slot.headers, body: blob });
-        if (!put.ok) throw new Error(t('Upload failed. Try again.', 'अपलोड नहीं हुआ। फिर कोशिश करें।'));
+        const put = await fetch(slot.uploadUrl, { method: 'PUT', headers: slot.headers, body: blob }).catch(() => {
+          throw networkError();
+        });
+        if (!put.ok) throw new Error('Upload failed');
         const done = await post<{ url: string; pending?: boolean }>(`/api/public/events/${data.event.slug}/album/uploads/${slot.assetId}/complete`, {});
         // New photos wait for the family's approval before they join the wall.
         if (done.pending) setSent((n) => n + 1);
         else setPhotos((p) => [done.url, ...p]);
       } catch (err) {
-        setError((err as Error).message);
-        break;
+        const e = err as Error & { status?: number };
+        // No connection, album closed or full, too many at once: the rest would fail the same way.
+        if (e.name === 'NetworkError' || e.status === 403 || e.status === 429) {
+          stopped = guestError(err, t);
+          failed += list.length - i;
+          break;
+        }
+        // One photo the phone or server can't read must not hold back the others.
+        failed++;
       }
     }
+    setError(
+      [
+        stopped,
+        failed > 0 && t('Photos that could not be sent: {n}. Please try them again.', 'जो फ़ोटो नहीं भेजी जा सकीं: {n}। फिर कोशिश करें।', { n: failed }),
+        files.length > ALBUM_BATCH && t('Only {n} photos can be sent at a time. Add the rest next.', 'एक बार में {n} फ़ोटो ही भेजी जा सकती हैं। बाकी अगली बार जोड़ें।', { n: ALBUM_BATCH }),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
     setBusy(null);
   }
 
@@ -392,11 +415,11 @@ export function AlbumSection({ section }: { section: SiteSectionOf<'album'> }) {
         {sent > 0 && !busy && (
           <p role="status" className="inline-flex items-center gap-1.5 font-semibold">
             <Check className="size-4" aria-hidden />
-            {t(`${sent} photo${sent > 1 ? 's' : ''} sent. They appear here once the family approves.`, `${sent} फ़ोटो भेजी गईं। परिवार की मंज़ूरी के बाद यहाँ दिखेंगी।`)}
+            {t('Photos sent: {n}. They appear here once the family approves.', 'भेजी गई फ़ोटो: {n}। परिवार की मंज़ूरी के बाद यहाँ दिखेंगी।', { n: sent })}
           </p>
         )}
         {error && (
-          <p role="alert" className="text-[#C0392B]">
+          <p role="alert" className="text-[var(--inv-error)]">
             {error}
           </p>
         )}

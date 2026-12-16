@@ -23,7 +23,8 @@ export const TRACK_EVENTS = [
   'render_download',
   'site_published',
   'upgrade_view', // opened the upgrade / plans panel of an invitation
-  'checkout_start',
+  'checkout_view', // opened the checkout page with a plan they can buy (props.product)
+  'checkout_start', // pressed Pay, there or on a quick buy in the editor (props.product, props.coupon)
   'checkout_dismissed', // closed the payment window without paying (props.product)
   'checkout_error', // checkout could not start or verify (props.product, props.reason)
   'coupon_applied',
@@ -238,6 +239,19 @@ export const validateCouponSchema = z.object({
   code: z.string().trim().toUpperCase().min(1).max(24),
   productCode: planCodeSchema,
 });
+
+/** One code against every plan on sale. With `productCode`, it must also work on that plan. */
+export const couponQuotesSchema = z.object({
+  code: z.string().trim().toUpperCase().min(1).max(24),
+  productCode: planCodeSchema.optional(),
+});
+
+export interface CouponQuotesDto {
+  code: string;
+  description: string | null;
+  /** Only the plans the code lowers the price of, by plan code. */
+  quotes: Record<string, CouponQuoteDto>;
+}
 
 export interface CouponQuoteDto {
   code: string;

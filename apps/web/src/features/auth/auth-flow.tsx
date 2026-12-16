@@ -122,7 +122,7 @@ function IconInput({
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         className={clsx(
-          'h-11 w-full rounded-lg border bg-surface pl-10 pr-3.5 text-[0.95rem] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-soft/60 hover:border-ink/25 focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/10',
+          'h-11 w-full rounded-lg border bg-surface pl-10 pr-3.5 text-[0.95rem] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-soft hover:border-ink/25 focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/10',
           invalid ? 'border-sindoor' : 'border-ink/10',
         )}
         {...props}
@@ -295,7 +295,7 @@ function CodeStep({
           </button>
         )}
       </div>
-      <p className="mt-5 text-xs leading-relaxed text-ink-soft/80">
+      <p className="mt-5 text-xs leading-relaxed text-ink-soft">
         {email
           ? L('Can’t find it? Check your spam or promotions folder. The code is valid for 10 minutes.') : L('The code arrives as a WhatsApp message and is valid for 10 minutes. Not there? Check the number, or use your email instead.')}
       </p>

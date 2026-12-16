@@ -70,7 +70,7 @@ export function NewspaperLayout({ doc }: { doc: SiteDoc }) {
         <div className="mt-8 grid gap-6 border-t-2 border-current pt-5 sm:grid-cols-[1.6fr_1fr]">
           <div>
             <h3 className="inv-display text-2xl font-bold uppercase">{k.text('np.events')}</h3>
-            <table className="mt-3 w-full text-left text-[0.98rem]">
+            <table className="mt-3 w-full text-start text-[0.98rem]">
               <tbody>
                 {fns.map((f) => (
                   <tr key={f.id} className="border-b border-current/20 align-top">
