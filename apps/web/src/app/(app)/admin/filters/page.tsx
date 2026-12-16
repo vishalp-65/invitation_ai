@@ -211,7 +211,7 @@ function TagDialog({
             const on = picked.has(f.id);
             return (
               <li key={f.id}>
-                <label className={clsx('flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-sm', on ? 'border-ink bg-ink/[0.04]' : 'border-ink/10 hover:border-ink/30')}>
+                <label className={clsx('flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-sm', on ? 'border-primary bg-primary/[0.07]' : 'border-ink/10 hover:border-ink/30')}>
                   <input type="checkbox" checked={on} onChange={() => set({ targets: on ? d.targets.filter((x) => x !== f.id) : [...d.targets, f.id] })} className="accent-[var(--color-primary)]" />
                   <span className="truncate">{f.name}</span>
                 </label>

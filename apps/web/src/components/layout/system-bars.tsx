@@ -46,7 +46,7 @@ export function SystemBars() {
   return (
     <div className="sticky top-0 z-[60]">
       {viewingAs && (
-        <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#1e2250] px-4 py-2 text-center text-sm text-white">
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#083b52] px-4 py-2 text-center text-sm text-white">
           <Eye className="size-4 shrink-0" aria-hidden />
           <span>
             Viewing as <strong>{viewingAs}</strong> · read-only, ends in 15 minutes

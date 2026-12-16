@@ -12,9 +12,9 @@ import { Spotlight } from './spotlight';
 export function StudioCta({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; cta: string; whatsappHref: string | null; fromPrice: string }) {
 
   return (
-    <section className="relative overflow-clip py-24 lg:py-32">
+    <section className="relative overflow-clip py-16 sm:py-24 lg:py-32">
       <Frame>
-        <Spotlight className={clsx('spot relative overflow-clip border border-ink', reveal())} style={{ ['--spot-r' as string]: '600px', ['--spot-a' as string]: '7%' }}>
+        <Spotlight className={clsx('spot relative overflow-clip rounded-[calc(var(--radius-card)*1.5)] border border-primary/40 bg-surface', reveal())} style={{ ['--spot-r' as string]: '600px', ['--spot-a' as string]: '7%' }}>
           <div className="relative z-10 flex flex-col items-center justify-between gap-12 px-6 py-12 sm:px-8 sm:py-16 lg:flex-row lg:px-16 lg:py-24">
             <div className="flex-1">
               <h2 className="display-md mb-8">
@@ -29,7 +29,7 @@ export function StudioCta({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; c
                 {whatsappHref && (hi ? ' या WhatsApp पर "Hi" भेजिए।' : ' Or just send “Hi” on WhatsApp.')}
               </p>
               <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:gap-4">
-                <Link href="/create" className="press group inline-flex h-14 items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-medium text-ivory transition-colors hover:bg-ink/90">
+                <Link href="/create" className="press group inline-flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-8 text-base font-medium text-on-primary transition-colors hover:bg-primary-hover">
                   {cta}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </Link>
@@ -52,7 +52,7 @@ export function StudioCta({ hi, cta, whatsappHref, fromPrice }: { hi: boolean; c
                   key={id}
                   id={id!}
                   sizes="200px"
-                  className={clsx('absolute w-[200px] border border-ink/10 transition-transform duration-700 ease-[var(--ease-out-quint)] hover:-translate-y-2', pos)}
+                  className={clsx('absolute w-[200px] overflow-clip rounded-lg border border-ink/10 transition-transform duration-700 ease-[var(--ease-out-quint)] hover:-translate-y-2', pos)}
                   alt={k === 2 ? (hi ? 'निमंत्रण कार्ड का उदाहरण' : 'Example invitation card') : ''}
                 />
               ))}

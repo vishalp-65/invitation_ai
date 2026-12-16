@@ -119,7 +119,7 @@ export function StepDesign({ heading, onUse, creating, useLabel }: { heading?: R
       <aside className="hidden lg:block">
         <div className="sticky top-[5.5rem] flex flex-col gap-3">
           <p className="flex items-center gap-2 text-sm text-ink-soft">
-            <span className="size-1.5 animate-pulse rounded-full bg-gold" aria-hidden />
+            <span className="size-1.5 animate-pulse rounded-full bg-primary" aria-hidden />
             {t('yourCard')}
             <span className="truncate text-ink">· {selected?.family?.name ?? selected?.name}</span>
           </p>

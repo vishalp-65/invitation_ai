@@ -349,7 +349,7 @@ export function EditPanel({
                     className="group block w-full text-left"
                   >
                     <span
-                      className={`relative block aspect-[9/16] overflow-hidden rounded-lg border transition-[border-color,box-shadow] ${on ? 'border-gold ring-2 ring-gold ring-offset-2 ring-offset-surface' : 'border-ink/10 group-hover:border-ink/30'}`}
+                      className={`relative block aspect-[9/16] overflow-hidden rounded-lg border transition-[border-color,box-shadow] ${on ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-surface' : 'border-ink/10 group-hover:border-ink/30'}`}
                     >
                       <DesignThumb id={tpl.id} fallback={tpl.theme.palette.background} />
                       {on && (
@@ -409,7 +409,7 @@ export function EditPanel({
               />
               <button
                 type="button"
-                className="text-xs font-medium text-primary disabled:opacity-50"
+                className="text-xs font-medium text-primary [overflow-wrap:anywhere] disabled:opacity-50"
                 onClick={() => aiImage('caricature', p.id)}
                 disabled={Boolean(aiBusy)}
               >
@@ -421,7 +421,7 @@ export function EditPanel({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex size-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink/25 text-xs font-medium text-ink-soft transition-colors hover:border-primary hover:bg-ink/[0.04] hover:text-primary"
+              className="flex size-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink/25 px-1 text-xs font-medium text-ink-soft transition-colors [overflow-wrap:anywhere] hover:border-primary hover:bg-ink/[0.04] hover:text-primary"
             >
               <ImagePlus className="size-5" aria-hidden />
               {t('addPhotos')}

@@ -34,7 +34,7 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
   }
 
   return (
-    <main id="main" className="grid min-h-svh place-items-center bg-[#1E2250] px-6 py-16 text-center text-white">
+    <main id="main" className="grid min-h-svh place-items-center bg-[#083b52] px-6 py-16 text-center text-white">
       <div className="w-full max-w-sm">
         {site.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -65,7 +65,7 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
                 {error}
               </p>
             )}
-            <button type="submit" disabled={busy} className="h-12 rounded-lg bg-[#F2A900] font-semibold text-[#1E2250] disabled:opacity-60">
+            <button type="submit" disabled={busy} className="h-12 rounded-lg bg-[#F2A900] font-semibold text-[#083b52] disabled:opacity-60">
               {hi ? 'निमंत्रण खोलें' : 'Open invitation'}
             </button>
           </form>
@@ -77,10 +77,10 @@ export function LockedSite({ slug, site }: { slug: string; site: LockedSiteDto }
 
 export function ExpiredSite() {
   return (
-    <main id="main" className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#1E2250]">
+    <main id="main" className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#083b52]">
       <div className="max-w-sm">
         <h1 className="text-3xl">This invitation website is no longer online</h1>
-        <p className="mt-3 text-[#1E2250]/75">The celebration has passed. Thank you for being part of it.</p>
+        <p className="mt-3 text-[#083b52]/75">The celebration has passed. Thank you for being part of it.</p>
         <a href="/" className="mt-6 inline-block font-semibold underline underline-offset-4">
           Make your own invitation
         </a>

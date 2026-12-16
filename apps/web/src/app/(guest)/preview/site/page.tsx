@@ -42,7 +42,7 @@ export default function SitePreviewFrame() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  if (!state) return <div className="grid min-h-svh place-items-center bg-[#FBF6EC] text-[#1E2250]/60">Loading preview…</div>;
+  if (!state) return <div className="grid min-h-svh place-items-center bg-[#FBF6EC] text-[#083b52]/60">Loading preview…</div>;
   return (
     <>
       {/* Phones overlay their scrollbar; hide the desktop one so the frame looks like a phone. */}

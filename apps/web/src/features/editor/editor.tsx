@@ -136,7 +136,7 @@ function InspectorAside({ ctx, floating }: { ctx: InspectorCtx; floating: boolea
   return (
     <aside
       className={clsx(
-        'thin-scroll overflow-y-auto overscroll-contain bg-ivory',
+        'thin-scroll overflow-y-auto overscroll-contain bg-surface',
         floating
           ? 'absolute bottom-3 right-3 top-3 z-20 w-[320px] max-w-[calc(100%-100px)] animate-[panel-in-right_0.16s_var(--ease-out-quint)] border border-ink/15'
           : 'w-[320px] shrink-0 animate-[panel-in-right_0.16s_var(--ease-out-quint)] border-l border-ink/10',
@@ -151,7 +151,7 @@ function InspectorAside({ ctx, floating }: { ctx: InspectorCtx; floating: boolea
 function PanelHead({ label, onClose, children }: { label: string; onClose: () => void; children?: ReactNode }) {
   const L = useL();
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-ink/10 bg-ivory/95 px-4 py-3 backdrop-blur">
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-ink/10 bg-surface/95 px-4 py-3 backdrop-blur">
       <h2 className="kicker !text-ink">{label}</h2>
       <div className="flex items-center gap-1">
         {children}
@@ -188,7 +188,7 @@ function NarrowChrome({ ctx, tool, setTool, panel, onPreview }: { ctx: Inspector
       {open && (
         <div
           className={clsx(
-            'thin-scroll shrink-0 animate-[sheet-up_0.18s_var(--ease-out-quint)] overflow-y-auto overscroll-contain border-t border-ink/15 bg-ivory transition-[max-height] duration-200',
+            'thin-scroll shrink-0 animate-[sheet-up_0.18s_var(--ease-out-quint)] overflow-y-auto overscroll-contain border-t border-ink/15 bg-surface transition-[max-height] duration-200',
             full ? 'max-h-[82dvh]' : 'max-h-[46dvh]',
           )}
         >
@@ -203,7 +203,7 @@ function NarrowChrome({ ctx, tool, setTool, panel, onPreview }: { ctx: Inspector
           {active ? <div className="flex flex-col gap-3 p-4">{active.render()}</div> : panel}
         </div>
       )}
-      <nav className="shrink-0 border-t border-ink/10 bg-ivory pb-[env(safe-area-inset-bottom)]" aria-label={hasSelection ? te('editSelection') : te('tools')}>
+      <nav className="shrink-0 border-t border-ink/10 bg-surface pb-[env(safe-area-inset-bottom)]" aria-label={hasSelection ? te('editSelection') : te('tools')}>
         <div className="flex overflow-x-auto px-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
           {hasSelection ? (
             <>
@@ -462,7 +462,7 @@ export function Editor({ eventId }: { eventId: string }) {
       <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void onFile(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
 
       {/* ---------------- Top bar ---------------- */}
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-ink/10 bg-ivory px-2 sm:h-16 sm:gap-2 sm:px-4">
+      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-ink/10 bg-surface px-2 sm:h-16 sm:gap-2 sm:px-4">
         <Link href={`/dashboard/events/${event.id}`} className={clsx(iconBtn, 'border-ink/10')} {...tip(te('backToInvitation'))}>
           <ChevronLeft className="size-5" />
         </Link>
@@ -473,7 +473,7 @@ export function Editor({ eventId }: { eventId: string }) {
           <SaveBadge state={saveState} writing={writer.saving} onRetry={() => void save()} />
           <PaidBadge features={event.features} onUnlock={() => setDownload(true)} />
         </div>
-        <div className="flex items-center border border-ink/10">
+        <div className="flex items-center overflow-clip rounded-[var(--radius-control)] border border-ink/10">
           <button type="button" onClick={() => useEditor.getState().undo()} disabled={!canUndo} className={clsx(iconBtn, 'hover:border-transparent hover:bg-ink/[0.05]')} {...tip(te('undo'), `${MOD}Z`)}>
             <Undo2 className="size-[1.05rem]" />
           </button>
@@ -505,7 +505,7 @@ export function Editor({ eventId }: { eventId: string }) {
       <div className="relative flex min-h-0 flex-1">
         {/* ---------------- Tool rail (tablet + desktop) ---------------- */}
         {layout !== 'narrow' && (
-          <nav className="thin-scroll z-20 flex w-[84px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-ink/10 bg-ivory px-2 py-3" aria-label={L('Tools')}>
+          <nav className="thin-scroll z-20 flex w-[84px] shrink-0 flex-col gap-1 overflow-y-auto overflow-x-clip border-r border-ink/10 bg-surface px-1 py-3" aria-label={L('Tools')}>
             {TOOLS.map((t) => (
               <button
                 key={t.id}
@@ -514,9 +514,9 @@ export function Editor({ eventId }: { eventId: string }) {
                 aria-pressed={tool === t.id}
                 data-tip={te(`hint_${t.id}`)}
                 data-tip-side="right"
-                className="relative flex flex-col items-center gap-1.5 border border-transparent py-2.5 text-[0.6875rem] text-ink-soft transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:border-ink/20 aria-pressed:bg-ink/[0.05] aria-pressed:text-ink"
+                className="relative flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent py-2.5 text-center text-[0.6875rem] leading-tight [&:lang(ml)]:text-[0.625rem] [&:lang(ta)]:text-[0.625rem] text-ink-soft [overflow-wrap:anywhere] transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:bg-primary/12 aria-pressed:text-primary"
               >
-                <span aria-hidden className={clsx('absolute -left-2 bottom-2 top-2 w-[2px] bg-gold transition-transform duration-300 ease-[var(--ease-out-quint)]', tool === t.id ? 'scale-y-100' : 'scale-y-0')} />
+                <span aria-hidden className={clsx('absolute -left-1 bottom-2 top-2 w-[2px] bg-primary transition-transform duration-300 ease-[var(--ease-out-quint)]', tool === t.id ? 'scale-y-100' : 'scale-y-0')} />
                 <t.icon className="size-5" strokeWidth={1.6} />
                 {te(`tool_${t.id}`)}
               </button>
@@ -525,9 +525,9 @@ export function Editor({ eventId }: { eventId: string }) {
         )}
 
         {/* Tool panel: inline on wide screens, floating over the canvas on tablets */}
-        {tool && layout === 'wide' && <aside className="thin-scroll w-[340px] shrink-0 animate-[panel-in_0.16s_var(--ease-out-quint)] overflow-y-auto overscroll-contain border-r border-ink/10 bg-ivory">{toolPanel}</aside>}
+        {tool && layout === 'wide' && <aside className="thin-scroll w-[340px] shrink-0 animate-[panel-in_0.16s_var(--ease-out-quint)] overflow-y-auto overscroll-contain border-r border-ink/10 bg-surface">{toolPanel}</aside>}
         {tool && layout === 'medium' && (
-          <aside className="thin-scroll absolute bottom-3 left-[96px] top-3 z-20 w-[340px] max-w-[calc(100%-110px)] animate-[panel-in_0.16s_var(--ease-out-quint)] overflow-y-auto overscroll-contain border border-ink/15 bg-ivory">
+          <aside className="thin-scroll absolute bottom-3 left-[96px] top-3 z-20 w-[340px] max-w-[calc(100%-110px)] animate-[panel-in_0.16s_var(--ease-out-quint)] overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-ink/15 bg-surface">
             {toolPanel}
           </aside>
         )}
@@ -574,7 +574,7 @@ function BarButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; l
       aria-pressed={active}
       className="relative flex min-h-16 w-[4.4rem] shrink-0 flex-col items-center justify-center gap-1.5 text-[0.6875rem] text-ink-soft transition-colors duration-100 active:scale-95 aria-pressed:text-ink"
     >
-      <span aria-hidden className={clsx('absolute inset-x-3 top-0 h-[2px] bg-gold transition-transform duration-300', active ? 'scale-x-100' : 'scale-x-0')} />
+      <span aria-hidden className={clsx('absolute inset-x-3 top-0 h-[2px] bg-primary transition-transform duration-300', active ? 'scale-x-100' : 'scale-x-0')} />
       <Icon className="size-5" strokeWidth={1.6} />
       {label}
     </button>
@@ -628,7 +628,7 @@ function CanvasBar({ count, index, compact }: { count: number; index: number; co
   const s = useEditor.getState;
   const zoom = useEditor((st) => st.zoom);
   const [open, setOpen] = useState(false);
-  const pill = 'pointer-events-auto flex items-center border border-ink/15 bg-ivory/90 backdrop-blur';
+  const pill = 'pointer-events-auto flex items-center border border-ink/15 rounded-[var(--radius-control)] bg-surface';
   const ib = 'grid size-9 place-items-center text-ink-soft transition-colors hover:bg-ink/[0.05] hover:text-ink disabled:opacity-30';
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-end justify-center gap-2 px-3">
@@ -731,7 +731,7 @@ function EditorSkeleton() {
   const L = useL();
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-workspace" aria-busy aria-label={L('Loading editor')}>
-      <div className="flex h-14 items-center gap-3 border-b border-ink/10 bg-ivory px-4 sm:h-16">
+      <div className="flex h-14 items-center gap-3 border-b border-ink/10 bg-surface px-4 sm:h-16">
         <div className="skeleton size-8" />
         <div className="skeleton h-5 w-32" />
         <div className="ml-auto flex gap-2">
@@ -740,7 +740,7 @@ function EditorSkeleton() {
         </div>
       </div>
       <div className="flex flex-1 overflow-hidden">
-        <div className="hidden w-[84px] flex-col items-center gap-4 border-r border-ink/10 bg-ivory py-4 md:flex">
+        <div className="hidden w-[84px] flex-col items-center gap-4 border-r border-ink/10 bg-surface py-4 md:flex">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="skeleton size-11" />
           ))}
@@ -748,7 +748,7 @@ function EditorSkeleton() {
         <div className="editor-stage grid flex-1 place-items-center">
           <div className="skeleton aspect-[9/16] h-[78%]" />
         </div>
-        <div className="hidden w-[300px] flex-col gap-3 border-l border-ink/10 bg-ivory p-4 xl:flex">
+        <div className="hidden w-[300px] flex-col gap-3 border-l border-ink/10 bg-surface p-4 xl:flex">
           <div className="skeleton h-6 w-1/2" />
           <div className="skeleton h-24" />
           <div className="skeleton h-10" />

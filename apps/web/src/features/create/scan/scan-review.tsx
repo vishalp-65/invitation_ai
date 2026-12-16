@@ -27,7 +27,7 @@ export function resolveScanField(f: ScanField) {
 export function CheckBadge(_: { hi?: boolean }) {
   const t = useTranslations('scan');
   return (
-    <span className="inline-flex items-center gap-1 border border-gold/50 bg-gold/[0.08] px-2 py-0.5 text-xs text-gold">
+    <span className="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/[0.08] px-2 py-0.5 text-xs text-gold">
       <AlertTriangle className="size-3" aria-hidden />
       {t('check')}
     </span>
@@ -46,7 +46,7 @@ export function ScanReview({ onRescan }: { hi?: boolean; onRescan: () => void })
   const toCheck = scan?.uncertain.filter((f) => f !== 'eventType' && f !== 'language').length ?? 0;
 
   return (
-    <section className="border border-ink/15 p-5 sm:p-7" aria-label={t('detailsReadFromYour')}>
+    <section className="panel p-5 sm:p-7" aria-label={t('detailsReadFromYour')}>
       <div className="flex flex-wrap items-start gap-4">
         {photos.length > 0 && (
           <div className="flex -space-x-5 pl-1">

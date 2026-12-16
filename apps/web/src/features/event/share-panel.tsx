@@ -224,7 +224,7 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
         key={event.id}
         eventId={event.id}
         visitors={live && site.data?.tier === 'free' ? site.data.visitors : null}
-        views={paid ? 0 : event.viewCount}
+        people={paid ? 0 : (site.data?.visitors ?? 0)}
         canPay={event.access === 'owner' || event.access === 'editor'}
         onUpgrade={onUpgrade}
       />
@@ -394,23 +394,11 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
               <ButtonLink
                 size="sm"
                 href={`/builder/${event.id}`}
-                className="flex-1"
+                className="flex-1 !px-2.5 !text-[0.8125rem]"
                 variant={live ? 'line' : 'primary'}
               >
                 {site.data && !site.data.isDefault ? t('hubEditSite') : t('hubDesignSite')}
               </ButtonLink>
-              {live && (
-                <ButtonLink
-                  size="sm"
-                  href={siteUrl}
-                  target="_blank"
-                  rel="noopener"
-                  variant="line"
-                  aria-label={t('hubOpenSite')}
-                >
-                  <ExternalLink className="size-4" />
-                </ButtonLink>
-              )}
             </div>
             {/* Free websites open in full for the first FREE_PLAN.siteVisitors people. */}
             {live && site.data?.tier === 'free' && (
@@ -441,8 +429,8 @@ export function SharePanel({ event, onUpgrade, onOpen }: { event: EventDto; onUp
       )}
 
       {/* ---------------- Files ---------------- */}
-      <Panel title={t('hubMore')} description={t('filesBody')} bodyClassName="!px-0 !pb-0">
-        <ul className="divide-y divide-ink/10 border-t border-ink/10">
+      <Panel title={t('hubMore')} description={t('filesBody')} bodyClassName="!p-0">
+        <ul className="divide-y divide-ink/10">
           {FORMATS.map(({ format, icon, feature }) => {
             const label = t(`f_${format}`);
             const help = t(`f_${format}Help`);
@@ -683,7 +671,8 @@ function OutputTile({
       </div>
       <p className="flex-1 text-sm text-ink-soft">{help}</p>
       {children}
-      {extra}
+      {/* Kept even when empty, so the three main buttons sit on one line. */}
+      <div className="flex min-h-6 items-center empty:max-sm:hidden">{extra}</div>
     </div>
   );
 }
@@ -707,20 +696,20 @@ function TileLink({ icon: Icon, onClick, children }: { icon: typeof ImageIcon; o
  * nears its visitor limit, or once guests are opening an invitation that still has a watermark.
  * Dismissed per invitation (comes back only when the website is about to be full).
  */
-function UpgradeNudge({ eventId, visitors, views, canPay, onUpgrade }: { eventId: string; visitors: number | null; views: number; canPay: boolean; onUpgrade: () => void }) {
+function UpgradeNudge({ eventId, visitors, people, canPay, onUpgrade }: { eventId: string; visitors: number | null; people: number; canPay: boolean; onUpgrade: () => void }) {
   const t = useTranslations('share');
   const key = `noyta:nudge:${eventId}`;
   const [hidden, setHidden] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1');
   if (!canPay) return null;
   const full = visitors !== null && visitors >= FREE_PLAN.siteVisitors;
   const near = visitors !== null && visitors >= FREE_PLAN.siteVisitorsWarnAt;
-  const opened = views >= 5;
+  const opened = people >= 5;
   if (!near && (!opened || hidden)) return null;
   const text = near
     ? full
       ? t('nudgeSiteFull', { max: FREE_PLAN.siteVisitors })
       : t('nudgeSiteNear', { n: visitors, max: FREE_PLAN.siteVisitors })
-    : t('nudgeOpened', { n: views });
+    : t('nudgeOpened', { n: people });
   return (
     <div role="status" className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border px-4 py-3 ${full ? 'border-sindoor/40 bg-sindoor/[0.06]' : 'border-gold/40 bg-gold/[0.06]'}`}>
       <Crown className="size-4 shrink-0 text-gold" aria-hidden />

@@ -33,12 +33,19 @@ import { post as nimantranPatra } from './posts/nimantran-patra-format';
 import { post as muhurat2027 } from './posts/vivah-muhurat-2027';
 import { post as gujaratiKankotri } from './posts/gujarati-kankotri-matter';
 import { post as vsCanva } from './posts/noyta-vs-canva-wedding-invitation';
+import { post as shaadiCard } from './posts/shaadi-ka-card-kaise-banaye';
+import { post as shaadiNyota } from './posts/shaadi-ka-nyota-message';
+import { post as janamdin } from './posts/janamdin-ka-nimantran-sandesh';
+import { post as ecardTerms } from './posts/digital-invitation-vs-ecard-vs-evite';
+import { post as bestMakers } from './posts/best-online-invitation-maker-india';
+import { post as weddingAbroad } from './posts/indian-wedding-invitation-abroad';
+import { post as partyWording } from './posts/party-invitation-wording';
 import type { BlogPost } from './types';
 
 export type { BlogPost, Block } from './types';
 
 /** Every post, newest first (ties keep this order). Add a post: create it in ./posts and list it here. */
-export const POSTS: BlogPost[] = [gujaratiKankotri, muhurat2027, vsCanva, eInviteWedding, cardMatterEnglish, saveTheDate, nimantranPatra, firstBirthday, retirement, shopOpening, nyota, formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
+export const POSTS: BlogPost[] = [shaadiCard, shaadiNyota, janamdin, ecardTerms, bestMakers, weddingAbroad, partyWording, gujaratiKankotri, muhurat2027, vsCanva, eInviteWedding, cardMatterEnglish, saveTheDate, nimantranPatra, firstBirthday, retirement, shopOpening, nyota, formats, cardDesigns, shaadiDesigns, weddingWebsite, birthdayCardVideo, howTo, wording, hindiMatter, marriageWhatsapp, roka, naamkaran, godhBharai, nikah, anniversary, mundan, puja, haldiMehndi, marathi, video, rsvp, timeline, grihaPravesh, birthday].sort((a, b) =>
   b.published.localeCompare(a.published),
 );
 

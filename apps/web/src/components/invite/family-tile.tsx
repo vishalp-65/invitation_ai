@@ -75,7 +75,7 @@ export function FamilyTile({ name, variants, href, onPick, selectedId, eager, on
         </span>
       )}
       {isSelected && (
-        <span className="absolute left-2 top-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
+        <span className="absolute left-2 top-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-primary pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-on-primary">
           <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> Selected
         </span>
       )}

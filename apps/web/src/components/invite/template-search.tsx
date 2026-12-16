@@ -69,7 +69,7 @@ export function TemplateSearchBar({
   const chip = (selected: boolean) =>
     clsx(
       'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
-      selected ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
+      selected ? 'border-primary bg-primary text-on-primary' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
     );
 
   return (
@@ -83,7 +83,7 @@ export function TemplateSearchBar({
             value={state.q}
             onChange={(e) => onChange({ ...state, q: e.target.value })}
             placeholder={L('Search: shaadi, ganesha, maroon, floral, nikah…')}
-            className="h-11 w-full rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-10 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {state.q && (

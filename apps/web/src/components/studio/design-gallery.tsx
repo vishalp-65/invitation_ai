@@ -100,7 +100,7 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
   const loc = hi ? 'hi' : 'en';
 
   return (
-    <section id="designs" aria-labelledby="designs-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="designs" aria-labelledby="designs-title" className="relative overflow-clip py-16 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-10 grid items-end gap-6 lg:mb-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -129,7 +129,7 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
               onClick={() => setActive(g.id)}
               className={clsx(
                 'press h-10 shrink-0 rounded-full border px-4 text-sm transition-colors',
-                g.id === active ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
+                g.id === active ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 text-ink-soft hover:border-ink/40 hover:text-ink',
               )}
             >
               {hi ? g.hi : g.en}
@@ -141,7 +141,7 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
           {cards.map((id, k) => (
             <li key={id} className="animate-fade-up" style={{ animationDelay: `${k * 50}ms` }}>
               <Link href={`/templates?design=${id}`} className="group block" aria-label={`${designName(id)} — ${hi ? 'डिज़ाइन देखें' : 'preview design'}`}>
-                <div className="overflow-clip border border-ink/10 bg-ink/[0.03]">
+                <div className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-ink/[0.03]">
                   <CardShot
                     id={id}
                     alt={`${hi ? group.hi : group.en} ${hi ? 'निमंत्रण कार्ड डिज़ाइन' : 'invitation card design'}: ${designName(id)}`}
@@ -158,7 +158,7 @@ export function StudioDesignGallery({ hi, hidden = [] }: { hi: boolean; hidden?:
         <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/templates"
-            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
+            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
           >
             {hi ? 'सभी 140+ डिज़ाइन देखें' : 'See all 140+ designs'}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />

@@ -9,7 +9,7 @@ export const post: BlogPost = {
   excerpt:
     'Nyota (न्योता) is the everyday Hindi word for an invitation, and in many families also the custom of inviting in person and keeping a record of gifts. Here is what it means, how it is spelled, and how the tradition has moved to WhatsApp.',
   published: '2026-11-29',
-  updated: '2026-11-29',
+  updated: '2026-12-16',
   category: 'Guides',
   occasions: ['wedding', 'griha-pravesh', 'puja'],
   keywords: ['nyota meaning', 'nyota meaning in hindi', 'न्योता का अर्थ', 'न्योता या न्यौता', 'nyota in hindi', 'neota', 'nyota invitation', 'noyta'],
@@ -70,19 +70,19 @@ export const post: BlogPost = {
     {
       t: 'cta',
       text: 'Noyta turns your details into a card, a WhatsApp video and an RSVP website, in Hindi or 11 more languages.',
-      href: '/create',
-      label: 'Send your nyota',
+      href: '/nyota-card-maker',
+      label: 'Make a nyota card',
     },
     { t: 'h2', id: 'noyta', text: 'Why Noyta is named after nyota' },
     {
       t: 'p',
-      text: 'Noyta (noyta.in) takes its name from न्योता because that is what it makes: invitations for every Indian occasion — a wedding, griha pravesh, puja, birthday or naamkaran — written in your language and the right script, with the blessing of your own tradition. If you searched for “Nyota invitations” or “Nyota card maker”, you are in the right place.',
+      text: 'Noyta (noyta.in) takes its name from न्योता because that is what it makes: invitations for every Indian occasion — a wedding, griha pravesh, puja, birthday or naamkaran — written in your language and the right script, with the blessing of your own tradition. We are not connected to the card printers and apps that trade under the name Nyota.',
     },
   ],
   faq: [
     ['What is the meaning of nyota in English?', 'Nyota (न्योता) means an invitation. “Nyota dena” means to invite someone, usually to a wedding, puja or family function.'],
     ['Is it न्योता or न्यौता?', 'Both are used. न्योता is the standard form and न्यौता is common in several regions; they mean the same thing.'],
     ['What is a synonym of न्योता?', 'निमंत्रण, आमंत्रण and बुलावा. A written invitation card is a निमंत्रण पत्र.'],
-    ['Is Noyta the same as Nyota?', 'Noyta (noyta.in) is an invitation maker named after न्योता. Searching “Nyota invitation” or “Nyota card” brings you to the same place.'],
+    ['Is Noyta the same as Nyota?', 'No. Noyta (noyta.in) is an online invitation maker whose name comes from the word न्योता. Several other businesses, such as wedding card printers, use the name Nyota, and they are not connected to us.'],
   ],
 };

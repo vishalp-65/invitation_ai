@@ -74,7 +74,7 @@ const FEATURES = [
  */
 export function StudioSiteDeck({ hi }: { hi: boolean }) {
   return (
-    <section id="websites" aria-labelledby="websites-title" className="py-20 sm:py-24 lg:py-32">
+    <section id="websites" aria-labelledby="websites-title" className="py-16 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-10 grid gap-6 lg:mb-14 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
@@ -98,7 +98,7 @@ export function StudioSiteDeck({ hi }: { hi: boolean }) {
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {FEATURES.map(([en, h]) => (
-                <li key={en} className="border border-ink/15 px-3 py-1 font-mono text-xs text-ink-soft">
+                <li key={en} className="rounded-full border border-ink/15 px-3 py-1 font-mono text-xs text-ink-soft">
                   {hi ? h : en}
                 </li>
               ))}
@@ -111,7 +111,7 @@ export function StudioSiteDeck({ hi }: { hi: boolean }) {
             <li key={d.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
               <Link
                 href="/templates?format=website"
-                className="group flex h-full flex-col overflow-clip border border-ink/10"
+                className="group flex h-full flex-col overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface"
                 aria-label={`${d.name} ${hi ? 'वेबसाइट डिज़ाइन' : 'website design'}: ${hi ? d.lineHi : d.line}`}
               >
                 <div className="relative flex aspect-[4/5] items-end justify-center overflow-clip pt-8" style={{ background: d.bg }}>
@@ -141,7 +141,7 @@ export function StudioSiteDeck({ hi }: { hi: boolean }) {
         <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href="/create?type=wedding"
-            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
+            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
           >
             {hi ? 'अपनी वेबसाइट बनाइए' : 'Make your website'}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />

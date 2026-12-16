@@ -210,7 +210,7 @@ export function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-export const TONE_COLOR = { accent: '#b34f92', info: '#3c64c8', good: '#2c8a57', warn: '#b07415', bad: '#c23b33' } as const;
+export const TONE_COLOR = { accent: '#00628c', info: '#3c64c8', good: '#2c8a57', warn: '#b07415', bad: '#c23b33' } as const;
 
 export function TypeDot({ type, className }: { type: NotificationType; className?: string }) {
   return <span aria-hidden className={clsx('inline-block size-2 shrink-0 rounded-full', className)} style={{ background: TONE_COLOR[NOTIFICATION_TYPE_INFO[type].tone] }} />;
@@ -288,7 +288,7 @@ export function MailFrame({
         </div>
       </div>
       {toolbar}
-      <div className="flex justify-center overflow-hidden bg-[#eceae4] dark:bg-[#0b0b0d]">
+      <div className="flex justify-center overflow-hidden bg-[#e9eff2] dark:bg-[#0d161a]">
         {html ? (
           <iframe
             title="Email preview"

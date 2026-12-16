@@ -38,6 +38,7 @@ export default function CheckInPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const t = useTranslations('day');
+  const tList = useTranslations('guests');
   const { data: event } = useEvent(id);
   const { data: guests, isError, refetch } = useQuery({
     queryKey: qk.guests(id),
@@ -118,7 +119,10 @@ export default function CheckInPage() {
   const arrived = (guests ?? []).filter((g) => g.checkedInAt);
   const people = arrived.reduce((s, g) => s + (g.checkedInPax ?? 0), 0);
   const needle = q.trim().toLowerCase();
-  const matches = needle ? (guests ?? []).filter((g) => g.name.toLowerCase().includes(needle) || g.phone?.includes(needle)).slice(0, 20) : [];
+  // Nothing typed yet: everyone still to arrive, by name, so the door can tick people off a list.
+  const matches = needle
+    ? (guests ?? []).filter((g) => g.name.toLowerCase().includes(needle) || g.phone?.includes(needle)).slice(0, 20)
+    : (guests ?? []).filter((g) => !g.checkedInAt).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 50);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
@@ -182,6 +186,8 @@ export default function CheckInPage() {
         </section>
       )}
 
+      {!canScan && <p className="text-sm text-ink-soft">{t('noScan')}</p>}
+
       <label className="flex items-center gap-2 rounded-[var(--radius-control)] border border-ink/15 bg-surface px-3">
         <Search className="size-4 text-ink-soft" aria-hidden />
         <input
@@ -192,6 +198,7 @@ export default function CheckInPage() {
           aria-label={t('searchAria')}
         />
       </label>
+      {guests && matches.length === 0 && (needle || guests.length === 0) && <p className="text-sm text-ink-soft">{tList('nobodyInList')}</p>}
       {matches.length > 0 && (
         <ul className="divide-y divide-ink/10 rounded-[var(--radius-card)] border border-ink/10 bg-surface">
           {matches.map((g) => (
@@ -218,7 +225,6 @@ export default function CheckInPage() {
           ))}
         </ul>
       )}
-      {!canScan && <p className="text-sm text-ink-soft">{t('noScan')}</p>}
     </div>
   );
 }

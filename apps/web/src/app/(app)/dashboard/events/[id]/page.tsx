@@ -1,13 +1,13 @@
 'use client';
 
-import { getEventType, getLanguage, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
+import { getEventType, whatsappShareUrl, type SiteSettingsDto } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Brush, CalendarDays, ChartColumn, Check, Mail, Film, Image as ImageIcon, Loader2, ChevronDown, ChevronLeft, Crown, Gift, Globe, HeartHandshake, MapPin, MessageSquareReply, Palette, PartyPopper, Pencil, Printer, Send, Trash2, Users, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { Suspense, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { InvitationLoadError } from '@/features/event/invitation-load-error';
@@ -18,6 +18,7 @@ import { useEvent, useRenders, qk } from '@/lib/hooks';
 import { api, ApiError } from '@/lib/api';
 import { toast } from 'sonner';
 import { track } from '@/lib/track';
+import { useDateLocale } from '@/lib/use-date-locale';
 import { withCredit } from '@/lib/share-credit';
 
 /** Only the open tab is shown, so each panel is its own chunk, fetched when its tab is first opened. */
@@ -86,6 +87,14 @@ function EventWorkspace() {
   /** A design being tried on in the Details tab: previewed here, saved only on "Save design". */
   const [trying, setTrying] = useState<string>();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  /** Phones: the open tab is scrolled to the middle of the strip, so it is never half hidden. */
+  const tabBar = useRef<HTMLDivElement>(null);
+  const loaded = Boolean(event);
+  useEffect(() => {
+    const bar = tabBar.current;
+    const on = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (bar && on) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab, loaded]);
   const t = useTranslations('event');
 
   if (isLoading) return <PageSkeleton variant="workspace" />;
@@ -101,15 +110,16 @@ function EventWorkspace() {
   const current = tabs.find((t) => t.id === tab)?.id ?? 'overview';
 
   /** The tab is kept in the address, so a refresh or the back button returns to it. */
-  const select = (id: TabId) => {
+  const select = (id: TabId, view = guestView) => {
     setTab(id);
+    setGuestView(view);
     const q = new URLSearchParams(window.location.search);
-    q.set('tab', id);
+    q.set('tab', id === 'guests' && view === 'replies' ? 'rsvp' : id);
     if (id !== 'upgrade') q.delete('upgrade');
     window.history.replaceState(null, '', `?${q}`);
   };
-  const open = (id: TabId) => {
-    select(id);
+  const open = (id: TabId, view?: 'list' | 'replies') => {
+    select(id, view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const goUpgrade = () => {
@@ -120,13 +130,26 @@ function EventWorkspace() {
 
   return (
     <div>
-      <Link
-        href="/dashboard"
-        className="group inline-flex items-center gap-1.5 text-xs text-ink-soft transition-colors hover:text-ink"
-      >
-        <ChevronLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden />
-        {t('back')}
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/dashboard"
+          className="group inline-flex items-center gap-1.5 text-xs text-ink-soft transition-colors hover:text-ink touch:min-h-9"
+        >
+          <ChevronLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden />
+          {t('back')}
+        </Link>
+        {/* Phones: the preview opens on demand, so the tools come first and Remotion is only
+            downloaded when asked for. Desktop always shows it at the side. */}
+        <button
+          type="button"
+          onClick={() => setShowPreview((s) => !s)}
+          aria-expanded={showPreview}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-surface px-3 text-xs lg:hidden"
+        >
+          {showPreview ? t('hidePreview') : t('showPreview')}
+          <ChevronDown className={`size-4 text-ink-soft transition-transform ${showPreview ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      </div>
 
       {justCreated && <ReadyBanner onDismiss={() => router.replace(`/dashboard/events/${id}`)} />}
 
@@ -139,7 +162,7 @@ function EventWorkspace() {
 
           {/* Underline tabs on a solid strip: sticky under the header, no blur. */}
           <div className="sticky top-14 z-10 lg:top-0 -mx-4 mt-8 border-b border-ink/10 bg-ivory/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-            <div role="tablist" aria-label="Invitation tools" className="relative -mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] max-[420px]:gap-4 sm:gap-7">
+            <div ref={tabBar} role="tablist" aria-label="Invitation tools" className="relative -mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] max-[420px]:gap-4 sm:gap-7">
               {tabs.filter((tb) => PRIMARY_TABS.has(tb.id)).map((tb) => (
                 <button
                   key={tb.id}
@@ -174,10 +197,7 @@ function EventWorkspace() {
             {current === 'overview' && (
               <OverviewPanel
                 event={event}
-                onOpen={(to) => {
-                  if (to === 'guests' || to === 'replies') setGuestView(to === 'replies' ? 'replies' : 'list');
-                  open(to === 'replies' ? 'guests' : to);
-                }}
+                onOpen={(to) => (to === 'replies' ? open('guests', 'replies') : open(to, 'list'))}
                 report={event.access === 'owner' && event.status === 'published' ? <EmailReportButton eventId={event.id} /> : undefined}
               />
             )}
@@ -187,7 +207,7 @@ function EventWorkspace() {
             {current === 'guests' && (
               <div className="flex flex-col gap-5">
                 {/* One place for guests: who was sent what, who opened, who replied, and the headcount. */}
-                <div className="grid max-w-sm grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="radiogroup" aria-label={t('tabs.guests')}>
+                <div className="seg w-full max-w-md [&>button]:basis-0" role="radiogroup" aria-label={t('tabs.guests')}>
                   {(
                     [
                       ['list', Users, t('guestList')],
@@ -199,10 +219,9 @@ function EventWorkspace() {
                       type="button"
                       role="radio"
                       aria-checked={guestView === v}
-                      onClick={() => setGuestView(v)}
-                      className={`inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors ${guestView === v ? 'bg-primary text-on-primary' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink'}`}
+                      onClick={() => select('guests', v)}
                     >
-                      <Icon className="size-4" aria-hidden />
+                      <Icon className="size-4 shrink-0 max-[420px]:hidden" aria-hidden />
                       {label}
                     </button>
                   ))}
@@ -219,22 +238,12 @@ function EventWorkspace() {
           {event.access === 'owner' && current === 'edit' && <DeleteInvitation event={event} />}
         </div>
 
-        {/* Phones: preview is collapsed behind a button so the tools come first and Remotion
-            is only downloaded on demand. Desktop: sticky side preview. */}
-        <aside className="order-first lg:order-none">
-          <button
-            type="button"
-            onClick={() => setShowPreview((s) => !s)}
-            aria-expanded={showPreview}
-            className="panel flex w-full items-center justify-between px-4 py-3 text-sm lg:hidden"
-          >
-            {showPreview ? t('hidePreview') : t('showPreview')}
-            <ChevronDown className={`size-5 transition-transform ${showPreview ? 'rotate-180' : ''}`} />
-          </button>
-          <div className={`${showPreview ? 'mt-4 block' : 'hidden'} sticky top-24 mx-auto lg:top-16 max-w-[280px] lg:mt-0 lg:block lg:max-w-none`}>
-            <div className="mb-3 flex items-center justify-between gap-3">
+        {/* Phones: opened with the button at the top. Desktop: sticky side preview. */}
+        <aside className={`order-first lg:order-none ${showPreview ? '' : 'max-lg:hidden'}`}>
+          <div className="sticky top-24 mx-auto max-w-[280px] lg:top-16 lg:max-w-none">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <span className="kicker max-lg:!hidden">{t('preview')}</span>
-              <div className="grid grid-cols-2 rounded-[var(--radius-control)] border border-ink/15" role="radiogroup" aria-label="Preview type">
+              <div className="seg" role="radiogroup" aria-label="Preview type">
                 {(['card', 'video'] as const).map((m) => (
                   <button
                     key={m}
@@ -242,7 +251,7 @@ function EventWorkspace() {
                     role="radio"
                     aria-checked={mode === m}
                     onClick={() => setMode(m)}
-                    className="h-8 px-4 text-xs capitalize text-ink-soft transition-colors hover:text-ink aria-checked:bg-primary aria-checked:text-on-primary"
+                    className="capitalize"
                   >
                     {t(m)}
                   </button>
@@ -257,10 +266,14 @@ function EventWorkspace() {
   );
 }
 
+/** A header action: an icon over its label on phones, a normal button from tablet up. */
+const TILE =
+  'press sm:!px-3.5 sm:!text-sm max-sm:min-h-14 max-sm:!h-auto max-sm:flex-1 max-sm:basis-0 max-sm:flex-col max-sm:!gap-1 max-sm:!whitespace-normal max-sm:!rounded-[var(--radius-card)] max-sm:!px-1 max-sm:py-2 max-sm:text-center max-sm:!text-[0.6875rem] max-sm:leading-tight min-[390px]:max-sm:!text-xs';
+
 /** Summary of the invitation: what, when, where, and the main actions. */
 function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeof useEvent>['data']>; onUpgrade?: () => void }) {
   const t = useTranslations('event');
-  const dateLocale = getLanguage(useLocale()).locale;
+  const dateLocale = useDateLocale();
   const type = getEventType(event.type);
   const live = event.status === 'published';
   const first = [...event.functions].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
@@ -360,31 +373,35 @@ function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeo
           </div>
         )}
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      {/* As many per row as their words allow: Tamil and Malayalam labels are twice as long as English. */}
+      <div className="mt-5 flex flex-wrap gap-2">
         {live && (
-          <button type="button" onClick={() => void share()} className={buttonClass('primary', 'md', 'press col-span-2')}>
+          <button type="button" onClick={() => void share()} className={buttonClass('primary', 'md', 'press max-sm:h-11 max-sm:w-full sm:!px-3.5 sm:!text-sm')}>
             <WhatsAppIcon className="size-4" />
             {t('shareWhatsapp')}
           </button>
         )}
+        {/* Phones: one row of icon tiles, whose words may wrap. Wider: ordinary buttons. */}
+        <div className="flex gap-1.5 empty:hidden max-sm:w-full max-sm:flex-wrap sm:contents">
         {(event.access === 'owner' || event.access === 'editor') && (
           <>
-            <Link href={`/editor/${event.id}`} className={buttonClass(live ? 'line' : 'primary', 'md', 'press')}>
+            <Link href={`/editor/${event.id}`} className={buttonClass(live ? 'line' : 'primary', 'md', TILE)}>
               <Brush className="size-4" aria-hidden />
               {t('editCard')}
             </Link>
-            <Link href={`/builder/${event.id}`} className={buttonClass('line', 'md', 'press')}>
+            <Link href={`/builder/${event.id}`} className={buttonClass('line', 'md', TILE)}>
               <Globe className="size-4" aria-hidden />
               {t('editSite')}
             </Link>
           </>
         )}
         {onUpgrade && (
-          <button type="button" onClick={onUpgrade} className={buttonClass('line', 'md', 'press')}>
+          <button type="button" onClick={onUpgrade} className={buttonClass('line', 'md', TILE)}>
             <Crown className="size-4 text-gold" aria-hidden />
             {t('tabs.upgrade')}
           </button>
         )}
+        </div>
       </div>
     </section>
   );

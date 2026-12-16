@@ -17,10 +17,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { InvitePlayer } from '@/components/invite/lazy-player';
-import { SiteHeader } from '@/components/layout/site-header';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/components/ui/load-error';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Badge, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { StatGrid } from '@/components/ui/stats';
+import { Panel } from '@/features/event/panel-ui';
 import { api, ApiError } from '@/lib/api';
 
 interface Profile {
@@ -37,7 +38,12 @@ interface MyTemplate {
   reviewNote: string | null;
 }
 
-const STATUS_LABEL: Record<string, string> = { draft: 'Draft', submitted: 'In review', approved: 'Approved', rejected: 'Not approved' };
+const STATUS: Record<string, { label: string; tone: 'neutral' | 'good' | 'warn' | 'bad' }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  submitted: { label: 'In review', tone: 'warn' },
+  approved: { label: 'Approved', tone: 'good' },
+  rejected: { label: 'Not approved', tone: 'bad' },
+};
 
 const DEFAULT_THEME: Theme = {
   palette: { background: '#5B0F1B', backgroundAlt: '#3D0811', surface: '#FFF6E5', primary: '#E9B949', accent: '#F4D58D', text: '#FFF6E5', muted: '#E8C7A0' },
@@ -57,11 +63,10 @@ export default function DesignerPage() {
   });
 
   return (
-    <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
+    <div className="animate-fade-up">
+        <span className="kicker mb-5">Sell designs</span>
         <h1 className="page-title">Designer studio</h1>
-        <p className="mt-3 max-w-2xl text-lg text-ink-soft">
+        <p className="mt-2 max-w-2xl text-ink-soft">
           Publish invitation themes and earn a share of every paid invitation that uses them.
         </p>
         {isLoading && (
@@ -79,27 +84,24 @@ export default function DesignerPage() {
         {profile?.status === 'rejected' && <p className="mt-8 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-6">Your application was not approved. Contact support for details.</p>}
         {profile?.status === 'approved' && (
           <>
-            <div className="mt-8 flex flex-wrap gap-8">
-              <p>
-                <span className="font-display block text-4xl">{earnings ? formatINR(earnings.pendingPaise) : '—'}</span>
-                <span className="text-ink-soft">to be paid out ({profile.revenueSharePct}% share)</span>
-              </p>
-              <p>
-                <span className="font-display block text-4xl">{earnings ? formatINR(earnings.paidPaise) : '—'}</span>
-                <span className="text-ink-soft">paid so far</span>
-              </p>
-            </div>
+            <StatGrid
+              className="mt-8"
+              items={[
+                { label: 'To be paid out', value: earnings ? formatINR(earnings.pendingPaise) : '—' },
+                { label: 'Paid so far', value: earnings ? formatINR(earnings.paidPaise) : '—' },
+                { label: 'Your share of each sale', value: `${profile.revenueSharePct}%` },
+              ]}
+            />
             <ThemeEditor onSaved={() => qc.invalidateQueries({ queryKey: ['designer', 'templates'] })} />
-            <section className="mt-12">
-              <h2 className="text-xl">Your themes</h2>
-              {!mine && mineFailed && <LoadError className="mt-4" onRetry={refetchMine} />}
-              {mine?.length === 0 && <p className="mt-4 text-ink-soft">No themes yet. Save one above and it appears here as a draft.</p>}
-              <ul className={mine?.length ? 'mt-4 divide-y divide-line border-y border-line' : 'hidden'}>
+            <Panel title="Your themes" description="Drafts stay private until you submit them and we approve them." className="mt-6" bodyClassName="!p-0">
+              {!mine && mineFailed && <LoadError className="m-5" onRetry={refetchMine} />}
+              {mine?.length === 0 && <p className="p-5 text-ink-soft sm:px-6">No themes yet. Save one above and it appears here as a draft.</p>}
+              <ul className={mine?.length ? 'divide-y divide-ink/10' : 'hidden'}>
                 {mine?.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center gap-3 py-4">
+                  <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5 sm:px-6">
                     <span className="flex-1 font-medium">{t.name}</span>
                     <span className="text-sm text-ink-soft">{t.salesCount} sales</span>
-                    <span className="rounded-lg bg-mist px-3 py-1 text-sm">{STATUS_LABEL[t.status] ?? t.status}</span>
+                    <Badge tone={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</Badge>
                     {t.status === 'draft' && (
                       <Button
                         size="sm"
@@ -120,11 +122,10 @@ export default function DesignerPage() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           </>
         )}
-      </main>
-    </>
+    </div>
   );
 }
 
@@ -137,7 +138,7 @@ function ApplyForm({ onDone }: { onDone: () => void }) {
   });
   return (
     <form
-      className="mt-8 flex max-w-xl flex-col gap-4"
+      className="panel mt-8 flex max-w-xl flex-col gap-4 p-5 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         apply.mutate();
@@ -188,9 +189,8 @@ function ThemeEditor({ onSaved }: { onSaved: () => void }) {
   });
 
   return (
-    <section className="mt-12 grid gap-10 lg:grid-cols-[1fr_300px]">
-      <div className="flex flex-col gap-5">
-        <h2 className="text-xl">New theme</h2>
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <Panel title="New theme" description="Guests see your colours and symbol with their own names and dates." bodyClassName="flex flex-col gap-5">
         <Field label="Theme name">{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Layout">
@@ -222,15 +222,15 @@ function ThemeEditor({ onSaved }: { onSaved: () => void }) {
           </Field>
         </div>
         <fieldset>
-          <legend className="font-medium">Colours</legend>
+          <legend className="text-sm font-medium">Colours</legend>
           <div className="mt-2 flex flex-wrap gap-4">
             {PALETTE_KEYS.map((k) => (
-              <label key={k} className="flex flex-col items-center gap-1 text-sm">
+              <label key={k} className="flex flex-col items-center gap-1 text-xs text-ink-soft">
                 <input
                   type="color"
                   value={theme.palette[k]}
                   onChange={(e) => setTheme({ ...theme, palette: { ...theme.palette, [k]: e.target.value.toUpperCase() } })}
-                  className="size-12 cursor-pointer rounded-full border border-ink/10"
+                  className="size-11 cursor-pointer rounded-full border border-ink/10"
                 />
                 {PALETTE_LABEL[k]}
               </label>
@@ -255,8 +255,10 @@ function ThemeEditor({ onSaved }: { onSaved: () => void }) {
         <Button className="self-start" disabled={name.length < 2} loading={save.isPending} onClick={() => save.mutate()}>
           Save draft
         </Button>
+      </Panel>
+      <div className="mx-auto w-full max-w-[280px] overflow-clip rounded-[var(--radius-card)] border border-ink/10 lg:sticky lg:top-8">
+        <InvitePlayer props={preview} mode="card" className="" />
       </div>
-      <InvitePlayer props={preview} mode="card" className="" />
-    </section>
+    </div>
   );
 }

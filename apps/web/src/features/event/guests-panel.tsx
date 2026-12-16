@@ -281,7 +281,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
 
         {guests && guests.length > 0 && (
           <div
-            className="grid grid-cols-3 gap-2 2xl:grid-cols-6"
+            className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2 2xl:grid-cols-6"
             role="group"
             aria-label={t('filterAria')}
           >
@@ -292,7 +292,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={clsx(
-                  'min-w-0 rounded-[var(--radius-control)] border px-3 py-3 text-left transition-colors sm:px-4',
+                  'min-w-0 rounded-[var(--radius-control)] border px-3 py-3 text-start transition-colors sm:px-4',
                   filter === f
                     ? 'border-primary bg-primary/10'
                     : 'border-ink/10 hover:bg-ink/[0.03]',
@@ -301,7 +301,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                 <span className="block font-display text-2xl leading-tight">{counts[f]}</span>
                 <span
                   className={clsx(
-                    'mt-1 block text-xs',
+                    'mt-1 block text-xs [overflow-wrap:anywhere]',
                     filter === f ? 'text-ink' : 'text-ink-soft',
                   )}
                 >
@@ -326,7 +326,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
               </p>
             </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
             {QUEUES.map((q) => {
               const list = guests.filter(q.pick);
               return (
@@ -335,11 +335,11 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
                   type="button"
                   disabled={!list.length}
                   onClick={() => startQueue(list, q.kind)}
-                  className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 px-4 py-3 text-left transition-colors hover:bg-ink/[0.03] disabled:opacity-45 disabled:hover:bg-transparent"
+                  className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-ink/10 px-4 py-3 text-start transition-colors hover:bg-ink/[0.03] disabled:opacity-45 disabled:hover:bg-transparent"
                 >
                   <span className="min-w-0">
                     <span className="block text-[0.9375rem]">{ts(q.kind)}</span>
-                    <span className="block truncate text-xs text-ink-soft">
+                    <span className="mt-0.5 block text-xs text-ink-soft">
                       {ts(`${q.kind}Hint`)}
                     </span>
                   </span>

@@ -62,7 +62,7 @@ function Bar() {
     <div
       aria-hidden
       data-phase={phase}
-      className="route-progress pointer-events-none fixed inset-x-0 top-0 z-[200] h-0.5 origin-left bg-gold"
+      className="route-progress pointer-events-none fixed inset-x-0 top-0 z-[200] h-0.5 origin-left bg-primary"
     />
   );
 }

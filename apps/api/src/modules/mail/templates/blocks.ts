@@ -26,21 +26,21 @@ export interface RenderedEmail {
 }
 
 const T = {
-  page: '#eceae4',
-  card: '#fbfaf7',
-  ink: '#141416',
-  muted: '#5d5b57',
-  faint: '#8d8a84',
-  line: '#e2dfd8',
-  soft: '#f2f0ea',
-  head: '#0c0c0e',
-  headInk: '#f4f2ec',
-  accent: '#b34f92',
+  page: '#e9eff2',
+  card: '#ffffff',
+  ink: '#101b21',
+  muted: '#53636b',
+  faint: '#6b7a82',
+  line: '#dde5e9',
+  soft: '#f5f8f9',
+  head: '#083b52',
+  headInk: '#f5f8f9',
+  accent: '#00628c',
 } as const;
 
 const SANS = `'Instrument Sans','Noto Sans Devanagari',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,'Nirmala UI','Mangal',sans-serif`;
 const MONO = `'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
-const GRADIENT = 'linear-gradient(90deg,#eca8d6,#a78bfa,#67e8f9,#fbbf24)';
+const GRADIENT = 'linear-gradient(90deg,#00628c,#2a9d8f,#f2a900,#f5a24b)';
 
 /** HTML-escape anything that is not a constant. Every builder escapes its inputs. */
 export function esc(value: unknown): string {
@@ -238,7 +238,7 @@ ${pct < 100 ? `<td class="m-track" style="height:6px;line-height:6px;font-size:0
 
   const button = (text: string, url: string): Block => ({
     html: row(
-      `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="m-btn" style="background:${T.ink};border-radius:4px">
+      `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="m-btn" style="background:${T.accent};border-radius:4px">
 <a href="${safeUrl(url)}" class="m-btn-ink" style="display:inline-block;padding:13px 22px;font-family:${SANS};font-size:14px;font-weight:600;letter-spacing:.01em;color:${T.headInk};text-decoration:none">${esc(text)} &rarr;</a>
 </td></tr></table>`,
       '6px 0 24px',
@@ -352,17 +352,17 @@ ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-wei
   a { color:${T.accent}; }
   @media (max-width:600px) { .m-pad { padding:28px 22px !important; } .m-hpad { padding:18px 22px !important; } }
   @media (prefers-color-scheme: dark) {
-    .m-page { background:#0b0b0d !important; }
-    .m-card { background:#151517 !important; border-color:#26262a !important; }
-    .m-ink { color:#efede7 !important; }
-    .m-muted { color:#a8a59e !important; }
+    .m-page { background:#0d161a !important; }
+    .m-card { background:#142026 !important; border-color:#2a3a42 !important; }
+    .m-ink { color:#e8eff2 !important; }
+    .m-muted { color:#9fb0b8 !important; }
     .m-faint { color:#7c7a75 !important; }
-    .m-soft { background:#1d1d20 !important; border-color:#2c2c30 !important; }
-    .m-line { border-color:#2a2a2e !important; }
-    .m-track { background:#2c2c30 !important; }
-    .m-accent { color:#eca8d6 !important; }
-    .m-btn { background:#efede7 !important; }
-    .m-btn-ink { color:#0c0c0e !important; }
+    .m-soft { background:#1e2b32 !important; border-color:#2a3a42 !important; }
+    .m-line { border-color:#2a3a42 !important; }
+    .m-track { background:#2a3a42 !important; }
+    .m-accent { color:#4db3da !important; }
+    .m-btn { background:#4db3da !important; }
+    .m-btn-ink { color:#04171f !important; }
   }
 </style>
 </head>

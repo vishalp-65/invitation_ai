@@ -94,7 +94,7 @@ export function Seg<T extends string>({ options, value, onChange, label, scroll 
           onClick={() => onChange(o.v)}
           className={clsx(
             'flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 border px-2.5 touch:h-11 touch:min-w-11 text-sm transition-colors duration-100',
-            o.v === value ? 'border-ink bg-ink text-ivory' : 'border-ink/10 bg-transparent text-ink hover:border-ink/40',
+            o.v === value ? 'border-primary bg-primary text-on-primary' : 'border-ink/10 bg-transparent text-ink hover:border-ink/40',
           )}
         >
           {L(o.label)}

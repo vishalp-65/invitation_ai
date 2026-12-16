@@ -1,11 +1,11 @@
 'use client';
 
-import { getLanguage, INSIGHT_DAYS, type EventDto, type EventInsightsDto, type InsightDays } from '@cardai/shared';
+import { INSIGHT_DAYS, type EventDto, type EventInsightsDto, type InsightDays } from '@cardai/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { ArrowRight, CopyPlus, Eye, Gift, HeartHandshake, Printer, TrendingDown, TrendingUp, UserPlus, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { TrendChart } from '@/components/ui/charts';
@@ -13,6 +13,7 @@ import { LoadError } from '@/components/ui/load-error';
 import { IconChip, Legend, ProgressBar, REPLY_COLORS, RingChart, SegmentBar, statLabel, type Segment } from '@/components/ui/stats';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
+import { useDateLocale } from '@/lib/use-date-locale';
 import { Panel, StatusPill } from './panel-ui';
 
 export type OverviewTarget = 'share' | 'guests' | 'replies' | 'gifts' | 'family' | 'print';
@@ -84,7 +85,7 @@ function Loading() {
 /** Opens and people reached. The two figures are the switch for the one chart under them. */
 function Visits({ data, days, onDays, busy, report }: { data: EventInsightsDto; days: InsightDays; onDays: (d: InsightDays) => void; busy: boolean; report?: ReactNode }) {
   const t = useTranslations('insights');
-  const locale = getLanguage(useLocale()).locale;
+  const locale = useDateLocale();
   const [metric, setMetric] = useState<'opens' | 'people'>('opens');
   const { period, previous, allTime, series } = data;
   const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
@@ -105,7 +106,7 @@ function Visits({ data, days, onDays, busy, report }: { data: EventInsightsDto; 
       description={t('help')}
       bodyClassName="!p-0"
       actions={
-        <div className="flex rounded-full border border-ink/15 p-0.5" role="radiogroup" aria-label={t('period')}>
+        <div className="seg" role="radiogroup" aria-label={t('period')}>
           {INSIGHT_DAYS.map((d) => (
             <button
               key={d}
@@ -113,7 +114,7 @@ function Visits({ data, days, onDays, busy, report }: { data: EventInsightsDto; 
               role="radio"
               aria-checked={days === d}
               onClick={() => onDays(d)}
-              className="hit h-8 whitespace-nowrap rounded-full px-3 text-[0.8125rem] text-ink-soft transition-colors hover:text-ink aria-checked:bg-primary aria-checked:text-on-primary"
+              className="whitespace-nowrap"
             >
               {t('days', { n: d })}
             </button>
@@ -135,7 +136,7 @@ function Visits({ data, days, onDays, busy, report }: { data: EventInsightsDto; 
               role="radio"
               aria-checked={metric === key}
               onClick={() => setMetric(key)}
-              className="group relative flex min-w-0 flex-col gap-1.5 px-5 py-4 text-start transition-colors hover:bg-ink/[0.025] sm:px-6"
+              className="group relative flex min-w-0 flex-col gap-1.5 px-5 py-4 text-start [overflow-wrap:anywhere] max-sm:px-4 transition-colors hover:bg-ink/[0.025] sm:px-6"
             >
               <span className="absolute inset-x-0 bottom-0 h-0.5 bg-transparent group-aria-checked:bg-primary" aria-hidden />
               <span className="flex min-h-9 items-center justify-between gap-2">
@@ -176,7 +177,7 @@ function Visits({ data, days, onDays, busy, report }: { data: EventInsightsDto; 
             ))}
           </div>
         )}
-        {report && <div className="border-t border-ink/10 px-5 py-3 text-sm text-ink-soft sm:px-6">{report}</div>}
+        {report && allTime.opens > 0 && <div className="border-t border-ink/10 px-5 py-3 text-sm text-ink-soft sm:px-6">{report}</div>}
       </div>
     </Panel>
   );
@@ -278,8 +279,8 @@ function Replies({ event, data, onOpen }: { event: EventDto; data: EventInsights
           <p className="mt-1 text-sm text-ink-soft">{tr('lockBody')}</p>
         </div>
       ) : (
-        <div className="flex items-center gap-5">
-          <RingChart segments={segments} label={`${num(answered)} ${tr('replied')}`} value={num(answered)} caption={tr('replied')} />
+        <div className="flex items-center gap-4">
+          <RingChart segments={segments} label={`${num(answered)} ${tr('replied')}`} value={num(answered)} className="!size-24" />
           <Legend segments={segments} layout="column" className="min-w-0 flex-1" />
         </div>
       )}
@@ -290,9 +291,9 @@ function Replies({ event, data, onOpen }: { event: EventDto; data: EventInsights
             [t('wishes'), data.wishes, 'bg-primary/10'],
           ] as const
         ).map(([label, value, tint]) => (
-          <div key={label} className={clsx('rounded-[var(--radius-control)] px-4 py-3', tint)}>
-            <dt className={statLabel}>{label}</dt>
-            <dd className="mt-1 font-display text-2xl font-medium leading-none">{num(value)}</dd>
+          <div key={label} className={clsx('flex flex-col rounded-[var(--radius-control)] px-4 py-3', tint)}>
+            <dt className={clsx(statLabel, '[overflow-wrap:anywhere]')}>{label}</dt>
+            <dd className="mt-auto pt-1 font-display text-2xl font-medium leading-none">{num(value)}</dd>
           </div>
         ))}
       </dl>
@@ -309,7 +310,7 @@ const UNITS = [
 function RecentOpens({ event, data }: { event: EventDto; data: EventInsightsDto }) {
   const t = useTranslations('insights');
   const tr = useTranslations('replies');
-  const rtf = new Intl.RelativeTimeFormat(getLanguage(useLocale()).locale, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(useDateLocale(), { numeric: 'auto' });
   const ago = (iso: string) => {
     const ms = Math.min(0, new Date(iso).getTime() - Date.now());
     const [unit, size] = UNITS.find(([, s]) => -ms >= s) ?? UNITS[2];

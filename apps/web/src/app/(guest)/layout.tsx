@@ -13,7 +13,7 @@ export default async function GuestLayout({ children }: { children: ReactNode })
   const locale = await getLocale();
   const t = await getTranslations('common');
   return (
-    <RootDocument locale={locale} skipLabel={t('skipToContent')}>
+    <RootDocument guest locale={locale} skipLabel={t('skipToContent')}>
       {children}
     </RootDocument>
   );

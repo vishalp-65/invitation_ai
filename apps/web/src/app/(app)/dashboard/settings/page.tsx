@@ -1,5 +1,6 @@
 'use client';
 
+import { clsx } from 'clsx';
 import type { MeResponse } from '@cardai/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Languages, LogOut } from 'lucide-react';
@@ -110,20 +111,20 @@ export default function SettingsPage() {
         </Section>
 
         <Section title="Email" hint="Sign-in codes, receipts and security alerts are always sent.">
-          <Row label="Offers and new designs" hint="Occasional sale and new-template emails. Unsubscribe any time.">
+          <Row inline label="Offers and new designs" hint="Occasional sale and new-template emails. Unsubscribe any time.">
             <MarketingToggle me={me} />
           </Row>
-          <Row label="Updates and invitation reports" hint="New features, and how your invitations are doing: views, RSVPs and wishes.">
+          <Row inline label="Updates and invitation reports" hint="New features, and how your invitations are doing: views, RSVPs and wishes.">
             <MarketingToggle me={me} field="productEmails" />
           </Row>
         </Section>
 
         {me?.phone && (
           <Section title="WhatsApp" hint={`Messages from Noyta to ${me.phone}. Reply STOP to any of them to turn them all off.`}>
-            <Row label="Updates and invitation reports" hint="New features, important notices, and how your invitations are doing.">
+            <Row inline label="Updates and invitation reports" hint="New features, important notices, and how your invitations are doing.">
               <MarketingToggle me={me} field="whatsappUpdates" />
             </Row>
-            <Row label="Offers" hint="Occasional sales and new designs. Off unless you turn it on.">
+            <Row inline label="Offers" hint="Occasional sales and new designs. Off unless you turn it on.">
               <MarketingToggle me={me} field="whatsappOffers" />
             </Row>
           </Section>
@@ -206,10 +207,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+/** `inline`: a small control (a switch) that stays beside its label on phones too. */
+function Row({ label, hint, inline, children }: { label: string; hint: string; inline?: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-      <div>
+    <div className={clsx('flex gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between', inline ? 'items-center justify-between gap-5' : 'flex-col')}>
+      <div className="min-w-0">
         <p className="text-[0.9375rem]">{label}</p>
         <p className="text-[0.8125rem] text-ink-soft">{hint}</p>
       </div>

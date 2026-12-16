@@ -707,7 +707,8 @@ export function CanvasEditor({
   );
 }
 
-const ACCENT = '#7B61FF';
+/** Selection colour on the canvas, the same in the card editor. Fixed, as it sits on the host's design. */
+const ACCENT = '#0086BF';
 const EDITOR_CSS = `
 .inv-editing [data-e]{cursor:pointer}
 .inv-editing [data-ed-sel]{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -715,7 +716,7 @@ const EDITOR_CSS = `
 .ed-layer{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font:500 12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ed-hover,.ed-box,.ed-sec{position:absolute;left:0;top:0;display:none;box-sizing:border-box;will-change:transform}
 .ed-hover{border:1.5px dashed ${ACCENT};border-radius:6px;opacity:.8}
-.ed-sec{border:2px solid ${ACCENT};box-shadow:inset 0 0 0 9999px rgb(123 97 255/.05)}
+.ed-sec{border:2px solid ${ACCENT};box-shadow:inset 0 0 0 9999px rgb(0 134 191/.05)}
 .ed-box{border:2px solid ${ACCENT};border-radius:4px}
 .ed-box[data-mode="adjust"]{border-style:dashed}
 .ed-box[data-mode="crop"]{border-color:#fff;outline:1px solid rgb(0 0 0/.5);box-shadow:0 0 0 9999px rgb(0 0 0/.35)}

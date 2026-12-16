@@ -53,7 +53,7 @@ export async function MakerLanding({ slug, locale = 'en' }: { slug: MakerSlug; l
   if (!m) notFound();
   const hi = locale === 'hi';
   const ui = MAKER_UI[locale];
-  const designs = m.designTag ? (await designsFor(m.designType, 200)).filter((t) => hasLook(t, m.designTag!)).slice(0, 8) : await designsFor(m.designType, 8);
+  const designs = await pageDesigns(m);
   const guides = m.guides.map(postBySlug).filter((p) => p !== undefined);
   const crumbs = [
     { name: ui.home, href: localePath('/', locale) },
@@ -304,6 +304,15 @@ function structuredData(m: MakerPage, locale: SiteLocale, crumbs: Array<{ name: 
       },
     ],
   };
+}
+
+async function pageDesigns(m: MakerPage) {
+  if (m.designTag) return (await designsFor(m.designType, 200)).filter((t) => hasLook(t, m.designTag!)).slice(0, 8);
+  if (!m.moreDesignTypes) return designsFor(m.designType, 8);
+  const perType = await Promise.all([m.designType, ...m.moreDesignTypes].map((type) => designsFor(type, 2)));
+  // First design of each occasion, then the second, so the fanned hero cards show different ones.
+  const mixed = [0, 1].flatMap((k) => perType.flatMap((list) => list[k] ?? []));
+  return [...new Map(mixed.map((t) => [t.id, t])).values()].slice(0, 8);
 }
 
 /** A design carries a look (e.g. "caricature") in its tags or its declared styles. */

@@ -159,8 +159,8 @@ export function ArtImage({ name, className, imgClassName, alt = '', collapse }: 
       {failed ? (
         <div className="absolute inset-0">
           {/* Radial gradients, not blurred circles: same soft glow without a big filter to rasterise. */}
-          <div className="absolute left-[10%] top-[10%] size-[75%] rounded-full [background:radial-gradient(closest-side,color-mix(in_srgb,var(--color-rose)_28%,transparent),transparent)]" />
-          <div className="absolute bottom-[5%] right-[5%] size-[65%] rounded-full [background:radial-gradient(closest-side,color-mix(in_srgb,var(--color-violet)_22%,transparent),transparent)]" />
+          <div className="absolute left-[10%] top-[10%] size-[75%] rounded-full [background:radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_28%,transparent),transparent)]" />
+          <div className="absolute bottom-[5%] right-[5%] size-[65%] rounded-full [background:radial-gradient(closest-side,color-mix(in_srgb,var(--color-marigold)_22%,transparent),transparent)]" />
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
@@ -191,7 +191,7 @@ export function CardShot({ id, className, alt, sizes = '(max-width: 768px) 45vw,
       height={768}
       sizes={sizes}
       loading={eager ? 'eager' : undefined}
-      className={clsx('aspect-[9/16] object-cover', className)}
+      className={clsx('aspect-[9/16] rounded-lg object-cover', className)}
     />
   );
 }

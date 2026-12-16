@@ -72,7 +72,7 @@ export function FamilyReview({ event }: { event: EventDto }) {
       description={L('Send a preview to Papa, Mummy or anyone in the family. They can say “looks good” or suggest a change, without signing in.')}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button onClick={() => void sendOnWhatsApp()} loading={open.isPending && !link.data?.url}>
+        <Button className="max-sm:h-auto max-sm:min-h-10 max-sm:whitespace-normal max-sm:py-2" onClick={() => void sendOnWhatsApp()} loading={open.isPending && !link.data?.url}>
           <WhatsAppIcon className="size-4" />
           {L('Send for review on WhatsApp')}
         </Button>

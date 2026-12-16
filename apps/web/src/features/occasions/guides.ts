@@ -1,5 +1,7 @@
 import type { L } from './content';
 import type { OccasionWithPage } from './routes';
+import { CEREMONY_GUIDES } from './guides-ceremonies';
+import { FESTIVAL_GUIDES } from './guides-festivals';
 import { MORE_GUIDES } from './guides-more';
 
 /**
@@ -328,5 +330,5 @@ const BASE_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = {
   },
 };
 
-/** Every occasion guide: the wedding-function ones above plus the most-searched occasions (guides-more.ts). */
-export const OCCASION_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = { ...BASE_GUIDES, ...MORE_GUIDES };
+/** Every occasion with a landing page has a guide: wedding functions above, the rest by file. */
+export const OCCASION_GUIDES: Partial<Record<OccasionWithPage, OccasionGuide>> = { ...BASE_GUIDES, ...MORE_GUIDES, ...CEREMONY_GUIDES, ...FESTIVAL_GUIDES };

@@ -74,7 +74,7 @@ export function LockedPanel({
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {points.map((p) => (
               <li key={p} className="flex gap-2 text-sm">
-                <Check className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={2} aria-hidden />
+                <Check className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden />
                 {p}
               </li>
             ))}
@@ -95,7 +95,7 @@ const TONES: Record<Tone, string> = {
   gold: 'bg-gold/10 text-gold',
   sindoor: 'bg-sindoor/10 text-sindoor',
   muted: 'bg-ink/[0.06] text-ink-soft',
-  primary: 'bg-primary text-on-primary',
+  primary: 'bg-primary/12 text-primary',
   views: 'bg-info/12 text-info',
   // A guest's answer: the same colours as the reply rings and bars (`REPLY_COLORS`).
   yes: 'bg-reply-yes/12 text-ink [--dot:var(--color-reply-yes)]',

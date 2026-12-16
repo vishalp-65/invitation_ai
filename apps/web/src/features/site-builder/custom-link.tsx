@@ -226,7 +226,7 @@ export function CustomLink({
               />
               <span className="grid w-9 place-items-center" aria-hidden>
                 {status === 'checking' && <Loader2 className="size-4 animate-spin text-ink-soft" />}
-                {status === 'ok' && <Check className="size-4 text-emerald-600" />}
+                {status === 'ok' && <Check className="size-4 text-leaf" />}
                 {status === 'bad' && <X className="size-4 text-sindoor" />}
               </span>
             </label>

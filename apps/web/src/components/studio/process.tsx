@@ -25,7 +25,7 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
       ];
 
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="how-it-works" aria-labelledby="how-title" className="relative overflow-clip py-16 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-12 grid items-end gap-6 lg:mb-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -47,7 +47,7 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
           {steps.map((s, k) => (
             <li
               key={s.n}
-              className={clsx('flex flex-col overflow-clip border border-ink/10 bg-ink/[0.02]', reveal('lg'))}
+              className={clsx('flex flex-col overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface', reveal('lg'))}
               style={revealStep(k)}
             >
               <div aria-hidden className="relative h-56 overflow-clip border-b border-ink/10 bg-sand sm:h-60">
@@ -65,7 +65,7 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
         <div className="mt-10 flex justify-center">
           <Link
             href="/create"
-            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
+            className="press group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
           >
             {cta}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
@@ -84,17 +84,17 @@ function PickVisual({ hi }: { hi?: boolean }) {
     <div className="absolute inset-0 flex flex-col gap-4 p-5">
       <div className="flex flex-wrap gap-1.5">
         {chips.map((c, k) => (
-          <span key={c} className={clsx('rounded-full border px-3 py-1 text-xs', k === 0 ? 'border-ink bg-ink text-ivory' : 'border-ink/15 bg-ivory text-ink-soft')}>
+          <span key={c} className={clsx('rounded-full border px-3 py-1 text-xs', k === 0 ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 bg-ivory text-ink-soft')}>
             {c}
           </span>
         ))}
       </div>
       <div className="flex flex-1 items-end justify-center gap-3">
         {['raat-mahal-maroon', 'sheesh-mahal-emerald', 'gulab-ring-blush'].map((id, k) => (
-          <div key={id} className={clsx('relative w-[28%] max-w-[96px] overflow-clip border', k === 1 ? 'border-ink ring-2 ring-ink/20' : 'border-ink/10')}>
+          <div key={id} className={clsx('relative w-[28%] max-w-[96px] overflow-clip rounded-md border', k === 1 ? 'border-primary ring-2 ring-primary/25' : 'border-ink/10')}>
             <Image src={`/showcase/${id}.jpg`} alt="" width={432} height={768} sizes="96px" className="aspect-[9/16] object-cover" />
             {k === 1 && (
-              <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-ink text-ivory">
+              <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-primary text-on-primary">
                 <Check className="size-3" />
               </span>
             )}

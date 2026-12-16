@@ -375,7 +375,7 @@ export function Select({
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{it.label === '' || it.label == null ? ' ' : it.label}</span>
-                <Check aria-hidden className={clsx('size-4 shrink-0 text-[var(--inv-primary,var(--color-gold))]', !isSel && 'invisible')} strokeWidth={2.25} />
+                <Check aria-hidden className={clsx('size-4 shrink-0 text-[var(--inv-primary,var(--color-primary))]', !isSel && 'invisible')} strokeWidth={2.25} />
               </div>
             );
           });
@@ -417,7 +417,7 @@ export function Select({
                 !has(/(^|\s)(px-|pl-)/) && 'pl-3',
                 !has(/(^|\s)pr-/) && 'pr-9',
                 !has(/(^|\s)text-(xs|sm|base|lg|\[)/) && 'text-[0.95rem]',
-                open && variant === 'field' && 'border-ink',
+                open && variant === 'field' && 'border-primary',
               ],
           className,
         )}

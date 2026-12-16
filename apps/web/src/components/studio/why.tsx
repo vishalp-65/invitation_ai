@@ -41,9 +41,9 @@ export function StudioWhy({ hi }: { hi: boolean }) {
   ];
 
   return (
-    <section id="why-noyta" aria-labelledby="why-title" className="relative overflow-clip bg-sand py-20 sm:py-24 lg:py-32">
+    <section id="why-noyta" aria-labelledby="why-title" className="relative overflow-clip bg-sand py-16 sm:py-24 lg:py-32">
       <Frame>
-        <div className="mb-12 grid items-end gap-6 lg:mb-16 lg:grid-cols-12">
+        <div className="mb-8 grid items-end gap-5 sm:mb-12 lg:mb-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Kicker className="mb-6">{hi ? 'नोयटा क्यों' : 'Why Noyta'}</Kicker>
             <h2 id="why-title" className={clsx('display-md', reveal())}>
@@ -60,14 +60,14 @@ export function StudioWhy({ hi }: { hi: boolean }) {
         </div>
 
         {/* Desktop / tablet: a real table. */}
-        <div className={clsx('overflow-clip border border-ink/10 bg-ivory max-md:hidden', reveal('lg'))}>
+        <div className={clsx('overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface max-md:hidden', reveal('lg'))}>
           <table className="w-full text-left text-[0.9375rem]">
             <caption className="sr-only">{hi ? 'छपे कार्ड, डिज़ाइनर PDF और नोयटा की तुलना' : 'Printed cards, a designer PDF and Noyta compared'}</caption>
             <thead>
               <tr className="border-b border-ink/10">
                 <th scope="col" className="w-[28%] px-6 py-4 font-mono text-xs font-normal text-ink-soft" />
                 {cols.map((c, k) => (
-                  <th key={c} scope="col" className={clsx('px-6 py-4 text-sm font-medium', k === 2 ? 'bg-ink text-ivory' : 'text-ink-soft')}>
+                  <th key={c} scope="col" className={clsx('px-6 py-4 text-sm font-medium', k === 2 ? 'bg-primary text-on-primary' : 'text-ink-soft')}>
                     {c}
                   </th>
                 ))}
@@ -79,35 +79,35 @@ export function StudioWhy({ hi }: { hi: boolean }) {
                   <th scope="row" className="px-6 py-4 font-medium">{r.label}</th>
                   <td className="px-6 py-4 text-ink-soft">{r.printed}</td>
                   <td className="px-6 py-4 text-ink-soft">{r.designer}</td>
-                  <td className="bg-ink/[0.04] px-6 py-4 font-medium">{r.noyta}</td>
+                  <td className="bg-primary/[0.07] px-6 py-4 font-medium">{r.noyta}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {/* Phones: one row per card, Noyta's answer first. */}
-        <ul className="grid gap-3 md:hidden">
+        {/* Phones: the same rows in one panel, Noyta's answer first. */}
+        <ul className="divide-y divide-ink/10 rounded-[var(--radius-card)] border border-ink/10 bg-surface px-4 md:hidden">
           {rows.map((r) => (
-            <li key={r.label} className="border border-ink/10 bg-ivory p-4">
-              <p className="font-mono text-xs text-ink-soft">{r.label}</p>
-              <p className="mt-1.5 font-medium">{r.noyta}</p>
-              <p className="mt-2 text-sm text-ink-soft">
+            <li key={r.label} className="py-3.5">
+              <p className="text-xs text-ink-soft">{r.label}</p>
+              <p className="mt-1 font-medium text-primary">{r.noyta}</p>
+              <p className="mt-1 text-[0.8125rem] leading-snug text-ink-soft">
                 {cols[0]}: {r.printed} · {cols[1]}: {r.designer}
               </p>
             </li>
           ))}
         </ul>
 
-        <ul className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
+        <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-7 sm:mt-12 sm:gap-x-8 sm:gap-y-8 lg:mt-16 lg:grid-cols-3">
           {perks.map(({ Icon, t, d }, k) => (
-            <li key={t} className={clsx('flex gap-4', reveal('sm'))} style={revealStep(k)}>
-              <span className="grid size-10 shrink-0 place-items-center border border-ink/10 bg-ivory">
+            <li key={t} className={clsx('flex gap-3 max-sm:flex-col sm:gap-4', reveal('sm'))} style={revealStep(k)}>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface">
                 <Icon className="size-[18px]" aria-hidden />
               </span>
               <div>
                 <h3 className="font-medium">{t}</h3>
-                <p className="mt-1 leading-relaxed text-ink-soft">{d}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft sm:text-base">{d}</p>
               </div>
             </li>
           ))}

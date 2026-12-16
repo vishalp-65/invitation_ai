@@ -1,5 +1,7 @@
 import { FREE_PLAN } from '@cardai/shared';
 import type { OccasionWithPage } from '@/features/occasions/routes';
+import { MORE_MAKER_PAGES } from './content-more';
+import { ALL_OCCASIONS, FREE_LINE, STEPS_GENERIC } from './shared';
 
 /**
  * "Maker" landing pages: one per search intent that is about the format (card, video, website),
@@ -19,6 +21,10 @@ export const MAKER_SLUGS = [
   'e-invitation-card-maker',
   'caricature-wedding-invitation',
   'ai-invitation-maker',
+  'nyota-card-maker',
+  'ecard-maker',
+  'party-invitation-maker',
+  'indian-wedding-e-invite-maker',
 ] as const;
 
 export type MakerSlug = (typeof MAKER_SLUGS)[number];
@@ -33,10 +39,12 @@ export interface MakerPage {
   label: string;
   h1: string;
   intro: string;
-  /** Search phrases the page targets (schema `keywords`, and the visible "also known as" line). */
+  /** Search phrases the page targets (schema `keywords`; the copy must use them naturally too). */
   keywords: string[];
   /** Event type whose designs illustrate the page. */
   designType: string;
+  /** Other event types to mix in (two designs each), for pages that span occasions with few designs. */
+  moreDesignTypes?: string[];
   /** Only show designs with this tag or style (e.g. "caricature"); all of the occasion's otherwise. */
   designTag?: string;
   cta: { href: string; label: string };
@@ -54,17 +62,6 @@ export interface MakerPage {
 }
 
 export const makerHref = (slug: MakerSlug) => `/${slug}`;
-
-const FREE_LINE = `A free account makes ${FREE_PLAN.images} image cards and ${FREE_PLAN.videos} video invitation (with ${FREE_PLAN.videoRedos} free redos), each with a small “Made with Noyta” mark, and a free invitation website that ${FREE_PLAN.siteVisitors} guests can open in full.`;
-
-const ALL_OCCASIONS: OccasionWithPage[] = ['wedding', 'engagement', 'birthday', 'griha-pravesh', 'puja', 'naming-ceremony', 'mundan', 'baby-shower', 'anniversary', 'nikah', 'reception', 'shop-opening'];
-
-const STEPS_GENERIC: Array<[string, string]> = [
-  ['Pick the occasion', 'Wedding, engagement, birthday, griha pravesh, puja, naamkaran, anniversary, shop opening or your own.'],
-  ['Add the details', 'Type or speak the names, date, time and venue. AI writes the wording in your language and script.'],
-  ['Choose a design', 'Preview any design with your own names, free. The card, video and website all match.'],
-  ['Download and share', 'Download the HD card or video, or send the website link on WhatsApp.'],
-];
 
 export const MAKER_PAGES: MakerPage[] = [
   {
@@ -280,7 +277,7 @@ export const MAKER_PAGES: MakerPage[] = [
     h1: 'Shadi card maker — शादी का कार्ड ऑनलाइन बनाएँ',
     intro:
       'Write the bride’s and groom’s names, the families, and every rasm — tilak, haldi, mehendi, sangeet, shaadi, reception — and get a shaadi card in Hindi with the right Ganesh vandana, a shaadi video for WhatsApp and a website for RSVPs.',
-    keywords: ['shadi card maker', 'shaadi card', 'shadi card design', 'shaadi card online', 'शादी कार्ड', 'marriage card maker', 'wedding card maker', 'shadi video invitation', 'vivah patrika'],
+    keywords: ['shadi card maker', 'shaadi card', 'shaadi ka card', 'byah ka card', 'biyah ka card', 'shadi card design', 'shaadi card online', 'शादी कार्ड', 'marriage card maker', 'wedding card maker', 'shadi video invitation', 'vivah patrika'],
     designType: 'wedding',
     cta: { href: '/create?type=wedding', label: 'Make a shaadi card' },
     features: [
@@ -311,26 +308,35 @@ export const MAKER_PAGES: MakerPage[] = [
           'Red and gold, royal Rajasthani, Banarasi, floral, modern pastel and photo designs. Jain, Sikh and Muslim families get their own blessing line on any design.',
         ],
       },
+      {
+        id: 'names',
+        h2: 'Shaadi card, byah ka card, vivah patrika: one card, many names',
+        paras: [
+          'The wedding card goes by a different name in almost every region. In Haryana, western UP and Rajasthan families say byah ka card (ब्याह का कार्ड); the formal Hindi is vivah nimantran patra; Marathi families send a lagna patrika and Gujarati families a kankotri. The order is much the same in each: blessing, elders, the couple and their parents, then the functions.',
+          'If your family wants the local word on the card, change that line in the editor. The rest of the layout adjusts to it.',
+        ],
+      },
     ],
     faq: [
       ['Shadi card online kaise banaye?', 'Noyta par “Wedding” chuniye, naam, tareekh aur venue likhiye, design chuniye — shaadi card 2 minute mein taiyar. Image WhatsApp ke liye, PDF chhapai ke liye.'],
       ['Can the shaadi card be in both Hindi and English?', 'Yes. Make one card in Hindi and another in English from the same details — switch the language and the matter is rewritten for you.'],
+      ['Byah ka card mobile par kaise banaye?', 'Phone ke browser mein noyta.in kholiye, shaadi chuniye aur dono parivaar ke naam, tareekh aur jagah likhiye. Byah ka card Hindi mein taiyar ho jaata hai, kisi app ki zaroorat nahin. Har line aap apni boli mein badal sakte hain.'],
       ['Is the shaadi card free?', `Making and previewing is free. ${FREE_LINE}`],
     ],
     occasions: ['wedding', 'engagement', 'reception', 'anniversary'],
-    guides: ['shadi-card-matter-in-hindi', 'wedding-card-matter-in-english', 'haldi-mehndi-sangeet-invitation-message', 'shaadi-card-design-ideas', 'marriage-invitation-message-for-whatsapp'],
+    guides: ['shaadi-ka-card-kaise-banaye', 'shadi-card-matter-in-hindi', 'shaadi-ka-nyota-message', 'haldi-mehndi-sangeet-invitation-message', 'shaadi-card-design-ideas', 'marriage-invitation-message-for-whatsapp'],
   },
 
   {
     slug: 'e-invitation-card-maker',
-    title: 'E-Invitation Card Maker: Digital E-Invite Online',
+    title: 'Digital Invitation & E-Invite Card Maker Online',
     description:
       'Make an e-invite for WhatsApp in 2 minutes: digital card, video and RSVP link for weddings, birthdays and griha pravesh, in 12 Indian languages. Free.',
-    label: 'E-invitation maker',
-    h1: 'E-invitation card maker: digital invites for WhatsApp',
+    label: 'Digital invitation maker',
+    h1: 'Digital invitation maker: e-invites for WhatsApp, text and email',
     intro:
       'An e-invite reaches every guest in seconds, costs nothing to send and can be updated any time. Make a digital invitation card, an e-invite video and an RSVP link in one go, in your language.',
-    keywords: ['e invitation card maker', 'e invite', 'e invitation card', 'digital invitation card', 'online invitation', 'whatsapp invitation card', 'e card for wedding'],
+    keywords: ['digital invitation', 'digital invitation maker', 'digital invitation card', 'e invitation card maker', 'e invite', 'e invitation card', 'online invitation', 'whatsapp invitation card', 'e card for wedding'],
     designType: 'griha-pravesh',
     cta: { href: '/create', label: 'Make an e-invite' },
     features: [
@@ -351,12 +357,13 @@ export const MAKER_PAGES: MakerPage[] = [
       },
     ],
     faq: [
+      ['What is a digital invitation?', 'An invitation sent as an image, a video or a web link instead of on paper. E-invite, e-invitation card and digital invitation all mean the same thing.'],
       ['What is an e-invitation card?', 'A digital version of an invitation card — an image, video or web link — sent on WhatsApp, email or social media instead of by hand.'],
       ['Can I print my e-invitation later?', 'Yes. The same design downloads as a print-ready 5×7 inch PDF.'],
       ['Is making an e-invite free?', `Yes. ${FREE_LINE}`],
     ],
     occasions: ALL_OCCASIONS,
-    guides: ['e-invitation-for-wedding', 'when-to-send-wedding-invitations', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
+    guides: ['digital-invitation-vs-ecard-vs-evite', 'e-invitation-for-wedding', 'best-online-invitation-maker-india', 'marriage-invitation-message-for-whatsapp', 'card-vs-video-vs-website-invitation'],
   },
   {
     slug: 'caricature-wedding-invitation',
@@ -476,6 +483,8 @@ export const MAKER_PAGES: MakerPage[] = [
     occasions: ALL_OCCASIONS,
     guides: ['how-to-make-an-invitation-online', 'wedding-invitation-wording', 'wedding-invitation-video-for-whatsapp', 'card-vs-video-vs-website-invitation'],
   },
+
+  ...MORE_MAKER_PAGES,
 ];
 
 export const makerBySlug = (slug: string) => MAKER_PAGES.find((m) => m.slug === slug);

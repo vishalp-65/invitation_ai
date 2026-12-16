@@ -261,7 +261,7 @@ function ActiveDot() {
   return (
     <span
       aria-hidden
-      className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-gold"
+      className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary"
     />
   );
 }

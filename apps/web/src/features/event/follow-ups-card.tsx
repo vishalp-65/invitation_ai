@@ -76,14 +76,14 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
     <section className="rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6">
       <button
         type="button"
-        className="flex w-full items-center gap-4 text-left"
+        className="flex w-full items-center gap-4 text-start max-sm:gap-3"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
           <BellRing className="size-5" strokeWidth={1.6} aria-hidden />
         </span>
-        <span className="flex-1">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="block">{t('title')}</span>
           <span className="block text-sm text-ink-soft">
             {event.settings.followUps?.auto && paid ? t('autoOn') : t('autoOff')}

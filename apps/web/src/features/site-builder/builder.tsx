@@ -495,7 +495,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
                 </div>
               )}
             </div>
-            <div className="rounded-[12px] bg-[#7B61FF]/[0.07] p-3.5 text-sm">
+            <div className="rounded-[12px] bg-primary/[0.07] p-3.5 text-sm">
               <p className="flex items-center gap-1.5 font-semibold">
                 <MousePointer2 className="size-4" aria-hidden /> Edit right on the page
               </p>
@@ -595,8 +595,8 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
             <Redo2 className="size-4" />
           </Button>
         </div>
-        <div className="flex items-center gap-0.5 rounded-full border border-ink/10 p-0.5" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface touch:h-9 touch:px-3.5">
+        <div className="seg" role="group" aria-label="Mode">
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
             <MousePointer2 className="size-3.5" aria-hidden /> <span className="max-sm:hidden">Edit</span>
           </button>
           <button
@@ -606,16 +606,16 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               setEditing(false);
               setCanvasSel(null);
             }}
-            className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-surface touch:h-9 touch:px-3.5"
+           
           >
             <Eye className="size-3.5" aria-hidden /> <span className="max-sm:hidden">Preview</span>
           </button>
         </div>
-        <div className="hidden items-center gap-0.5 rounded-full border border-ink/10 p-0.5 lg:flex" role="group" aria-label="Preview size">
+        <div className="seg max-lg:!hidden" role="group" aria-label="Preview size">
           {DEVICES.map(({ id, label, icon: Icon }) => (
-            <Button key={id} size="xs" variant={device === id ? 'primary' : 'quiet'} onClick={() => setDevice(id)} aria-label={label} title={label} aria-pressed={device === id}>
+            <button key={id} type="button" onClick={() => setDevice(id)} aria-label={label} title={label} aria-pressed={device === id}>
               <Icon className="size-4" />
-            </Button>
+            </button>
           ))}
         </div>
         <Button size="sm" variant="line" onClick={() => setReplay((r) => r + 1)} aria-label="Replay opening" className="max-md:!hidden">
@@ -667,7 +667,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => (active ? setPanelOpen(false) : openPanel(id))}
-                className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium text-ink-soft hover:bg-ink/[0.04] hover:text-ink aria-pressed:bg-ink/[0.07] aria-pressed:text-ink"
+                className="flex h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] text-[11px] font-medium text-ink-soft hover:bg-ink/[0.04] hover:text-ink aria-pressed:bg-primary/12 aria-pressed:text-primary"
               >
                 <Icon className="size-5" aria-hidden />
                 {label}
@@ -724,7 +724,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               type="button"
               aria-pressed={active}
               onClick={() => (active ? setPanelOpen(false) : openPanel(id))}
-              className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-soft aria-pressed:text-ink"
+              className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-soft aria-pressed:text-primary"
             >
               <Icon className="size-5" aria-hidden />
               {label}

@@ -351,7 +351,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
     <>
       {/* What to make: the card catalog, or the cinematic designs as a video or a website. */}
       <div className={inApp ? 'mt-5' : 'mt-5 sm:mt-7'}>
-        <div className="grid max-w-sm grid-cols-3 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="tablist" aria-label={L('What are you making?')}>
+        <div className="seg w-full max-w-sm" role="tablist" aria-label={L('What are you making?')}>
           {(
             [
               ['card', ImageIcon, L('Image card')],
@@ -365,7 +365,6 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
               role="tab"
               aria-selected={format === f}
               onClick={() => setFormat(f)}
-              className={clsx('inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors', format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08] hover:text-ink')}
             >
               <Icon className="size-4" aria-hidden />
               {text}
@@ -387,7 +386,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={siteMode ? L('Search palace, garden, night, floral…') : L('Search diwali, haldi, shaadi, ganesha, maroon, floral…')}
-            className="h-11 w-full rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
+            className="h-11 w-full text-ellipsis rounded-[var(--radius-control)] border border-ink/15 bg-transparent pl-11 pr-11 text-[0.95rem] text-ink outline-none transition-colors placeholder:text-ink-soft/70 hover:border-ink/30 focus-visible:border-ink"
             enterKeyHint="search"
           />
           {q ? (
@@ -403,7 +402,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
         <button type="button" onClick={() => setSheetOpen(true)} className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border border-ink/15 px-4 text-[0.95rem] transition-colors hover:border-ink/40 lg:hidden">
           <SlidersHorizontal className="size-4.5" aria-hidden />
           {L('Filters')}
-          {nRefine > 0 && <span className="grid size-5 place-items-center rounded-full bg-ink font-mono text-[0.625rem] text-ivory">{nRefine}</span>}
+          {nRefine > 0 && <span className="grid size-5 place-items-center rounded-full bg-primary font-mono text-[0.625rem] text-on-primary">{nRefine}</span>}
         </button>
       </div>
 
@@ -426,7 +425,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
                 type="button"
                 aria-pressed={group === g.id}
                 onClick={() => setGroup(g.id)}
-                className={clsx('h-11 shrink-0 whitespace-nowrap border-b-2 text-sm transition-colors', group === g.id ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:border-ink/30 hover:text-ink')}
+                className={clsx('h-11 shrink-0 whitespace-nowrap border-b-2 text-sm transition-colors', group === g.id ? 'border-primary text-primary' : 'border-transparent text-ink-soft hover:border-ink/30 hover:text-ink')}
               >
                 {g.id ? tc(`grp.${g.id}`) : L('All occasions')}
                 {!siteMode && n !== undefined && <span className="ml-1.5 font-mono text-[0.6875rem] text-ink-soft">{n}</span>}
@@ -499,7 +498,7 @@ export function TemplateGallery({ inApp = false, initial }: { inApp?: boolean; i
             <ActiveChips q={q} onClearQ={() => setQ('')} sel={siteMode ? (sel.price ? { price: sel.price } : {}) : sel} facets={facets} onChange={setSel} hi={hi} onReset={resetAll} />
             <label className={clsx('ml-auto items-center gap-2 text-sm text-ink-soft', siteMode ? 'hidden' : 'flex')}>
               <span className="hidden font-mono text-xs sm:inline">{L('Sort')}</span>
-              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-32 min-w-0 !rounded-[var(--radius-control)] text-sm sm:w-auto sm:min-w-40" aria-label={L('Sort designs')}>
+              <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 w-40 min-w-0 !rounded-[var(--radius-control)] text-sm sm:w-auto sm:min-w-40" aria-label={L('Sort designs')}>
                 {SORTS.map(([id, en, h]) => (
                   <option key={id} value={id}>
                     {hi ? h : L(en)}
@@ -570,12 +569,12 @@ function Pill({ on, onClick, count, swatch, children }: { on: boolean; onClick: 
       onClick={onClick}
       className={clsx(
         'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm transition-colors',
-        on ? 'border-ink bg-ink text-ivory' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
+        on ? 'border-primary bg-primary text-on-primary' : 'border-ink/10 text-ink hover:border-ink/40 hover:bg-ink/[0.06]',
       )}
     >
       {swatch && <span className="size-3.5 rounded-full ring-1 ring-black/10" style={{ background: swatch }} aria-hidden />}
       {children}
-      {count !== undefined && <span className={clsx('font-mono text-[0.6875rem]', on ? 'text-ivory/70' : 'text-ink-soft')}>{count}</span>}
+      {count !== undefined && <span className={clsx('font-mono text-[0.6875rem]', on ? 'text-on-primary/75' : 'text-ink-soft')}>{count}</span>}
     </button>
   );
 }
@@ -587,7 +586,7 @@ function Group({ title, active, defaultOpen = true, children }: { title: string;
     <div className="border-t border-ink/10 py-4 first:border-t-0 first:pt-0">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 text-left touch:-my-3 touch:min-h-10">
         <span className="flex-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ink-soft">{title}</span>
-        {active > 0 && <span className="grid size-5 place-items-center rounded-full bg-ink font-mono text-[0.625rem] text-ivory">{active}</span>}
+        {active > 0 && <span className="grid size-5 place-items-center rounded-full bg-primary font-mono text-[0.625rem] text-on-primary">{active}</span>}
         <ChevronDown className={clsx('size-4 text-ink-soft transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && <div className="mt-3">{children}</div>}

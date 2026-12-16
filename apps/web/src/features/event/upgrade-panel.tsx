@@ -57,6 +57,9 @@ export function UpgradePanel({ event }: { event: EventDto }) {
     ...ORDER.filter((code) => visible(code, event.features)),
     ...customPlans(products, 'addon').map((p) => p.code),
   ];
+  /** Credit packs can be bought again, so they never count as owned. */
+  const isOwned = (p: { features: readonly string[]; credits?: unknown }) =>
+    !p.credits && p.features.every((f) => event.features.includes(f as never));
   useEffect(() => {
     track('upgrade_view', { props: { eventId: event.id } });
   }, [event.id]);
@@ -179,13 +182,15 @@ export function UpgradePanel({ event }: { event: EventDto }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {codes
           .filter((code) => products[code] && !products[code].disabled)
+          // What is already unlocked goes last, so the first cards are ones you can buy.
+          .sort((a, b) => Number(isOwned(products[a]!)) - Number(isOwned(products[b]!)))
           .map((code) => {
             const p = products[code]!;
             const q = coupon?.quotes[code];
             const pay = q ? q.totalPaise : p.pricePaise;
             const was = q ? p.pricePaise : p.wasPaise;
             const save = was && was > pay ? Math.round((1 - pay / was) * 100) : 0;
-            const owned = p.features.every((f) => event.features.includes(f)) && !p.credits;
+            const owned = isOwned(p);
             const hl = p.highlight && !owned;
             return (
               <li
@@ -193,17 +198,17 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                 className={clsx(
                   'flex flex-col rounded-[var(--radius-card)] border p-5',
                   hl
-                    ? 'border-[#8c2f6e] bg-[#8c2f6e] text-white sm:col-span-2 lg:col-span-1 lg:row-span-2'
+                    ? 'border-brand bg-brand text-white sm:col-span-full sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-8 sm:p-6'
                     : 'border-ink/10 bg-surface',
                   owned && 'opacity-80',
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-base font-medium">{p.name}</h3>
+                <div className={clsx('flex items-start gap-2', hl ? 'justify-between sm:items-center sm:justify-start' : 'justify-between')}>
+                  <h3 className={clsx('font-medium', hl ? 'text-lg' : 'text-base')}>{p.name}</h3>
                   {owned ? (
                     <StatusPill tone="leaf">{t('unlocked')}</StatusPill>
                   ) : hl ? (
-                    <span className="whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5 text-xs text-white">
+                    <span className="whitespace-nowrap rounded-full bg-marigold px-2.5 py-0.5 text-xs font-medium text-[#1a1300]">
                       {t('bestValue')}
                     </span>
                   ) : (
@@ -214,7 +219,7 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                     )
                   )}
                 </div>
-                <p className="mt-3 flex flex-wrap items-baseline gap-2">
+                <p className={clsx('mt-3 flex flex-wrap items-baseline gap-2', hl && 'sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-end')}>
                   <span className="font-display text-3xl leading-none">{formatINR(pay)}</span>
                   {was && was > pay && <s className="text-sm opacity-60">{formatINR(was)}</s>}
                   {q && (
@@ -224,11 +229,11 @@ export function UpgradePanel({ event }: { event: EventDto }) {
                   )}
                 </p>
                 <p
-                  className={clsx('mt-3 text-[0.9375rem]', hl ? 'text-white/85' : 'text-ink-soft')}
+                  className={clsx('mt-3 text-[0.9375rem]', hl ? 'max-w-xl text-white/85' : 'text-ink-soft')}
                 >
                   {p.description}
                 </p>
-                <div className="mt-auto pt-5">
+                <div className={clsx('mt-auto pt-5', hl && 'sm:min-w-44 sm:self-end sm:pt-3')}>
                   {owned ? (
                     <p className="flex items-center gap-2 text-sm font-medium text-leaf">
                       <Check className="size-4" /> {t('already')}

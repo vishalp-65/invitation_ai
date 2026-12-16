@@ -7,6 +7,7 @@ import { OCCASION_PAGES } from '@/features/occasions/content';
 import { localePath } from '@/i18n/site';
 import { ArtImage } from '@/components/studio/primitives';
 import { WHATSAPP_CHAT_URL } from '@/lib/whatsapp';
+import { FooterGroup } from './footer-group';
 import { Logo } from './logo';
 
 /**
@@ -19,12 +20,12 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
   const L = (en: string, h: string) => (hi ? h : en);
   const lp = (path: string) => localePath(path, hi ? 'hi' : 'en');
   return (
-    <footer className="relative bg-black text-white [color-scheme:dark]">
+    <footer className="relative bg-night text-white [color-scheme:dark]">
       {/* Panoramic art banner (home page). Drop /landing/footer-panorama.jpg in to replace the glow. */}
       {banner && (
         <div className="art-wrap-all relative h-[240px] w-full overflow-clip sm:h-[300px] md:h-[420px]">
           <ArtImage name="footer-panorama" collapse className="parallax-slow absolute inset-0" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-night" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/40" />
         </div>
       )}
@@ -34,8 +35,8 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
           banner && 'pb-24 lg:pb-0',
         )}
       >
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 py-14 sm:grid-cols-3 lg:grid-cols-7 lg:gap-8 lg:py-20">
-          <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+        <div className="grid gap-x-8 pt-12 pb-6 sm:grid-cols-3 sm:gap-y-10 sm:py-14 lg:grid-cols-7 lg:gap-8 lg:py-20">
+          <div className="sm:col-span-3 lg:col-span-2">
             <Logo tone="light" />
             <p className="mb-8 mt-6 max-w-xs text-sm leading-relaxed text-white/50">
               {BRAND.name} (from न्योता, “nyota” — an invitation) makes invitation cards, video
@@ -62,7 +63,8 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
               ['/invitation-website-maker', L('Wedding website', 'शादी की वेबसाइट')],
               ['/free-invitation-maker', L('Free invitation maker', 'फ्री निमंत्रण मेकर')],
               [lp('/shadi-card-maker'), L('Shadi card maker', 'शादी कार्ड मेकर')],
-              ['/e-invitation-card-maker', L('E-invite maker', 'ई-निमंत्रण मेकर')],
+              [lp('/nyota-card-maker'), L('Nyota card maker', 'न्योता कार्ड मेकर')],
+              [lp('/e-invitation-card-maker'), L('Digital invitation maker', 'डिजिटल निमंत्रण मेकर')],
               ['/templates', L('Designs', 'डिज़ाइन')],
               ['/pricing', L('Pricing', 'कीमत')],
             ]}
@@ -105,13 +107,26 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
             ]}
           />
         </div>
-        <nav aria-label={L('All occasions', 'सभी अवसर')} className="border-t border-white/10 py-8">
-          <h3 className="mb-4 text-sm font-medium text-white">{L('Invitations for every occasion', 'हर अवसर के निमंत्रण')}</h3>
+        <nav aria-label={L('All occasions', 'सभी अवसर')} className="sm:border-t sm:border-white/10 sm:py-8">
+          <FooterGroup title={L('Invitations for every occasion', 'हर अवसर के निमंत्रण')}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/60 touch:gap-y-0">
             {OCCASION_PAGES.map((o) => (
               <li key={o.slug}>
                 <Link href={lp(`/${o.slug}`)} className="transition-colors hover:text-white touch:inline-flex touch:min-h-9 touch:items-center">
                   {hi ? `${o.name.hi} निमंत्रण` : `${o.name.en} invitation`}
+                </Link>
+              </li>
+            ))}
+            {(
+              [
+                ['/ecard-maker', L('E-card maker', 'ई-कार्ड मेकर')],
+                ['/party-invitation-maker', L('Party invitation maker', 'पार्टी निमंत्रण मेकर')],
+                ['/indian-wedding-e-invite-maker', L('Indian weddings abroad', 'विदेश में भारतीय शादी')],
+              ] as const
+            ).map(([href, label]) => (
+              <li key={href}>
+                <Link href={href} className="transition-colors hover:text-white touch:inline-flex touch:min-h-9 touch:items-center">
+                  {label}
                 </Link>
               </li>
             ))}
@@ -121,8 +136,9 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
               </Link>
             </li>
           </ul>
+          </FooterGroup>
         </nav>
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-8 md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 border-white/10 py-8 sm:border-t md:flex-row">
           <p className="text-sm text-white/55">
             © {new Date().getFullYear()} {BRAND.name}. {L('Made in India, for every family.', 'भारत में बना, हर परिवार के लिए।')}
           </p>
@@ -145,9 +161,8 @@ export async function SiteFooter({ banner = false }: { banner?: boolean } = {}) 
 
 function FooterCol({ title, links }: { title: string; links: Array<[string, string, string?]> }) {
   return (
-    <div>
-      <h3 className="mb-6 text-sm font-medium text-white">{title}</h3>
-      <ul className="flex flex-col gap-4 touch:gap-1">
+    <FooterGroup title={title}>
+      <ul className="flex flex-col gap-4 touch:gap-1 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6">
         {links.map(([href, label, badge]) => (
           <li key={href}>
             <Link
@@ -164,6 +179,6 @@ function FooterCol({ title, links }: { title: string; links: Array<[string, stri
           </li>
         ))}
       </ul>
-    </div>
+    </FooterGroup>
   );
 }

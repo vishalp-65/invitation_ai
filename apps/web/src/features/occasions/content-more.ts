@@ -10,12 +10,17 @@ import { OCCASION_SLUGS, type OccasionWithPage } from './routes';
 type Spec = Omit<OccasionPage, 'type' | 'slug' | 'faq'> & { faq: Array<{ q: L; a: L }> };
 const make = (type: OccasionWithPage, p: Spec): OccasionPage => ({ type, slug: OCCASION_SLUGS[type], ...p });
 
+/** "an Onam", "a Holi". */
+const an = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+/** Hindi nouns change before "की": नया साल → नए साल की. */
+const oblique = (name: string) => name.replace('नया साल', 'नए साल');
+
 /** Shared answer on festival pages: greeting or party invitation. */
 const greetingFaq = (name: L): { q: L; a: L } => ({
-  q: { en: `Can I send a ${name.en} greeting instead of an invitation?`, hi: `क्या निमंत्रण की जगह ${name.hi} की शुभकामना भेज सकते हैं?` },
+  q: { en: `Can I send ${an(name.en)} greeting instead of an invitation?`, hi: `क्या निमंत्रण की जगह ${oblique(name.hi)} की शुभकामना भेज सकते हैं?` },
   a: {
-    en: `Yes. Pick “Greeting card” and you get a ${name.en} wish signed by your family, with no venue or RSVP, ready to forward on WhatsApp as an image or a short video. Pick “Party invitation” to add a date, venue and replies.`,
-    hi: `हाँ। “शुभकामना कार्ड” चुनिए — आपके परिवार की ओर से ${name.hi} की शुभकामना, बिना जगह या RSVP के, WhatsApp पर इमेज या छोटे वीडियो के रूप में भेजने को तैयार। तारीख़, जगह और जवाब जोड़ने के लिए “पार्टी निमंत्रण” चुनिए।`,
+    en: `Yes. Pick “Greeting card” and you get ${an(name.en)} wish signed by your family, with no venue or RSVP, ready to forward on WhatsApp as an image or a short video. Pick “Party invitation” to add a date, venue and replies.`,
+    hi: `हाँ। “शुभकामना कार्ड” चुनिए — आपके परिवार की ओर से ${oblique(name.hi)} की शुभकामना, बिना जगह या RSVP के, WhatsApp पर इमेज या छोटे वीडियो के रूप में भेजने को तैयार। तारीख़, जगह और जवाब जोड़ने के लिए “पार्टी निमंत्रण” चुनिए।`,
   },
 });
 

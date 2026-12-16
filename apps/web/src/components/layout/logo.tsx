@@ -5,7 +5,7 @@ import { useId } from 'react';
 
 /** Ogee (Indian cusped) arch that doubles as the "n" of noyta — the doorway an invitation brings you to. */
 const ARCH = 'M19 50V30c0-8 13-9 13-18 0 9 13 10 13 18v20';
-/** Diya flame lit inside the doorway: welcome. Carries the site's accent gradient. */
+/** Diya flame lit inside the doorway: welcome. Marigold. */
 const FLAME = 'M32 30.5c4 4.4 5.8 7.6 5.8 10.4a5.8 5.8 0 0 1-11.6 0c0-2.8 1.8-6 5.8-10.4Z';
 
 export function Logo({
@@ -23,7 +23,7 @@ export function Logo({
       className={clsx('flex shrink-0 items-center gap-2', className)}
       aria-label={`${BRAND.name} home`}
     >
-      <LogoMark tone={tone} className="size-7" />
+      <LogoMark className="size-7" />
       {!compact && (
         <Wordmark className={clsx('h-[22px] w-auto', tone === 'light' ? 'text-white' : 'text-ink')} />
       )}
@@ -49,34 +49,30 @@ export function Wordmark({ className = '' }: { className?: string }) {
 
 /**
  * Noyta mark: an ogee doorway arch drawn as the "n", with a diya flame lit inside (an invitation at
- * your door). Ink tile in light mode, off-white tile in dark. Static copies live in /public/brand.
+ * your door). A peacock tile in both themes. Static copies live in /public/brand.
  */
 export function LogoMark({
   className = '',
-  tone = 'dark',
 }: {
   className?: string;
-  tone?: 'dark' | 'light';
 }) {
   const gid = `nf${useId().replace(/:/g, '')}`;
-  const light = tone === 'light';
   return (
     <svg viewBox="0 0 64 64" className={clsx('shrink-0', className)} aria-hidden>
       <defs>
         <linearGradient id={gid} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#FBBF24" />
-          <stop offset=".45" stopColor="#ECA8D6" />
-          <stop offset="1" stopColor="#A78BFA" />
+          <stop offset="0" stopColor="#F59E0B" />
+          <stop offset="1" stopColor="#FFE08A" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="14" className={light ? 'fill-white' : 'fill-primary'} />
+      <rect width="64" height="64" rx="14" fill="#00628C" />
       <path
         d={ARCH}
         fill="none"
         strokeWidth="6.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={light ? 'stroke-night' : 'stroke-ivory'}
+        stroke="#F5F8F9"
       />
       <path d={FLAME} fill={`url(#${gid})`} />
     </svg>

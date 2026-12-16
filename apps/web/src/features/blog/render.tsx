@@ -63,7 +63,7 @@ function BlockView({ b }: { b: Block }) {
           <p className="max-w-md">{b.text}</p>
           <Link
             href={b.href}
-            className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-ivory transition-colors hover:bg-ink/90"
+            className="press inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
           >
             {b.label}
             <ArrowRight className="size-4" aria-hidden />

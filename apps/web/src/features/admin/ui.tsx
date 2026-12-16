@@ -113,7 +113,7 @@ export function RangePicker() {
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: Array<{ value: T; label: string; count?: number }>; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 overflow-x-auto rounded-[var(--radius-control)] border border-ink/10 bg-surface p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div role="radiogroup" aria-label={label} className="seg shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {options.map((o) => (
         <button
           key={o.value}
@@ -121,7 +121,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className="whitespace-nowrap rounded-[6px] px-3 py-1.5 text-[0.8125rem] text-ink-soft transition-colors duration-200 hover:text-ink aria-checked:bg-primary/12 aria-checked:font-medium aria-checked:text-primary"
+          className="!flex-none whitespace-nowrap"
         >
           {o.label}
           {o.count !== undefined && <span className="ml-1.5 text-xs opacity-60">{o.count}</span>}
@@ -155,7 +155,7 @@ export function Card({ title, description, action, children, className, pad = tr
             {title && <h2 className="text-base font-medium">{title}</h2>}
             {description && <p className="mt-0.5 text-[0.8125rem] text-ink-soft">{description}</p>}
           </div>
-          {action}
+          {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
         </header>
       )}
       <div className={clsx(pad && 'p-5')}>{children}</div>

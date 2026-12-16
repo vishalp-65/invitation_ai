@@ -96,7 +96,7 @@ export default async function LanguageLandingPage({ params }: Props) {
             </div>
           </div>
           <figure className="lg:col-span-5">
-            <div lang={lang.code} dir={lang.code === 'ur' ? 'rtl' : 'ltr'} className="flex flex-col items-center gap-3 border border-hairline px-6 py-12 text-center text-xl leading-relaxed">
+            <div lang={lang.code} dir={lang.code === 'ur' ? 'rtl' : 'ltr'} className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] border border-hairline px-6 py-12 text-center text-xl leading-relaxed">
               {sample.filter(Boolean).map((s) => (
                 <p key={s}>{s}</p>
               ))}
@@ -186,7 +186,7 @@ export default async function LanguageLandingPage({ params }: Props) {
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-5 text-base sm:gap-6 sm:py-6 sm:text-lg [&::-webkit-details-marker]:hidden">
                   <span className="font-mono text-xs text-ink-soft">{String(k + 1).padStart(2, '0')}</span>
                   <span className="flex-1">{q}</span>
-                  <span className="grid size-8 shrink-0 place-items-center border border-ink/15 text-ink-soft transition-transform duration-300 ease-[var(--ease-out-quint)] group-open:rotate-45">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-ink/15 text-ink-soft transition-transform duration-300 ease-[var(--ease-out-quint)] group-open:rotate-45">
                     <Plus className="size-4" aria-hidden />
                   </span>
                 </summary>

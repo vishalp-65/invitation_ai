@@ -45,7 +45,7 @@ export default async function ShortLinkPage({ params }: { params: Params }) {
   if (r.kind === 'error') {
     // A hiccup on our side must not tell the guest their invitation is gone.
     return (
-      <main className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#1E2250]">
+      <main className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#083b52]">
         <meta httpEquiv="refresh" content="5" />
         <div>
           <p className="text-xl">Opening your invitation…</p>

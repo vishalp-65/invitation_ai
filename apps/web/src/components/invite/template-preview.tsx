@@ -148,7 +148,7 @@ export function TemplatePreview({
             {/* Pages — on desktop the 9:16 card shrinks with the window height so it fits without scrolling. */}
             <div className="mx-auto w-full max-w-[340px] sm:w-[min(340px,max(10rem,calc((100dvh-22rem)*0.5625)))]">
               {site && (
-                <div className="mb-3 grid grid-cols-3 border border-ink/15" role="tablist" aria-label={L('Show as')}>
+                <div className="seg mb-3 w-full" role="tablist" aria-label={L('Show as')}>
                   {(
                     [
                       ['card', ImageIcon, L('Card')],
@@ -162,10 +162,6 @@ export function TemplatePreview({
                       role="tab"
                       aria-selected={view === v}
                       onClick={() => setView(v)}
-                      className={clsx(
-                        'inline-flex h-10 items-center justify-center gap-1.5 text-sm transition-colors',
-                        view === v ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
-                      )}
                     >
                       <Icon className="size-4" aria-hidden />
                       {label}
@@ -344,7 +340,7 @@ export function TemplatePreview({
                   `${hi ? 'अवसर' : 'For'}: ${occasions.join(', ')}`,
                 ].map((line) => (
                   <li key={line} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                     {line}
                   </li>
                 ))}

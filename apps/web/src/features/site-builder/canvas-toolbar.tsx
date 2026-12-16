@@ -68,10 +68,10 @@ export const THEME_PRESETS = [
 ] as const;
 
 const btn =
-  'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-ink hover:bg-ink/[0.06] aria-pressed:bg-ink aria-pressed:text-surface aria-expanded:bg-ink/[0.08] disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-ink hover:bg-ink/[0.06] aria-pressed:bg-primary aria-pressed:text-on-primary aria-expanded:bg-ink/[0.08] disabled:pointer-events-none disabled:opacity-40';
 const sep = <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-ink/10" />;
 const selectCls = 'h-9 max-w-36 shrink-0 rounded-lg border border-ink/15 bg-surface px-2 text-sm text-ink sm:max-w-44';
-const chipCls = 'flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 px-2.5 text-xs font-medium text-ink hover:border-ink/30 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
+const chipCls = 'flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 px-2.5 text-xs font-medium text-ink hover:border-ink/30 aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-on-primary';
 
 function Tip({ label, children, wide, ...rest }: { label: string; children: ReactNode; /** Show the label beside the icon on wider screens. */ wide?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -385,7 +385,7 @@ function Shell({ label, onClose, sub, children }: { label: string; onClose?: () 
   return (
     <div className="flex flex-col-reverse lg:flex-col">
       <div className="flex min-h-[52px] items-center gap-1 overflow-x-auto overscroll-x-contain px-2 py-1.5 [scrollbar-width:thin]" role="toolbar" aria-label={`${label} tools`}>
-        <span className="mr-1 shrink-0 rounded-md bg-[#7B61FF]/10 px-2 py-1 text-xs font-semibold text-[#5a40e0] dark:bg-[#7B61FF]/25 dark:text-[#c3b8ff] max-sm:hidden">{label}</span>
+        <span className="mr-1 shrink-0 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary max-sm:hidden">{label}</span>
         {children}
         {onClose && (
           <>

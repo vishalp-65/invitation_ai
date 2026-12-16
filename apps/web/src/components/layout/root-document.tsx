@@ -20,7 +20,8 @@ import '@/styles/globals.css';
 // No width axis any more (nothing uses font-stretch), so the font file is smaller.
 const instrument = Instrument_Sans({ subsets: ['latin'], variable: '--font-instrument', display: 'swap' });
 // Not preloaded: at ~117 KB it was the biggest download on English pages. Its unicode-range means
-// the browser still fetches it as soon as Hindi / Marathi text (or ₹) is on screen.
+// the browser still fetches it as soon as Hindi / Marathi text (or ₹) is on screen. Pages in other
+// languages use the device's own Devanagari font instead (see --font-deva in globals.css).
 const deva = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-deva', display: 'swap', preload: false });
 /** Mono for section labels, numbers and small meta text. */
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-jetbrains', display: 'swap' });
@@ -61,8 +62,8 @@ export const rootMetadata: Metadata = {
 
 export const rootViewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F7F6F2' },
-    { media: '(prefers-color-scheme: dark)', color: '#050608' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F8F9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0D161A' },
   ],
   // Tells browsers with forced "dark mode for websites" (Samsung Internet, Chrome auto-dark) that
   // the site handles dark itself, so they don't invert our light theme or the templates.
@@ -75,9 +76,9 @@ export const rootViewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export function RootDocument({ locale, skipLabel, children }: { locale: string; skipLabel: string; children: ReactNode }) {
+export function RootDocument({ locale, skipLabel, guest, children }: { locale: string; skipLabel: string; guest?: boolean; children: ReactNode }) {
   return (
-    <html lang={locale} dir={locale === 'ur' ? 'rtl' : 'ltr'} className={`${instrument.variable} ${deva.variable} ${mono.variable}`} data-theme="dark" suppressHydrationWarning>
+    <html lang={locale} dir={locale === 'ur' ? 'rtl' : 'ltr'} className={`${instrument.variable} ${deva.variable} ${mono.variable}${guest ? ' guest-ui' : ''}`} data-theme="dark" suppressHydrationWarning>
       {/* eslint-disable-next-line @next/next/no-head-element -- this is the root layout's <html>, shared by three root layouts */}
       <head>
         {/* Sets data-theme before first paint (no flash of the wrong theme). */}

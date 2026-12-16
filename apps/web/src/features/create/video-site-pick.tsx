@@ -51,9 +51,9 @@ export function VideoSitePick({ compact }: { compact?: boolean } = {}) {
 
   if (!current) return null;
   return (
-    <div className={clsx('flex items-center border border-ink/10 bg-ink/[0.02]', compact ? 'gap-3 rounded-[var(--radius-card)] p-2.5' : 'gap-4 p-3 sm:p-4')}>
+    <div className={clsx('flex items-center rounded-[var(--radius-card)] border border-ink/10 bg-surface', compact ? 'gap-3 p-2.5' : 'gap-4 p-3 sm:p-4')}>
       <SiteDesignFonts designs={[current]} />
-      <div className={clsx('relative aspect-[9/16] shrink-0 overflow-hidden border border-ink/10', compact ? 'w-9' : 'w-12 sm:w-14')} aria-hidden>
+      <div className={clsx('relative aspect-[9/16] shrink-0 overflow-hidden rounded-md border border-ink/10', compact ? 'w-9' : 'w-12 sm:w-14')} aria-hidden>
         <DesignPoster design={current} still />
       </div>
       <div className="min-w-0 flex-1">

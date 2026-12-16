@@ -43,11 +43,11 @@ export function CropOverlay({ id, style, above, onDone }: { id: string; style: C
       <div
         ref={box}
         {...gestures}
-        className="absolute inset-0 cursor-grab touch-none rounded-[2px] outline outline-2 outline-[#F2A900] [box-shadow:0_0_0_9999px_rgb(0_0_0/0.28)] active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab touch-none rounded-[2px] outline outline-2 outline-[#0086BF] [box-shadow:0_0_0_9999px_rgb(0_0_0/0.28)] active:cursor-grabbing"
         aria-label={L('Drag the photo to reposition it. Scroll or pinch to zoom.')}
         role="img"
       />
-      <div className={`pointer-events-auto absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-white ${above ? 'bottom-full mb-3' : 'top-full mt-3'}`}>
+      <div className={`pointer-events-auto absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-on-primary ${above ? 'bottom-full mb-3' : 'top-full mt-3'}`}>
         <span>{L('Drag to move · scroll or pinch to zoom')}</span>
         <button type="button" onClick={onDone} className="rounded-full bg-white/20 px-2.5 py-0.5 font-semibold hover:bg-white/30">
           {L('Done')}

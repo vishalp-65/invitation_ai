@@ -94,7 +94,7 @@ export default function PhotoWallPage() {
           <button
             type="button"
             onClick={() => void document.documentElement.requestFullscreen?.()}
-            className="mt-2 inline-flex items-center gap-1.5 border border-white/30 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10"
           >
             <Maximize className="size-3.5" aria-hidden /> {t('fullscreen')}
           </button>

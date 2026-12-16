@@ -157,10 +157,10 @@ export default async function PricingPage({ params }: LocaleParams) {
 
           {/* 3. Complete */}
           {complete && (
-            <section className="flex flex-col rounded-[var(--radius-card)] border border-plum bg-plum p-7 text-white dark:border-gold/40 dark:bg-plum-deep">
+            <section className="flex flex-col rounded-[var(--radius-card)] border border-brand bg-brand p-7 text-white">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-2xl">{complete.name}</h2>
-                <span className="whitespace-nowrap bg-ink px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-widest text-ivory">Best value</span>
+                <span className="whitespace-nowrap rounded-full bg-marigold px-2.5 py-1 text-xs font-medium text-[#1a1300]">Best value</span>
               </div>
               <p className="mt-1 text-sm text-white/70">Everything for one event. One time.</p>
               <p className="mt-5">

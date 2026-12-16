@@ -165,7 +165,7 @@ function EditText({ el, ctx }: { el: TextElement; ctx: InspectorCtx }) {
             onChange={(e) => setValue(e.target.value)}
             rows={Math.min(6, Math.max(2, value.split('\n').length + 1))}
             dir="auto"
-            className="w-full rounded-lg border border-ink/10 bg-ink/[0.02] p-3 text-base leading-snug focus:border-ink focus:outline-none"
+            className="w-full rounded-lg border border-ink/10 bg-ink/[0.02] p-3 text-base leading-snug focus:border-primary focus:outline-none"
             aria-label={L('Text')}
           />
           <button

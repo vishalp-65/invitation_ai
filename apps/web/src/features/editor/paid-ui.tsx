@@ -19,7 +19,7 @@ function usePaidKeys(): PaidKey[] {
 export function ProMark({ className }: { className?: string }) {
   const L = useL();
   return (
-    <span className={clsx('pointer-events-none inline-flex items-center gap-0.5 rounded bg-gold/90 px-1 py-px text-[0.625rem] font-semibold leading-none text-ink', className)} aria-label={L('Premium')}>
+    <span className={clsx('pointer-events-none inline-flex items-center gap-0.5 rounded-full bg-marigold px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[#1a1300]', className)} aria-label={L('Premium')}>
       <Crown className="size-2.5" aria-hidden /> Pro
     </span>
   );

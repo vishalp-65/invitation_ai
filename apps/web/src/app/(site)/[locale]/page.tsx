@@ -112,7 +112,7 @@ export default async function HomePage({ params }: LocaleParams) {
           </div>
 
           {/* ================= FAQ (no JS) ================= */}
-          <section id="faq" className="cv-auto py-20 sm:py-24 lg:py-32">
+          <section id="faq" className="cv-auto py-16 sm:py-24 lg:py-32">
             <Frame className="grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <Kicker className="mb-8">FAQ</Kicker>
@@ -174,8 +174,9 @@ function structuredData(highPrice: number, offerCount: number, faq: Array<[strin
     image: { '@id': logo['@id'] },
     description: 'Online invitation maker for Indian families: invitation cards, WhatsApp video invites and RSVP websites in 12 Indian languages.',
     slogan: BRAND.tagline,
-    areaServed: { '@type': 'Country', name: 'India' },
-    knowsAbout: ['Invitation card making', 'Wedding invitations', 'Shaadi card', 'Video invitations', 'E-invites', 'Wedding websites', 'RSVP'],
+    // India first; Indian families abroad are the other real audience (/indian-wedding-e-invite-maker).
+    areaServed: ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'United Arab Emirates'].map((name) => ({ '@type': 'Country', name })),
+    knowsAbout: ['Invitation card making', 'Digital invitations', 'Wedding invitations', 'Shaadi card', 'Haldi, mehndi and sangeet invitations', 'Birthday invitations', 'Anniversary invitations', 'Video invitations', 'E-invites', 'E-cards', 'Wedding websites', 'RSVP'],
     email: BRAND.supportEmail,
     contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: BRAND.supportEmail, availableLanguage: ['English', 'Hindi'] },
     // Our profiles elsewhere, so search engines and AI assistants know they are the same Noyta.

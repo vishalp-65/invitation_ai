@@ -13,7 +13,7 @@ export function StudioVoices({ hi }: { hi: boolean }) {
   const items = TESTIMONIALS.slice(0, 6);
 
   return (
-    <section id="families" aria-labelledby="families-title" className="relative overflow-clip py-20 sm:py-24 lg:py-32">
+    <section id="families" aria-labelledby="families-title" className="relative overflow-clip py-16 sm:py-24 lg:py-32">
       <Frame>
         <div className="mb-10 lg:mb-14">
           <Kicker className="mb-6">{hi ? 'परिवारों की बात' : 'From families'}</Kicker>
@@ -27,7 +27,7 @@ export function StudioVoices({ hi }: { hi: boolean }) {
           {items.map((t, k) => (
             <li
               key={`${t.name}-${k}`}
-              className={clsx('flex flex-col justify-between gap-6 border border-ink/10 bg-ink/[0.02] p-6 sm:p-7', reveal('sm'))}
+              className={clsx('flex flex-col justify-between gap-6 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-6 sm:p-7', reveal('sm'))}
               style={revealStep(k)}
             >
               <blockquote lang={t.lang} className="text-lg leading-relaxed">

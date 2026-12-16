@@ -18,9 +18,9 @@ const GUIDES: Partial<Record<string, { slug: string; en: string; hi: string }>> 
 export function StudioLanguages({ hi }: { hi: boolean }) {
 
   return (
-    <section id="languages" className="relative overflow-clip py-24 sm:py-32 lg:py-40">
+    <section id="languages" className="relative overflow-clip py-16 sm:py-24 lg:py-32">
       <Frame>
-        <div className="mb-20">
+        <div className="mb-10 sm:mb-16 lg:mb-20">
           <Kicker className={clsx('mb-8', reveal('none'))}>{hi ? 'भाषाएँ और परंपराएँ' : 'Languages & traditions'}</Kicker>
           <div className="grid items-stretch gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
             <ArtImage name="languages-sphere" collapse className={clsx('parallax aspect-square w-40 shrink-0 sm:w-48 lg:w-72 xl:w-80', reveal())} imgClassName="object-contain" />
@@ -30,7 +30,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
                 <br />
                 <span className="text-ink-soft">{hi ? 'हर परंपरा।' : 'Every tradition.'}</span>
               </h2>
-              <p className={clsx('mt-8 max-w-lg text-xl leading-relaxed text-ink-soft', reveal('none'))}>
+              <p className={clsx('mt-5 max-w-lg text-lg sm:mt-8 sm:text-xl leading-relaxed text-ink-soft', reveal('none'))}>
                 {hi
                   ? 'हिन्दू, मुस्लिम, सिख, ईसाई, बंगाली, दक्षिण भारतीय। पवित्र चिह्न आपके अवसर की परंपरा से आते हैं, डिज़ाइन से नहीं।'
                   : 'Hindu, Muslim, Sikh, Christian, Bengali, South Indian. Sacred marks follow your occasion’s tradition, never the template.'}
@@ -39,10 +39,10 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className={clsx('relative overflow-clip border border-ink/10 bg-ink/[0.02] p-6 sm:p-8 lg:col-span-2 lg:p-12', reveal())}>
-            {/* Dots joined by lines that draw in and fade */}
-            <div aria-hidden className="absolute inset-0 opacity-70">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className={clsx('relative overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface p-6 sm:p-8 lg:col-span-2 lg:p-12', reveal())}>
+            {/* Dots joined by lines that draw in and fade, kept clear of the words on the left */}
+            <div aria-hidden className="absolute inset-y-0 right-0 w-1/2 opacity-70 max-sm:hidden">
               <svg className="absolute inset-0 h-full w-full">
                 {Array.from({ length: 19 }, (_, k) => (
                   <line
@@ -69,7 +69,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
                 <span className="font-display text-7xl leading-none sm:text-8xl lg:text-[10rem]">12</span>
                 <span className="text-2xl text-ink-soft">{hi ? 'भाषाएँ' : 'languages'}</span>
               </div>
-              <p className="max-w-md text-ink-soft">
+              <p className="max-w-md text-ink-soft sm:max-w-[18rem]">
                 {hi ? 'हर लिपि सही जुड़ाक्षरों के साथ, जैसे छपे हुए कार्ड में।' : 'Every script shaped correctly, conjuncts and all, exactly like a printed card.'}
               </p>
             </div>
@@ -79,7 +79,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
               ['43', hi ? 'डिज़ाइन परिवार' : 'design families'],
               ['5×7″', hi ? 'प्रिंट-तैयार PDF' : 'print-ready PDF'],
             ].map(([v, l], k) => (
-              <div key={l} className={clsx('border border-ink/10 bg-ink/[0.02] p-6 sm:p-8', reveal())} style={revealStep(k + 1)}>
+              <div key={l} className={clsx('rounded-[var(--radius-card)] border border-ink/10 bg-surface p-6 sm:p-8', reveal())} style={revealStep(k + 1)}>
                 <span className="font-display text-4xl sm:text-5xl lg:text-6xl">{v}</span>
                 <span className="mt-2 block text-sm text-ink-soft">{l}</span>
               </div>
@@ -88,7 +88,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
         </div>
 
         {/* All twelve, in their own script. Where we have a wording guide for the language, it links there. */}
-        <ul className={clsx('mt-12 grid grid-cols-2 gap-px border border-ink/10 bg-ink/10 sm:grid-cols-3 lg:grid-cols-6', reveal('none'))}>
+        <ul className={clsx('mt-6 grid grid-cols-2 gap-px sm:mt-12 overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-ink/10 sm:grid-cols-3 lg:grid-cols-6', reveal('none'))}>
           {LANGUAGES.map((l) => {
             const guide = GUIDES[l.code];
             const body = (

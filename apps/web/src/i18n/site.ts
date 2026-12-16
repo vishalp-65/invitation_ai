@@ -31,7 +31,7 @@ export const DEFAULT_SITE_LOCALE: SiteLocale = 'en';
 export const isSiteLocale = (v: unknown): v is SiteLocale => SITE_LOCALES.includes(v as SiteLocale);
 
 /** Format pages that have their own Hindi copy (features/makers/content-hi.ts). */
-export const HINDI_MAKER_SLUGS = ['shadi-card-maker', 'invitation-card-maker', 'video-invitation-maker'] as const;
+export const HINDI_MAKER_SLUGS = ['shadi-card-maker', 'invitation-card-maker', 'video-invitation-maker', 'nyota-card-maker', 'e-invitation-card-maker'] as const;
 
 const HINDI_PATHS: ReadonlySet<string> = new Set(['/', ...Object.values(OCCASION_SLUGS).map((s) => `/${s}`), ...HINDI_MAKER_SLUGS.map((s) => `/${s}`)]);
 

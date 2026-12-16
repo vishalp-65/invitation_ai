@@ -36,12 +36,12 @@ export default async function OccasionOgImage({ params }: { params: Promise<{ oc
   const headline = o ? `${o.name.en} invitation cards, videos & websites` : 'Invitation cards, videos & websites';
   const png = new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', background: '#050608', color: '#F7F6F2', padding: '56px 64px', gap: 40 }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', background: '#07222F', color: '#F7F6F2', padding: '56px 64px', gap: 40 }}>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <svg width="56" height="56" viewBox="0 0 64 64">
               <path d="M19 50V30c0-8 13-9 13-18 0 9 13 10 13 18v20" fill="none" stroke="#F4F1EC" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M32 30.5c4 4.4 5.8 7.6 5.8 10.4a5.8 5.8 0 0 1-11.6 0c0-2.8 1.8-6 5.8-10.4Z" fill="#ECA8D6" />
+              <path d="M32 30.5c4 4.4 5.8 7.6 5.8 10.4a5.8 5.8 0 0 1-11.6 0c0-2.8 1.8-6 5.8-10.4Z" fill="#F8C04E" />
             </svg>
             <span style={{ fontSize: 38, letterSpacing: -1 }}>{BRAND.name}</span>
           </div>

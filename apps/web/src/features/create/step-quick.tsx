@@ -164,7 +164,7 @@ export function StepQuick({
           role="radio"
           aria-checked={greet === on}
           onClick={() => d.setGreeting(on)}
-          className={clsx('border p-4 text-left transition-colors', greet === on ? 'border-ink bg-ink/[0.04]' : 'border-ink/15 hover:border-ink/40')}
+          className={clsx('rounded-[var(--radius-card)] border p-4 text-start transition-colors', greet === on ? 'border-primary bg-primary/[0.07]' : 'border-ink/15 bg-surface hover:border-ink/40')}
         >
           <span className="block font-medium">{label}</span>
           <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>
@@ -229,7 +229,7 @@ export function StepQuick({
                 ))}
             </div>
             {latinNames && (
-              <div className="mt-5 flex flex-wrap items-center gap-3 border border-ink/10 bg-ink/[0.03] p-3 pl-4">
+              <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-ink/[0.03] p-3 pl-4">
                 <Languages className="size-4 shrink-0" aria-hidden />
                 <p className="flex-1 text-[0.95rem]">{t('convertAsk', { language: lang.nativeName })}</p>
                 <Button size="sm" variant="line" onClick={convertNames} loading={converting}>
@@ -320,7 +320,7 @@ export function StepQuick({
                 />
               )}
             </Field>
-            <div className="mt-5 flex flex-col gap-3 border border-dashed border-ink/15 p-4 sm:flex-row sm:items-center">
+            <div className="mt-5 flex flex-col gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/15 p-4 sm:flex-row sm:items-center">
               <p className="flex-1 text-[0.95rem] text-ink-soft">{scanned ? t('wordingScanned') : d.contentIsDefault ? t('wordingDefault') : t('wordingAi')}</p>
               <Button variant="line" onClick={writeWithAi} loading={writing} className="shrink-0">
                 <Sparkles className="size-4" />
@@ -340,7 +340,7 @@ export function StepQuick({
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2.5">
                 {t('hostsTitle')}
-                <span className="border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>
+                <span className="rounded-full border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>
               </span>
               <span className="mt-0.5 block text-sm text-ink-soft">{t('hostsSub')}</span>
             </span>
@@ -372,7 +372,7 @@ export function StepQuick({
             </div>
           ) : (
             <p className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-soft">
-              <span className="size-1.5 animate-pulse rounded-full bg-gold" aria-hidden />
+              <span className="size-1.5 animate-pulse rounded-full bg-primary" aria-hidden />
               {t('livePreview')}
               {template && <span className="truncate text-ink">· {template.family?.name ?? template.name}</span>}
             </p>
@@ -407,10 +407,10 @@ function Section({ n, done, flag, icon, title, sub, optional, children }: { n: n
   const t = useTranslations('create');
   const hi = useLocale() === 'hi';
   return (
-    <section className={clsx('rounded-[var(--radius-card)] border bg-ink/[0.02] p-4 transition-colors duration-500 sm:p-7', flag ? 'border-gold/50' : done ? 'border-ink/20' : 'border-ink/10')}>
+    <section className={clsx('rounded-[var(--radius-card)] border bg-surface p-4 transition-colors duration-500 sm:p-7', flag ? 'border-gold/50' : done ? 'border-ink/20' : 'border-ink/10')}>
       <header className="mb-4 flex items-start gap-3 sm:mb-6 sm:gap-5">
         <span
-          className={clsx('grid size-8 shrink-0 sm:size-10 place-items-center border text-xs transition-colors duration-500', done ? 'border-ink bg-ink text-ivory' : 'border-ink/15 text-ink-soft')}
+          className={clsx('grid size-8 shrink-0 sm:size-10 place-items-center rounded-full border text-xs transition-colors duration-500', done ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 text-ink-soft')}
           aria-hidden
         >
           {done ? <Check className="size-4 animate-pop" strokeWidth={2.5} /> : String(n).padStart(2, '0')}
@@ -418,7 +418,7 @@ function Section({ n, done, flag, icon, title, sub, optional, children }: { n: n
         <div className="min-w-0 flex-1">
           <h2 className="flex flex-wrap items-center gap-2 text-[1.0625rem] leading-snug sm:gap-2.5 sm:text-xl">
             {title}
-            {optional && <span className="border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>}
+            {optional && <span className="rounded-full border border-ink/15 px-2 py-0.5 text-xs text-ink-soft">{t('optional')}</span>}
             {flag && <CheckBadge hi={hi} />}
           </h2>
           <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-soft">

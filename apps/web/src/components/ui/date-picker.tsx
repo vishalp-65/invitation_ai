@@ -73,7 +73,7 @@ export function DatePicker({ id, value, onChange, min, max, placeholder, clearab
         aria-invalid={aria['aria-invalid']}
         aria-describedby={aria['aria-describedby']}
         onClick={() => setOpen((o) => !o)}
-        className={clsx(controlClass, 'flex h-10 w-full items-center gap-2.5 pl-3 text-left text-[0.95rem]', clearable && value ? 'pr-9' : 'pr-3', open && 'border-ink')}
+        className={clsx(controlClass, 'flex h-10 w-full items-center gap-2.5 pl-3 text-left text-[0.95rem]', clearable && value ? 'pr-9' : 'pr-3', open && 'border-primary')}
       >
         <CalendarDays className="size-4 shrink-0 text-ink-soft" aria-hidden />
         <span className={clsx('min-w-0 flex-1 truncate tabular-nums', !selected && 'text-ink-soft/70')}>{label}</span>

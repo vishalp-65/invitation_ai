@@ -12,7 +12,7 @@ export type Block =
   | { t: 'ul'; items: string[] }
   | { t: 'ol'; items: string[] }
   /** A ready-to-copy wording sample (keeps line breaks). `lang` sets the text's language for screen readers and fonts. */
-  | { t: 'sample'; title?: string; lang?: 'en' | 'hi' | 'mr' | 'gu'; text: string }
+  | { t: 'sample'; title?: string; lang?: 'en' | 'hi' | 'hi-Latn' | 'mr' | 'gu'; text: string }
   | { t: 'tip'; text: string }
   /** Mid-article call to action into the maker. */
   | { t: 'cta'; text: string; href: string; label: string }
@@ -20,6 +20,8 @@ export type Block =
 
 export interface BlogPost {
   slug: string;
+  /** Language of the post when it isn't English (Hindi in Roman letters): sets the article's `lang` and schema. */
+  lang?: 'hi-Latn';
   /** <title> before " · Noyta": the main search phrase first, at most ~55 characters. */
   title: string;
   /** On-page H1 (can be longer and friendlier than the title). */

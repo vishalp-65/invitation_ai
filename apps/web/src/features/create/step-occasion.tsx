@@ -44,7 +44,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
           }}
           className={clsx(
             'press flex h-full min-h-[4rem] w-full items-center gap-2 rounded-[var(--radius-card)] border px-3 py-2.5 text-left transition-colors sm:min-h-[4.5rem] sm:gap-3 sm:px-4 sm:py-3',
-            on ? 'border-ink bg-ink/[0.04]' : 'border-ink/10 hover:border-ink/40 hover:bg-ink/[0.02]',
+            on ? 'border-primary bg-primary/[0.07]' : 'border-ink/10 bg-surface hover:border-primary/50',
           )}
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -52,7 +52,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
             <span className="text-xs text-ink-soft">{t('designCount', { n: DESIGN_COUNT.get(e.id) ?? 0 })}</span>
           </span>
           {on ? (
-            <span className="grid size-6 shrink-0 animate-pop place-items-center rounded-full bg-ink text-ivory">
+            <span className="grid size-6 shrink-0 animate-pop place-items-center rounded-full bg-primary text-on-primary">
               <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
             </span>
           ) : (
@@ -82,7 +82,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
         <button
           type="button"
           onClick={() => setScanOpen(true)}
-          className="press flex w-full items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/20 p-3 text-left transition-colors hover:border-ink/45 hover:bg-ink/[0.02] sm:gap-4 sm:p-5"
+          className="press flex w-full items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/20 bg-surface p-3 text-left transition-colors hover:border-ink/45 hover:bg-ink/[0.02] sm:gap-4 sm:p-5"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/15 sm:size-11">
             <ImagePlus className="size-4 sm:size-5" aria-hidden />
@@ -145,7 +145,7 @@ export function StepOccasion({ onPicked, onScanned }: { onPicked: () => void; on
             <button
               type="button"
               onClick={() => setAll(true)}
-              className="press mt-4 flex h-12 w-full rounded-[var(--radius-control)] sm:mt-5 items-center justify-center gap-2 border border-ink/15 text-sm transition-colors hover:border-ink/40"
+              className="press mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-card)] border border-ink/10 bg-surface text-sm sm:mt-5 transition-colors hover:border-ink/40"
             >
               {t('moreOccasions', { n: EVENT_TYPES.length - POPULAR.length - coming.length })}
               <ChevronDown className="size-4" aria-hidden />

@@ -65,7 +65,7 @@ export default async function BlogIndexPage({ params }: LocaleParams) {
         </p>
 
         {lead && (
-          <Link href={postHref(lead)} className="group mt-14 block rounded-[var(--radius-card)] border border-hairline p-8 transition-colors hover:border-ink/30 lg:p-12">
+          <Link href={postHref(lead)} className="group mt-14 block rounded-[var(--radius-card)] border border-hairline bg-surface p-8 transition-colors hover:border-primary/50 lg:p-12">
             <p className="font-mono text-xs text-ink-soft">
               {lead.category} · {lead.readMinutes} min read
             </p>

@@ -40,6 +40,8 @@ const GUESTS = [['Meera Joshi', 'yes', 4], ['Karan Mehta', 'maybe', 2], ['Nisha 
   nudges: [], checkedInAt: null, checkedInPax: null, thankedAt: null, rsvp: status ? { f1: { status, headcount } } : {},
 }));
 
+/** `&photos`: four uploaded photos on the invitation, for the Design tab. */
+const PHOTOS = ['alpana-ivory', 'alpana-temple', 'alpona-cream', 'alpona-ivory'].map((f, i) => ({ id: `p${i}`, kind: 'photo', url: `/showcase/${f}.jpg`, contentType: 'image/jpeg', width: 800, height: 1200, createdAt: iso(-i) }));
 /** Numbers for `?event` (`&quiet`: an invitation nobody has opened yet). */
 const sampleInsights = (days: InsightDays): EventInsightsDto => {
   const series = Array.from({ length: days }, (_, i) => {
@@ -120,7 +122,10 @@ export function DashboardHarness() {
       seed([...qk.site(e.id), 'preview'], { ...site, event: { ...site.event, title: e.title, content: { ...site.event.content, primaryNames: names[e.id]! } } });
     }
     // The page reads its id from the address, which has none here.
-    seed(['events', undefined], params.has('print') ? { ...EVENT, features: [...EVENT.features, 'print_pdf'] } : EVENT);
+    const photos = params.has('photos') ? PHOTOS : [];
+    const shown = { ...EVENT, settings: { ...EVENT.settings, photoAssetIds: photos.map((p) => p.id) } };
+    seed(['events', undefined], params.has('print') ? { ...shown, features: [...EVENT.features, 'print_pdf'] } : shown);
+    seed(qk.media('dev'), { items: photos });
     seed(['events', 'dev', 'gifts'], GIFTS);
     seed(['events', 'dev', 'members'], MEMBERS);
     seed(['print-partners'], { items: [{ id: 'p1', name: 'Sample Press', city: 'Jaipur', state: 'Rajasthan' }] });

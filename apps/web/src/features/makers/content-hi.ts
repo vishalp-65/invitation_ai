@@ -1,5 +1,7 @@
 import { FREE_PLAN } from '@cardai/shared';
 import type { MakerPage, MakerSlug } from './content';
+import { MORE_MAKER_PAGES_HI } from './content-hi-more';
+import { FREE_LINE_HI, STEPS_HI } from './shared-hi';
 
 /**
  * Hindi versions of the maker pages, served at /hi/<slug>. Same facts as the English copy in
@@ -9,16 +11,9 @@ import type { MakerPage, MakerSlug } from './content';
  *
  * Only slugs listed in HINDI_MAKER_SLUGS (i18n/site.ts) get a Hindi URL.
  */
-const FREE_LINE_HI = `फ्री अकाउंट से ${FREE_PLAN.images} इमेज कार्ड और ${FREE_PLAN.videos} वीडियो निमंत्रण (${FREE_PLAN.videoRedos} बार फ्री बदलाव के साथ) बनते हैं, हर एक पर छोटा “Made with Noyta” निशान रहता है। साथ में फ्री निमंत्रण वेबसाइट भी मिलती है, जिसे ${FREE_PLAN.siteVisitors} मेहमान पूरा देख सकते हैं।`;
-
-const STEPS_HI: Array<[string, string]> = [
-  ['अवसर चुनिए', 'शादी, सगाई, जन्मदिन, गृह प्रवेश, पूजा, नामकरण, सालगिरह, दुकान का उद्घाटन — या अपना कोई भी अवसर।'],
-  ['जानकारी भरिए', 'नाम, तारीख़, समय और जगह लिखिए या बोलकर बताइए। AI आपकी भाषा और लिपि में निमंत्रण के शब्द लिख देता है।'],
-  ['डिज़ाइन चुनिए', 'हर डिज़ाइन को अपने नामों के साथ फ्री में देखिए। कार्ड, वीडियो और वेबसाइट — तीनों एक जैसे डिज़ाइन में।'],
-  ['डाउनलोड करके भेजिए', 'HD कार्ड या वीडियो डाउनलोड कीजिए, या वेबसाइट का लिंक WhatsApp पर भेजिए।'],
-];
-
 export const MAKER_PAGES_HI: Partial<Record<MakerSlug, MakerPage>> = {
+  ...MORE_MAKER_PAGES_HI,
+
   'shadi-card-maker': {
     slug: 'shadi-card-maker',
     title: 'शादी कार्ड मेकर: हिन्दी में शादी का कार्ड और वीडियो',
@@ -28,7 +23,7 @@ export const MAKER_PAGES_HI: Partial<Record<MakerSlug, MakerPage>> = {
     h1: 'शादी का कार्ड ऑनलाइन बनाएँ — हिन्दी में, दो मिनट में',
     intro:
       'दूल्हा-दुल्हन के नाम, दोनों परिवार और हर रस्म — तिलक, हल्दी, मेहंदी, संगीत, शादी, रिसेप्शन — एक बार लिखिए। आपको मिलेगा सही गणेश वंदना वाला हिन्दी शादी कार्ड, WhatsApp के लिए शादी का वीडियो और RSVP के लिए वेबसाइट।',
-    keywords: ['शादी कार्ड', 'शादी का कार्ड', 'शादी कार्ड ऑनलाइन', 'विवाह निमंत्रण पत्र', 'shadi card maker', 'shaadi card hindi', 'shadi card kaise banaye', 'शादी कार्ड डिज़ाइन', 'शादी वीडियो निमंत्रण'],
+    keywords: ['शादी कार्ड', 'शादी का कार्ड', 'ब्याह का कार्ड', 'शादी कार्ड ऑनलाइन', 'विवाह निमंत्रण पत्र', 'shadi card maker', 'shaadi card hindi', 'shadi card kaise banaye', 'शादी कार्ड डिज़ाइन', 'शादी वीडियो निमंत्रण'],
     designType: 'wedding',
     cta: { href: '/create?type=wedding', label: 'शादी कार्ड बनाएँ' },
     features: [

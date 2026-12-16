@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/layout/logo';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { LoadError } from '@/components/ui/load-error';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { EventDesignPreview } from '@/features/event/design-preview';
 import { api, ApiError } from '@/lib/api';
@@ -24,10 +25,11 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
   const L = useL();
   const qc = useQueryClient();
   const qkey = ['review', reviewKey];
-  const { data, error, isLoading } = useQuery({
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: qkey,
     queryFn: () => api<ReviewPageDto>(`/public/review?k=${encodeURIComponent(reviewKey)}`),
-    retry: false,
+    // An expired link is an answer; anything else (offline, server restarting) is worth another try.
+    retry: (count, e) => !(e instanceof ApiError && e.status === 404) && count < 2,
   });
   const [mode, setMode] = useState<'card' | 'video'>('card');
   const [verdict, setVerdict] = useState<'approve' | 'change' | null>(null);
@@ -62,7 +64,14 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
       </Shell>
     );
   }
-  if (error || !data) {
+  if (!data && !(error instanceof ApiError && error.status === 404)) {
+    return (
+      <Shell>
+        <LoadError onRetry={refetch} className="mx-auto mt-10 max-w-md" />
+      </Shell>
+    );
+  }
+  if (!data) {
     return (
       <Shell>
         <div className="mx-auto max-w-md py-16 text-center">
@@ -80,7 +89,7 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
     <Shell>
       <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-12">
         <div className="mx-auto w-full max-w-[380px]">
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-ink/15 p-1" role="radiogroup" aria-label={L('Preview')}>
+          <div className="seg mb-3 w-full" role="radiogroup" aria-label={L('Preview')}>
             {(['card', 'video'] as const).map((m) => (
               <button
                 key={m}
@@ -88,7 +97,7 @@ export function ReviewPage({ reviewKey }: { reviewKey: string }) {
                 role="radio"
                 aria-checked={mode === m}
                 onClick={() => setMode(m)}
-                className={clsx('h-9 rounded-[var(--radius-control)] text-sm transition-colors', mode === m ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.08]')}
+                className="capitalize"
               >
                 {m === 'card' ? L('Card') : L('Video')}
               </button>
@@ -197,7 +206,7 @@ function VerdictButton({ on, onClick, icon: Icon, label }: { on: boolean; onClic
       onClick={onClick}
       className={clsx(
         'flex min-h-20 flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border px-3 py-4 text-center text-[0.95rem] transition-colors',
-        on ? 'border-ink bg-ink text-ivory' : 'border-ink/15 hover:border-ink/40',
+        on ? 'border-primary bg-primary text-on-primary' : 'border-ink/15 hover:border-ink/40',
       )}
     >
       <Icon className="size-5" aria-hidden />

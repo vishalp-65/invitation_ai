@@ -1,58 +1,58 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens — monochrome "studio" theme (2026-11-18).
- * Near-black ground + warm off-white ink in dark (the native look); a warm paper version in light.
- * One accent, a soft rose (--color-gold, kept for compatibility), for live markers, ticks and progress.
- * Type: Instrument Sans for display (regular, tight) and UI/body, JetBrains Mono for labels.
+ * Design tokens: "Peacock & marigold" (2026-12-16). One palette for the whole product: site,
+ * sign-in, create flow, editors, dashboard and admin.
+ *  - peacock blue (--color-primary): actions, selected states, charts, links
+ *  - marigold / antique gold (--color-gold): premium, celebration, "needs a look"
+ *  - cool near-white paper and white cards in light; deep peacock-charcoal in dark
+ * Text and tints pass WCAG AA in both themes; peacock and the reply colours stay tellable apart.
+ * Type: Instrument Sans for display and UI, JetBrains Mono for labels.
  * Light values live here; [data-theme='dark'] below overrides them.
  */
 @theme {
-  --color-night: oklch(0.045 0.008 260);
-  --color-ink: oklch(0.14 0.008 260);
-  --color-ink-soft: oklch(0.47 0.012 90);
-  --color-plum: oklch(0.12 0.008 260);
-  --color-plum-deep: oklch(0.08 0.008 260);
-  --color-gold: #b34f92;
-  --color-gold-soft: #f3cbe6;
+  --color-night: #06202c;
+  --color-ink: #101b21;
+  --color-ink-soft: #53636b;
+  /* Deep brand panel (highlighted plan). White text on it. */
+  --color-brand: #083b52;
+  --color-gold: #8a5a00;
+  --color-gold-soft: #f4e4bf;
+  --color-gold-deep: #7a4f00;
   /* WhatsApp brand green, for WhatsApp share/chat icons only. */
   --color-whatsapp: #1fa855;
-  --color-rose: #eca8d6;
-  --color-violet: #a78bfa;
-  --color-cyan: #67e8f9;
   --color-amber: #fbbf24;
   --color-marigold: #f2a900;
   --color-marigold-soft: #ffd978;
-  --color-marigold-deep: #c98700;
+  --color-marigold-deep: #8f5d00;
   --color-sindoor: #b3261e;
   --color-sindoor-soft: #e2394a;
   --color-sindoor-deep: #8a1a14;
-  --color-mist: oklch(0.945 0.005 90);
-  --color-line: oklch(0.9 0.006 90);
-  --color-paper: oklch(0.995 0.002 90);
-  --color-leaf: #2f7a52;
+  --color-mist: #e9eff2;
+  --color-line: #dde5e9;
+  --color-paper: #ffffff;
+  --color-leaf: #1f7a4d;
   /* Guest replies (dashboard ring and tiles). Checked for colour-blind separation in both themes. */
   --color-reply-yes: #1f8552;
   --color-reply-maybe: #c98700;
-  --color-reply-no: oklch(0.55 0.012 90);
-  --color-reply-waiting: oklch(0.87 0.008 90);
-  /* Views and traffic on signed-in pages. */
-  --color-info: #3a6fd0;
-  --color-ivory: oklch(0.975 0.004 90);
-  --color-sand: oklch(0.96 0.005 90);
-  --color-hairline: oklch(0.9 0.006 90);
+  --color-reply-no: #6b7a82;
+  --color-reply-waiting: #cfd9de;
+  /* Views and traffic: the same peacock as the charts that plot them. */
+  --color-info: #00628c;
+  --color-ivory: #f5f8f9;
+  --color-sand: #eef3f5;
+  --color-hairline: #dde5e9;
   /* Semantic app tokens (flip in dark mode, see [data-theme] below). */
-  --color-surface: oklch(0.995 0.002 90);
-  --color-surface-2: oklch(0.985 0.003 90);
-  --color-workspace: oklch(0.955 0.005 90);
-  --color-primary: oklch(0.14 0.008 260);
-  --color-primary-hover: oklch(0.26 0.008 260);
-  --color-on-primary: oklch(0.98 0.004 90);
-  --color-accent: oklch(0.14 0.008 260);
-  --color-overlay: rgb(10 11 14 / 0.45);
-  --color-tint: oklch(0.94 0.006 90);
-  --color-tint-strong: oklch(0.9 0.006 90);
-  --color-glow: oklch(0.94 0.006 90);
+  --color-surface: #ffffff;
+  --color-surface-2: #fafcfc;
+  --color-workspace: #e9eff2;
+  --color-primary: #00628c;
+  --color-primary-hover: #004d6f;
+  --color-on-primary: #ffffff;
+  --color-accent: #00628c;
+  --color-overlay: rgb(4 14 19 / 0.5);
+  --color-tint: #e9eff2;
+  --color-tint-strong: #dde5e9;
 
   /* Instrument Sans everywhere; Devanagari falls through to Noto Sans Devanagari. */
   --font-sans: var(--font-instrument), var(--font-deva), system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -60,15 +60,14 @@
   --font-display: var(--font-instrument), var(--font-deva), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, 'SFMono-Regular', monospace;
 
-  /* Nearly square corners, like the studio template. Buttons are pills. */
+  /* Soft corners: 8px controls, 12px cards. Buttons are pills. */
   --radius-pill: 999px;
-  --radius-control: 4px;
-  --radius-field: 4px;
-  --radius-card: 4px;
-  /* Tighten Tailwind's scale too, so rounded-lg / rounded-xl across the app read nearly square. */
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 6px;
+  --radius-control: 8px;
+  --radius-field: 8px;
+  --radius-card: 12px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
   /* Flat UI: no drop shadows anywhere. Separation comes from hairline borders and surface tints.
    * Clearing the scale means `shadow-sm/md/lg/…` utilities simply don't exist. */
@@ -170,36 +169,39 @@
   }
   [data-theme='dark'] {
     color-scheme: dark;
-    --color-night: oklch(0.035 0.008 260);
-    --color-ink: oklch(0.94 0.005 90);
-    --color-ink-soft: oklch(0.6 0.015 90);
-    --color-mist: oklch(0.12 0.008 260);
-    --color-line: oklch(0.18 0.008 260);
-    --color-hairline: oklch(0.18 0.008 260);
-    --color-paper: oklch(0.09 0.008 260);
-    --color-ivory: oklch(0.06 0.008 260);
-    --color-sand: oklch(0.08 0.008 260);
+    --color-night: #04090c;
+    --color-ink: #e8eff2;
+    --color-ink-soft: #9fb0b8;
+    --color-brand: #0a3347;
+    --color-mist: #1e2b32;
+    --color-line: #2a3a42;
+    --color-hairline: #2a3a42;
+    --color-paper: #142026;
+    --color-ivory: #0d161a;
+    --color-sand: #111c21;
     --color-leaf: #5cbf8a;
     --color-reply-yes: #3fa873;
     --color-reply-maybe: #d08c00;
-    --color-reply-no: oklch(0.58 0.01 260);
-    --color-reply-waiting: oklch(0.27 0.01 260);
-    --color-sindoor: #f0666b;
+    --color-reply-no: #7d8f98;
+    --color-reply-waiting: #3a4b54;
+    --color-info: #4db3da;
+    --color-sindoor: #f0777b;
     --color-sindoor-soft: #ff8a8e;
     --color-marigold-soft: #6b5214;
-    --color-gold: #eca8d6;
-    --color-gold-soft: #5a3350;
-    --color-surface: oklch(0.09 0.008 260);
-    --color-surface-2: oklch(0.105 0.008 260);
-    --color-workspace: oklch(0.045 0.008 260);
-    --color-primary: oklch(0.94 0.005 90);
-    --color-primary-hover: oklch(0.84 0.005 90);
-    --color-on-primary: oklch(0.06 0.008 260);
-    --color-accent: oklch(0.94 0.005 90);
+    --color-marigold-deep: #f0bd55;
+    --color-gold: #e6b450;
+    --color-gold-soft: #4a3a17;
+    --color-gold-deep: #f0c670;
+    --color-surface: #142026;
+    --color-surface-2: #18262c;
+    --color-workspace: #091013;
+    --color-primary: #4db3da;
+    --color-primary-hover: #78c8e6;
+    --color-on-primary: #04171f;
+    --color-accent: #4db3da;
     --color-overlay: rgb(0 0 0 / 0.65);
-    --color-tint: oklch(0.14 0.01 260);
-    --color-tint-strong: oklch(0.18 0.01 260);
-    --color-glow: oklch(0.14 0.01 260);
+    --color-tint: #1e2b32;
+    --color-tint-strong: #2a3a42;
   }
   /* Theme switch: no transition on everything (that's slow); the root just swaps vars. */
   html[data-theme-switching] * {
@@ -257,7 +259,7 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-rose) 35%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
     color: var(--color-ink);
   }
 }
@@ -334,7 +336,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: radial-gradient(120% 90% at 50% 0%, oklch(0.14 0.01 260) 0%, var(--color-night) 60%);
+    background: radial-gradient(120% 90% at 50% 0%, #0b1d26 0%, var(--color-night) 60%);
   }
   .mesh > span {
     position: absolute;
@@ -397,9 +399,10 @@
   }
 
   /* Card: flat surface with a hairline. Corners come from rounded-[var(--radius-card)]. */
-  /* Studio panel: a faint ink wash and a 10% ink hairline, square corners. */
+  /* Panel: a white card with a 10% ink hairline. */
   .panel {
-    background: color-mix(in srgb, var(--color-ink) 2%, var(--color-ivory));
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
     border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
   }
   /* Interactive cards: the border darkens on hover. No movement, no shadow. */
@@ -444,11 +447,11 @@
     }
   }
   .template-tile:has(:focus-visible) .template-card {
-    border-color: var(--color-ink);
+    border-color: var(--color-primary);
   }
   .template-tile .template-card[data-selected] {
-    border-color: var(--color-ink);
-    outline: 2px solid var(--color-ink);
+    border-color: var(--color-primary);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
   /* Dropdowns, popovers and context menus. */
@@ -494,6 +497,45 @@
     background-position: right 0.7rem center;
     background-size: 1rem;
   }
+  /* Segmented switch: pick one of a few views. Tint = selected; solid peacock is kept for actions.
+   * Options are direct children with aria-checked, aria-selected or aria-pressed. */
+  .seg {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 11%, transparent);
+    border-radius: calc(var(--radius-control) + 2px);
+    background: var(--color-surface);
+  }
+  .seg > button {
+    display: inline-flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 2rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: var(--color-ink-soft);
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .seg > button:hover {
+    color: var(--color-ink);
+  }
+  .seg > button:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) {
+    background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+    color: var(--color-primary);
+    font-weight: 500;
+  }
+  @media (pointer: coarse) {
+    .seg > button {
+      min-height: 2.5rem;
+    }
+  }
   /* Small status / count label. */
   .badge {
     display: inline-flex;
@@ -501,7 +543,7 @@
     gap: 0.25rem;
     height: 1.375rem;
     padding: 0 0.5rem;
-    border-radius: 0;
+    border-radius: 999px;
     border: 0;
     background: color-mix(in srgb, var(--color-ink) 10%, transparent);
     color: var(--color-ink-soft);
@@ -509,7 +551,7 @@
     font-weight: 400;
     white-space: nowrap;
   }
-  /* Small section label: sentence case, brand red. */
+  /* Small section label: sentence case. */
   .eyebrow {
     display: inline-flex;
     align-items: center;
@@ -599,8 +641,8 @@
   max-width: 260px;
   padding: 0.3rem 0.6rem;
   border-radius: 6px;
-  background: oklch(0.14 0.008 260);
-  color: oklch(0.96 0.004 90);
+  background: #101b21;
+  color: #f1f5f7;
   font: 500 0.78rem/1.3 var(--font-sans);
   pointer-events: none;
   opacity: 0;
@@ -661,8 +703,8 @@
   }
 }
 [data-theme='dark'] .tip-layer {
-  background: oklch(0.94 0.005 90);
-  color: oklch(0.1 0.008 260);
+  background: #e8eff2;
+  color: #0d161a;
 }
 .tip-layer kbd {
   font: 400 0.7rem/1 var(--font-mono);
@@ -672,7 +714,7 @@
   opacity: 0.85;
 }
 [data-theme='dark'] .tip-layer kbd {
-  background: rgb(30 21 36 / 0.1);
+  background: rgb(13 22 26 / 0.1);
 }
 /* Touch: long-press shows the tooltip, so it must not also select text or open the iOS callout. */
 @media (hover: none) and (pointer: coarse) {
@@ -702,7 +744,7 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
-    background: rgb(10 11 14 / 0.92);
+    background: rgb(8 17 22 / 0.92);
   }
 }
 
@@ -851,7 +893,7 @@
   }
 }
 
-/* Selected tool / option: a soft tint of the brand colour (navy in light, gold in dark) instead of a solid block. */
+/* Selected tool / option: a soft peacock tint instead of a solid block. */
 @utility tint-primary {
   background-color: color-mix(in srgb, var(--color-primary) 11%, transparent);
   color: var(--color-primary);
@@ -1083,9 +1125,9 @@
   z-index: 1;
 }
 
-/* Rose → violet → cyan → amber sweep for one highlighted word. */
+/* Peacock → sea → marigold → saffron sweep for one highlighted word (same stops as studio/hero.tsx). */
 .word-gradient {
-  background: linear-gradient(45deg, #eca8d6 0%, #a78bfa 25%, #67e8f9 50%, #fbbf24 75%, #eca8d6 100%);
+  background: linear-gradient(45deg, #5cc4e8 0%, #7fdcc8 25%, #f6cf74 50%, #f5a24b 75%, #5cc4e8 100%);
   background-size: 300% 300%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1168,11 +1210,20 @@
   }
 }
 
+/* Pages that are not in Hindi or Marathi only show a few Devanagari words ("न्योता", the language
+   switch), and the web font for them was the largest download on the page (117 KB). Those words use
+   the font the device already has. Invitation sites always keep the web font. */
+html:not(.guest-ui):not(:lang(hi)):not(:lang(mr)) {
+  /* Not 'Noto Sans Devanagari' by name: that is also the web font's name, so it would download.
+     Android reaches its own copy through system-ui. */
+  --font-deva: 'Kohinoor Devanagari', 'Nirmala UI';
+}
+
 /* Display sizes (unlayered so they beat utilities). Devanagari gets more line-height and no negative tracking. */
 .display-xl {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(3.25rem, 9vw, 8rem);
+  font-size: clamp(2.75rem, 9vw, 8rem);
   line-height: 0.9;
   letter-spacing: -0.025em;
 }
@@ -1232,59 +1283,20 @@
   width: 2rem;
 }
 
-/* ================= Signed-in colour theme (2026-12-15) =================
- * The dashboard, invitation pages and admin console use the brand plum for actions, charts and the
- * current page, on white cards with softer corners. The marketing site stays monochrome. Set on <html>,
- * so dialogs and menus (which render outside the shell) follow. */
-html:has(.app-ui) {
-  --color-primary: #a63d84;
-  --color-primary-hover: #8c2f6e;
-  --color-on-primary: #ffffff;
-  --color-accent: #a63d84;
-  --color-gold: #a63d84;
-  --color-ivory: #f8f5f7;
-  --color-surface: #ffffff;
-  --color-surface-2: #fcfafb;
-  --color-mist: #f1ecef;
-  --color-line: #e9e3e7;
-  --radius-control: 8px;
-  --radius-field: 8px;
-  --radius-card: 12px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+/* Guest invitation pages keep the tighter corners their layouts were drawn with; their colours come
+ * from the design (--inv-*), never from this palette. Set on <html> by app/(guest)/layout. */
+html.guest-ui {
+  --radius-control: 4px;
+  --radius-field: 4px;
+  --radius-card: 4px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
 }
-html[data-theme='dark'] {
-  --color-info: #5b8def;
-}
-html[data-theme='dark']:has(.app-ui) {
-  --color-primary: #d46bb0;
-  --color-primary-hover: #e085c0;
-  --color-on-primary: #1a0d15;
-  --color-accent: #d46bb0;
-  --color-gold: #e58fc7;
-  --color-ivory: #141015;
-  --color-surface: #1d181d;
-  --color-surface-2: #221c22;
-  --color-mist: #2a232a;
-  --color-sand: #1a151a;
-  --color-line: #352d35;
-  --color-hairline: #352d35;
-  --color-tint: #2a232a;
-  --color-tint-strong: #352d35;
-  --color-ink-soft: oklch(0.7 0.012 330);
-  --color-reply-waiting: oklch(0.38 0.012 330);
-}
-html:has(.app-ui) .panel {
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
+
 /* Pop-ups and side panels: the same white as the cards behind them. */
-html:has(.app-ui) :is(dialog.bg-ivory, .admin-drawer) {
+:is(dialog.bg-ivory, .admin-drawer) {
   background: var(--color-surface);
-}
-html:has(.app-ui) .badge {
-  border-radius: 999px;
 }
 .app-ui .page-title {
   font-weight: 500;

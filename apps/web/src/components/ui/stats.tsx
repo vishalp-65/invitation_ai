@@ -57,7 +57,7 @@ export function StatGrid({ items, className }: { items: StatItem[]; className?: 
     <dl className={clsx('grid grid-cols-3 divide-x divide-ink/10 overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface rtl:divide-x-reverse', className)}>
       {items.map(({ label, value, note }) => (
         <div key={label} className="flex min-w-0 flex-col gap-1.5 px-3.5 py-3.5 sm:px-5 sm:py-4">
-          <dt className={clsx(statLabel, 'leading-snug')}>{label}</dt>
+          <dt className={clsx(statLabel, 'leading-snug [overflow-wrap:anywhere]')}>{label}</dt>
           {/* mt-auto keeps the figures on one line when a translated label wraps. */}
           <dd className="mt-auto flex flex-wrap items-baseline gap-x-2">
             <span className="font-display text-xl font-medium leading-none sm:text-[1.625rem]">{typeof value === 'number' ? count(value) : value}</span>
@@ -121,7 +121,7 @@ export function Legend({ segments, layout = 'row', className }: { segments: Segm
       {segments.map((s) => (
         <li key={s.key} className="flex min-w-0 items-center gap-2">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
-          <span className={clsx('min-w-0 truncate text-ink-soft', layout === 'column' && 'flex-1')}>{s.label}</span>
+          <span className={clsx('min-w-0 text-ink-soft', layout === 'column' ? 'flex-1 leading-snug' : 'truncate')}>{s.label}</span>
           <span className="font-medium tabular-nums">{count(s.value)}</span>
         </li>
       ))}
@@ -145,7 +145,7 @@ const RING_R = 42;
 const RING_LEN = 2 * Math.PI * RING_R;
 
 /** Parts of a whole as a ring, with the headline figure in the middle. Pair it with a `Legend`. */
-export function RingChart({ segments, label, value, caption, className }: { segments: Segment[]; label: string; value: ReactNode; caption: string; className?: string }) {
+export function RingChart({ segments, label, value, caption, className }: { segments: Segment[]; label: string; value: ReactNode; caption?: string; className?: string }) {
   const total = segments.reduce((n, s) => n + s.value, 0);
   const parts = segments.filter((s) => s.value > 0);
   const gap = parts.length > 1 ? 2 : 0;
@@ -175,7 +175,7 @@ export function RingChart({ segments, label, value, caption, className }: { segm
       </svg>
       <p className="pointer-events-none absolute inset-0 grid place-content-center text-center" aria-hidden>
         <span className="font-display text-xl font-medium leading-none sm:text-2xl">{value}</span>
-        <span className="mt-1 text-xs text-ink-soft">{caption}</span>
+        {caption && <span className="mt-1 text-xs text-ink-soft">{caption}</span>}
       </p>
     </div>
   );

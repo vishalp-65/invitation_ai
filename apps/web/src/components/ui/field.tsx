@@ -85,7 +85,7 @@ const tones: Record<Tone, string> = {
   good: 'bg-leaf/12 text-leaf',
   warn: 'bg-marigold/18 text-marigold-deep',
   bad: 'bg-sindoor/10 text-sindoor',
-  info: 'bg-gold/12 text-gold',
+  info: 'bg-info/12 text-info',
 };
 
 /** Small status / count label (`.badge`). */

@@ -85,7 +85,7 @@ export function CustomPlanDialog({ plan, onClose, onSaved }: { plan: PriceRow | 
             {FEATURES.map((f) => {
               const on = features.includes(f);
               return (
-                <div key={f} className={clsx('flex items-center gap-2 border px-3 py-2 text-sm', on ? 'border-ink/40' : 'border-ink/10')}>
+                <div key={f} className={clsx('flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-sm', on ? 'border-primary/50' : 'border-ink/10')}>
                   <label className="flex flex-1 cursor-pointer items-center gap-2">
                     <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={on} onChange={() => toggleFeature(f)} />
                     {FEATURE_LABELS[f]}

@@ -126,7 +126,7 @@ export function CardUpload({ onDone }: { onDone: () => void }) {
             onDrop={onDrop}
             className={clsx(
               'group flex min-h-[240px] flex-1 flex-col items-center justify-center gap-4 border border-dashed px-6 py-10 text-center transition-colors duration-200',
-              over ? 'border-ink bg-ink/[0.06]' : 'border-ink/25 hover:border-ink/50 hover:bg-ink/[0.03]',
+              over ? 'border-primary bg-primary/[0.07]' : 'border-ink/25 hover:border-ink/50 hover:bg-ink/[0.03]',
             )}
           >
             <span className="grid size-14 place-items-center rounded-full border border-ink/15 transition-transform duration-300 group-hover:-translate-y-0.5">
@@ -151,7 +151,7 @@ export function CardUpload({ onDone }: { onDone: () => void }) {
                       <span className="block h-[12%] w-full animate-scan bg-gradient-to-b from-transparent via-gold/50 to-transparent" style={{ animationDelay: `${i * 0.25}s` }} />
                     </span>
                   )}
-                  <span className="absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-xs text-white">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">{String(i + 1).padStart(2, '0')}</span>
                   {!working && (
                     <button
                       type="button"
@@ -189,7 +189,7 @@ export function CardUpload({ onDone }: { onDone: () => void }) {
         )}
 
         {phase.kind === 'error' && (
-          <p role="alert" className="flex items-start gap-2.5 border border-sindoor/30 bg-sindoor/[0.06] p-3 text-sm">
+          <p role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-sindoor/30 bg-sindoor/[0.06] p-3 text-sm">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-sindoor" aria-hidden />
             <span className="flex-1">{phase.message}</span>
           </p>
@@ -240,14 +240,14 @@ function Progress({ stage, progress }: { stage: ScanStage; progress?: number }) 
   }, [stage]);
 
   return (
-    <div className="border border-ink/10 p-4" aria-live="polite">
+    <div className="panel p-4" aria-live="polite">
       <ol className="grid gap-2.5">
         {shown.map((s, i) => {
           const done = i < at;
           const current = i === at;
           return (
             <li key={s.id} className={clsx('flex items-center gap-3 text-sm', !done && !current && 'text-ink-soft/60')}>
-              <span className={clsx('grid size-5 shrink-0 place-items-center rounded-full border', done ? 'border-ink bg-ink text-ivory' : current ? 'border-gold' : 'border-ink/15')}>
+              <span className={clsx('grid size-5 shrink-0 place-items-center rounded-full border', done ? 'border-primary bg-primary text-on-primary' : current ? 'border-gold' : 'border-ink/15')}>
                 {done ? <Check className="size-3 animate-pop" strokeWidth={3} /> : current ? <span className="size-1.5 animate-pulse rounded-full bg-gold" /> : null}
               </span>
               <span className="flex-1">{t(`stage_${s.id}`)}</span>

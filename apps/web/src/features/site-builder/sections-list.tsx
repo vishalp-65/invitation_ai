@@ -82,7 +82,7 @@ export function SectionsList({
                 if (el) items.current.set(id, el);
                 else items.current.delete(id);
               }}
-              className={`group flex items-center gap-0.5 rounded-xl border p-1 transition-colors ${dragging ? 'z-10 border-[#7B61FF] bg-surface ring-2 ring-[#7B61FF]/30' : selected === id ? 'border-ink/60 bg-surface' : 'border-ink/10 bg-surface-2'} ${s.hidden ? 'opacity-60' : ''}`}
+              className={`group flex items-center gap-0.5 rounded-xl border p-1 transition-colors ${dragging ? 'z-10 border-primary bg-surface ring-2 ring-primary/30' : selected === id ? 'border-ink/60 bg-surface' : 'border-ink/10 bg-surface-2'} ${s.hidden ? 'opacity-60' : ''}`}
             >
               <button
                 type="button"

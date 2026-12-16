@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from 'next';
  * turned off there: it fought the canvas gestures and iOS zoomed in on every field tap.
  */
 export const EDITOR_VIEWPORT: Viewport = {
-  themeColor: '#FBF8F3',
+  themeColor: '#F5F8F9',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

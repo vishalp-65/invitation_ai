@@ -37,7 +37,7 @@ function Showcase() {
   ];
   return (
     <aside className="sticky top-0 hidden h-dvh p-3 lg:block">
-      <div className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] bg-black px-10 text-white [color-scheme:dark]">
+      <div className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] bg-night px-10 text-white [color-scheme:dark]">
         <video ref={video} muted loop playsInline preload="none" poster="/video/hero-poster.jpg" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-60">
           <source src="/video/hero-sm.mp4" type="video/mp4" />
         </video>

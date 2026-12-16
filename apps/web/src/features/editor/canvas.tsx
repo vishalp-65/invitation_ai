@@ -721,7 +721,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
                 <div
                   key={el.id}
                   data-id={el.id}
-                  className={`absolute ${el.locked ? 'pointer-events-none' : 'cursor-move hover:outline hover:outline-1 hover:outline-[#F2A900]/70'}`}
+                  className={`absolute ${el.locked ? 'pointer-events-none' : 'cursor-move hover:outline hover:outline-1 hover:outline-[#0086BF]/70'}`}
                   style={boxStyle(el)}
                   onPointerDown={(e) => pressElement(e, el)}
                   onDoubleClick={(e) => {
@@ -771,7 +771,7 @@ export function EditorCanvas({ data, language, fontsReady, onEditText, onCommitT
 
             {marquee?.moved && (
               <div
-                className="pointer-events-none absolute border border-[#F2A900] bg-[#F2A900]/10"
+                className="pointer-events-none absolute border border-[#0086BF] bg-[#0086BF]/10"
                 style={{ left: Math.min(marquee.x0, marquee.x1) * scale, top: Math.min(marquee.y0, marquee.y1) * scale, width: Math.abs(marquee.x1 - marquee.x0) * scale, height: Math.abs(marquee.y1 - marquee.y0) * scale }}
               />
             )}
@@ -821,18 +821,18 @@ function MultiFrame({
   return (
     <>
       {els.map((el) => (
-        <div key={el.id} className="pointer-events-none absolute outline outline-1 outline-[#F2A900]/80" style={boxStyle(el)} />
+        <div key={el.id} className="pointer-events-none absolute outline outline-1 outline-[#0086BF]/80" style={boxStyle(el)} />
       ))}
       <div data-selection className="pointer-events-none absolute" style={{ left: box.x * scale, top: box.y * scale, width: box.w * scale, height: box.h * scale }}>
-        <div className={clsx('absolute inset-0 rounded-[2px] outline outline-2 outline-offset-2 outline-[#F2A900]', !grouped && '[outline-style:dashed]')} />
+        <div className={clsx('absolute inset-0 rounded-[2px] outline outline-2 outline-offset-2 outline-[#0086BF]', !grouped && '[outline-style:dashed]')} />
         {!anyLocked &&
           corners.map(([h, pos]) => (
             <button key={h} type="button" aria-label={L('Resize from corner')} onPointerDown={(e) => e.button === 0 && onScale(e, h)} className={`pointer-events-auto absolute grid size-8 place-items-center touch:size-11 ${pos}`}>
-              <span className="block size-3.5 rounded-full border-2 border-[#F2A900] bg-white touch:size-4" />
+              <span className="block size-3.5 rounded-full border-2 border-[#0086BF] bg-white touch:size-4" />
             </button>
           ))}
         <div
-          className={`pointer-events-auto absolute left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-ink/10 bg-ink/[0.02] p-1 text-ink ${above ? 'bottom-full mb-3' : 'top-full mt-4'}`}
+          className={`pointer-events-auto absolute left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-ink/15 bg-surface p-1 text-ink ${above ? 'bottom-full mb-3' : 'top-full mt-4'}`}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <span className="whitespace-nowrap px-2 text-xs font-medium text-ink-soft">{els.length} items</span>
@@ -890,7 +890,7 @@ function SelectionFrame({
   return (
     <div className="absolute" style={style} data-selection>
       <div
-        className={`absolute inset-0 rounded-[2px] outline outline-2 outline-[#F2A900] [box-shadow:0_0_0_3px_rgb(255_255_255/0.55)] ${el.locked ? '' : 'cursor-move'}`}
+        className={`absolute inset-0 rounded-[2px] outline outline-2 outline-[#0086BF] [box-shadow:0_0_0_3px_rgb(255_255_255/0.55)] ${el.locked ? '' : 'cursor-move'}`}
         onPointerDown={el.locked ? undefined : (e) => e.button === 0 && onMove(e)}
         onDoubleClick={onEdit}
       />
@@ -898,7 +898,7 @@ function SelectionFrame({
         const side = h.length === 1;
         return (
           <button key={h} type="button" aria-label={L('Resize')} onPointerDown={(e) => e.button === 0 && onHandle(e, h)} className={`absolute grid size-8 place-items-center touch:size-11 ${pos[h]}`}>
-            <span className={`block border-2 border-[#F2A900] bg-white ${side ? (h === 'e' || h === 'w' ? 'h-5 w-2 rounded-full touch:h-6' : 'h-2 w-5 rounded-full touch:w-6') : 'size-3.5 rounded-full touch:size-4'}`} />
+            <span className={`block border-2 border-[#0086BF] bg-white ${side ? (h === 'e' || h === 'w' ? 'h-5 w-2 rounded-full touch:h-6' : 'h-2 w-5 rounded-full touch:w-6') : 'size-3.5 rounded-full touch:size-4'}`} />
           </button>
         );
       })}
@@ -907,14 +907,14 @@ function SelectionFrame({
           type="button"
           {...tip(L('Rotate'), L('Shift: 15° steps'))}
           onPointerDown={(e) => e.button === 0 && onRotate(e)}
-          className="absolute left-1/2 top-full mt-3 grid size-8 -translate-x-1/2 touch:mt-4 touch:size-10 cursor-grab place-items-center rounded-lg border border-ink/10 bg-ink/[0.02] text-ink"
+          className="absolute left-1/2 top-full mt-3 grid size-8 -translate-x-1/2 touch:mt-4 touch:size-10 cursor-grab place-items-center rounded-lg border border-ink/15 bg-surface text-ink"
         >
           <RotateCw className="size-4" />
         </button>
       )}
       {/* Quick actions pill, counter-rotated so it stays upright */}
       <div
-        className={`absolute left-1/2 flex items-center gap-0.5 rounded-lg border border-ink/10 bg-ink/[0.02] p-1 text-ink ${above ? 'bottom-full mb-3 touch:mb-5' : 'top-full mt-14 touch:mt-[4.5rem]'}`}
+        className={`absolute left-1/2 flex items-center gap-0.5 rounded-lg border border-ink/15 bg-surface p-1 text-ink ${above ? 'bottom-full mb-3 touch:mb-5' : 'top-full mt-14 touch:mt-[4.5rem]'}`}
         style={{ transform: `translateX(-50%) rotate(${-el.rot}deg)` }}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -979,7 +979,7 @@ function InlineText({ el, data, scale, language, heightPx, onDone }: { el: TextE
           finish(initial);
         } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) finish(value);
       }}
-      className="absolute resize-none overflow-hidden rounded-[2px] bg-white/10 p-0 outline outline-2 outline-[#F2A900] [caret-color:#F2A900]"
+      className="absolute resize-none overflow-hidden rounded-[2px] bg-white/10 p-0 outline outline-2 outline-[#0086BF] [caret-color:#0086BF]"
       style={{
         left: el.x * scale,
         top: el.y * scale,

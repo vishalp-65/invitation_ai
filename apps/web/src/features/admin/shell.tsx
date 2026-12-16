@@ -6,6 +6,7 @@ import { ArrowLeft, Clapperboard, Gauge, IndianRupee, LayoutDashboard, LayoutTem
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import { LogoMark, Wordmark } from '@/components/layout/logo';
 import { LoadError } from '@/components/ui/load-error';
 import { ThemeToggle } from '@/lib/theme';
 import { useMe } from '@/lib/hooks';
@@ -73,8 +74,10 @@ const allowed = (item: NavItem, scopes: string[]) => !item.scopes || scopes.incl
 function AdminMark() {
   return (
     <Link href="/admin" className="flex shrink-0 items-center gap-2.5">
-      <span className="font-display text-xl uppercase leading-none">{BRAND.name}</span>
-      <span className="rounded-[6px] bg-primary/12 px-1.5 py-1 text-xs font-medium leading-none text-primary">Admin</span>
+      <LogoMark className="size-7" />
+      <Wordmark className="h-5 w-auto" />
+      <span className="sr-only">{BRAND.name}</span>
+      <span className="rounded-full bg-primary/12 px-2 py-1 text-xs font-medium leading-none text-primary">Admin</span>
     </Link>
   );
 }

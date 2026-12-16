@@ -41,8 +41,8 @@ const UPDATED = {
   templates: '2026-11-29',
   pricing: '2026-11-29',
   faq: '2026-11-22',
-  occasions: '2026-11-29',
-  makers: '2026-12-09',
+  occasions: '2026-12-16',
+  makers: '2026-12-16',
   languages: '2026-11-22',
 } as const;
 

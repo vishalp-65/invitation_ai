@@ -71,7 +71,7 @@ export function SiteDesignTile({
         </span>
       )}
       {selected && (
-        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-ink pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-ivory">
+        <span className="absolute bottom-2 left-2 inline-flex h-7 animate-pop items-center gap-1 rounded-full bg-primary pl-1.5 pr-2.5 font-mono text-[0.625rem] uppercase tracking-wider text-on-primary">
           <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> {L('Selected')}
         </span>
       )}
@@ -206,7 +206,7 @@ export function SiteDesignPreview({
                     onClick={() => onFormat(f)}
                     className={clsx(
                       'inline-flex h-10 items-center justify-center gap-1.5 text-sm transition-colors',
-                      format === f ? 'bg-ink text-ivory' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+                      format === f ? 'bg-primary text-on-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
                     )}
                   >
                     <Icon className="size-4" aria-hidden />
@@ -252,7 +252,7 @@ export function SiteDesignPreview({
                   ...(premium ? [L('Premium design: part of the Website plan')] : []),
                 ].map((line) => (
                   <li key={line} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                     {line}
                   </li>
                 ))}
