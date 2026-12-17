@@ -683,7 +683,7 @@ function TileLink({ icon: Icon, onClick, children }: { icon: typeof ImageIcon; o
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+      className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline touch:min-h-10"
     >
       <Icon className="size-4" aria-hidden />
       {children}

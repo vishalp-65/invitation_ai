@@ -3,6 +3,7 @@
 import { BRAND } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { ArrowRight, LifeBuoy, PenLine, Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { IconChip } from '@/components/ui/stats';
@@ -24,10 +25,12 @@ const TIPS = [
 
 /** Below the list: start another invitation, find the right words, get help. */
 export function Resources({ showStart = true }: { showStart?: boolean }) {
+  const t = useTranslations('home');
+  const tn = useTranslations('nav');
   return (
     <section aria-labelledby="resources-title" className="mt-16">
       <h2 id="resources-title" className="sr-only">
-        Start, wording ideas and help
+        {t('help')}
       </h2>
       <div className={clsx('grid gap-3 lg:gap-4', showStart ? 'lg:grid-cols-3' : 'md:grid-cols-2')}>
         {showStart && (
@@ -36,9 +39,9 @@ export function Resources({ showStart = true }: { showStart?: boolean }) {
             <IconChip tone="brand">
               <Sparkles />
             </IconChip>
-            Start another invitation
+            {t('another')}
           </p>
-          <p className="mt-3 text-sm text-ink-soft">Pick the occasion and we fill in a matching design and wording.</p>
+          <p className="mt-3 text-sm text-ink-soft">{t('anotherHint')}</p>
           <div className="mt-4">
             <OccasionChips size="sm" />
           </div>
@@ -46,7 +49,7 @@ export function Resources({ showStart = true }: { showStart?: boolean }) {
             href="/templates"
             className="tap-pad mt-4 inline-flex items-center gap-1.5 text-sm text-ink-soft underline decoration-ink/20 underline-offset-4 hover:text-ink hover:decoration-ink"
           >
-            Browse all designs
+            {tn('allDesigns')}
           </Link>
         </div>
         )}
@@ -55,15 +58,15 @@ export function Resources({ showStart = true }: { showStart?: boolean }) {
             <IconChip tone="views">
               <PenLine />
             </IconChip>
-            Need the right words?
+            {t('words')}
           </p>
-          <p className="mt-3 text-sm text-ink-soft">Ready-to-copy wording for cards and WhatsApp messages.</p>
+          <p className="mt-3 text-sm text-ink-soft">{t('wordsHint')}</p>
           <ul className="mt-3 divide-y divide-ink/10">
             {WORDING_GUIDES.map(([slug, label]) => (
               <li key={slug}>
                 <Link href={`/blog/${slug}`} className="group flex items-center justify-between gap-3 py-2.5 text-sm hover:text-ink">
                   {label}
-                  <ArrowRight className="size-3.5 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  <ArrowRight className="size-3.5 shrink-0 rtl:-scale-x-100 text-ink-soft transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -74,15 +77,15 @@ export function Resources({ showStart = true }: { showStart?: boolean }) {
             <IconChip tone="people">
               <LifeBuoy />
             </IconChip>
-            Tips and help
+            {t('help')}
           </p>
-          <p className="mt-3 text-sm text-ink-soft">Short guides, answers, and a real person if you get stuck.</p>
+          <p className="mt-3 text-sm text-ink-soft">{t('helpHint')}</p>
           <ul className="mt-3 divide-y divide-ink/10">
             {TIPS.map(([slug, label]) => (
               <li key={slug}>
                 <Link href={`/blog/${slug}`} className="group flex items-center justify-between gap-3 py-2.5 text-sm hover:text-ink">
                   {label}
-                  <ArrowRight className="size-3.5 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  <ArrowRight className="size-3.5 shrink-0 rtl:-scale-x-100 text-ink-soft transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -99,14 +102,14 @@ export function Resources({ showStart = true }: { showStart?: boolean }) {
                 className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 px-4 text-[0.8125rem] hover:border-ink/40"
               >
                 <WhatsAppIcon className="size-4 text-whatsapp" />
-                Chat with us
+                {t('chat')}
               </a>
             ) : (
               <a
                 href={`mailto:${BRAND.supportEmail}`}
                 className="press inline-flex h-9 items-center rounded-full border border-ink/15 px-4 text-[0.8125rem] hover:border-ink/40"
               >
-                Email support
+                {t('email')}
               </a>
             )}
           </div>

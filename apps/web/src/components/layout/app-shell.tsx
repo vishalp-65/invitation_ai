@@ -263,8 +263,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         inert={drawer.open}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden [.app-frame:has([data-bottom-bar])_&]:hidden"
       >
-        <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
-          <TabLink item={MAIN[0]!} label={t('invitations')} active={MAIN[0]!.match(pathname)} />
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-[1fr_1fr_3.25rem_1fr_1fr] items-center">
+          <TabLink item={MAIN[0]!} label={t('invitationsShort')} active={MAIN[0]!.match(pathname)} />
           <TabLink item={MAIN[1]!} label={t('guestsShort')} active={MAIN[1]!.match(pathname)} />
           <li className="grid place-items-center">
             <Link
@@ -276,7 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </li>
           <TabLink item={MAIN[2]!} label={t('ordersShort')} active={MAIN[2]!.match(pathname)} />
-          <TabLink item={SETTINGS} label={t('settings')} active={SETTINGS.match(pathname)} />
+          <TabLink item={SETTINGS} label={t('settingsShort')} active={SETTINGS.match(pathname)} />
         </ul>
       </nav>
     </div>
@@ -297,7 +297,7 @@ function SideLink({ item, label, active, collapsed }: { item: NavItem; label: st
       )}
     >
       <Icon className="size-[1.1rem] shrink-0" aria-hidden />
-      <span className="sb-label truncate">{label}</span>
+      <span className="sb-label line-clamp-2 leading-snug">{label}</span>
     </Link>
   );
 }
@@ -305,12 +305,12 @@ function SideLink({ item, label, active, collapsed }: { item: NavItem; label: st
 function TabLink({ item, label, active }: { item: NavItem; label: string; active: boolean }) {
   const Icon = item.icon;
   return (
-    <li>
+    <li className="min-w-0">
       <Link
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={clsx(
-          'group/tab flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors',
+          'group/tab flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors [&:lang(kn)]:text-[0.65rem] [&:lang(ml)]:text-[0.625rem] [&:lang(ta)]:text-[0.65rem]',
           active ? 'font-medium text-primary' : 'text-ink-soft',
         )}
       >

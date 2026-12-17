@@ -2,6 +2,7 @@
 
 import { SHOWCASE } from '@cardai/shared';
 import { Clapperboard, Globe, ImageIcon, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { OccasionChips } from './occasion-chips';
@@ -10,41 +11,38 @@ import { Resources } from './resources';
 // ---------------------------------------------------------------- Empty state
 
 const FIRST_STEPS = [
-  ['Pick the occasion', 'Designs and wording that fit your tradition.'],
-  ['Add names, dates and venue', 'Type in English; names appear in your script.'],
-  ['Share on WhatsApp', 'Replies come back to this page.'],
+  ['pick', 'pickHint'],
+  ['names', 'namesHint'],
+  ['shareStep', 'shareStepHint'],
 ] as const;
 
 const OUTPUTS = [
-  { Icon: ImageIcon, t: 'Invitation card', d: 'HD image for WhatsApp and a print-ready PDF.' },
-  { Icon: Clapperboard, t: 'Video invite', d: 'A 9:16 video with music, sized to stay sharp on WhatsApp.' },
-  { Icon: Globe, t: 'RSVP website', d: 'Every function, the venue map and replies on one link.' },
+  { Icon: ImageIcon, k: 'card', d: 'cardHint' },
+  { Icon: Clapperboard, k: 'video', d: 'videoHint' },
+  { Icon: Globe, k: 'site', d: 'siteHint' },
 ] as const;
 
 export function EmptyState() {
+  const t = useTranslations('home');
   return (
     <>
       <section className="mt-10 grid overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col justify-center p-6 sm:p-12">
-          <h2 className="text-3xl sm:text-4xl">
-            Make your first
-            <br />
-            <span className="text-ink-soft">invitation.</span>
-          </h2>
+          <h2 className="max-w-[14em] text-balance text-3xl sm:text-4xl">{t('first')}</h2>
           <ol className="mt-6 grid gap-3">
-            {FIRST_STEPS.map(([t, d], k) => (
-              <li key={t} className="flex gap-3">
+            {FIRST_STEPS.map(([step, hint], k) => (
+              <li key={step} className="flex gap-3">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full border border-ink/20 text-xs tabular-nums">
                   {k + 1}
                 </span>
                 <p className="text-sm">
-                  {t}
-                  <span className="block text-ink-soft">{d}</span>
+                  {t(step)}
+                  <span className="block text-ink-soft">{t(hint)}</span>
                 </p>
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-sm text-ink-soft">What are you celebrating?</p>
+          <p className="mt-8 text-sm text-ink-soft">{t('celebrating')}</p>
           <div className="mt-3">
             <OccasionChips />
           </div>
@@ -54,9 +52,9 @@ export function EmptyState() {
               className="press inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-on-primary hover:bg-primary-hover"
             >
               <Plus className="size-4" aria-hidden />
-              Something else
+              {t('somethingElse')}
             </Link>
-            <p className="text-[0.8125rem] text-ink-soft">Free to make · about 2 minutes · no app for guests</p>
+            <p className="text-[0.8125rem] text-ink-soft">{t('freeNote')}</p>
           </div>
         </div>
         <div className="relative hidden min-h-80 overflow-clip bg-black lg:block" aria-hidden>
@@ -81,15 +79,15 @@ export function EmptyState() {
 
       <section aria-labelledby="outputs-title" className="mt-10">
         <h2 id="outputs-title" className="text-sm font-medium">
-          One form, three ways to invite
+          {t('threeWays')}
         </h2>
         <ul className="mt-4 grid border-l border-t border-ink/10 sm:grid-cols-3">
-          {OUTPUTS.map(({ Icon, t, d }) => (
-            <li key={t} className="flex gap-3 border-b border-r border-ink/10 p-5">
+          {OUTPUTS.map(({ Icon, k, d }) => (
+            <li key={k} className="flex gap-3 border-b border-r border-ink/10 p-5">
               <Icon className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden />
               <div>
-                <p className="text-sm font-medium">{t}</p>
-                <p className="mt-1 text-sm text-ink-soft">{d}</p>
+                <p className="text-sm font-medium">{t(k)}</p>
+                <p className="mt-1 text-sm text-ink-soft">{t(d)}</p>
               </div>
             </li>
           ))}

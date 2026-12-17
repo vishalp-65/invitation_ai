@@ -496,7 +496,7 @@ function EmailReportButton({ eventId }: { eventId: string }) {
       onClick={() => void send()}
       disabled={busy}
       title={t('emailReportHint')}
-      className="inline-flex items-center gap-1.5 underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-50 touch:min-h-10"
     >
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Mail className="size-4" aria-hidden />}
       {t('emailReport')}

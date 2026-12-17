@@ -117,7 +117,7 @@ export default function AdminDesignsPage() {
                 { value: 'hidden', label: 'Hidden', count: counts.hidden },
               ]}
             />
-            <button type="button" className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline" onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map((d) => d.id)))}>
+            <button type="button" className="tap-pad text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline" onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map((d) => d.id)))}>
               {picked.size && picked.size === shown.length ? 'Clear selection' : 'Select all shown'}
             </button>
           </div>

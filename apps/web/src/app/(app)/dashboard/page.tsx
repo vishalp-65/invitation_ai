@@ -4,6 +4,7 @@ import { getEventType } from '@cardai/shared';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Clock, Eye, Mail, Plus, Search, Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { LoadError } from '@/components/ui/load-error';
@@ -13,6 +14,7 @@ import { qk, useHydrated, useMe } from '@/lib/hooks';
 import { EmptyState } from '@/features/dashboard/empty-state';
 import { type EventSummary, isUpcoming } from '@/features/dashboard/event-summary';
 import { InviteCard } from '@/features/dashboard/invite-card';
+import { useOccasionName } from '@/features/dashboard/occasion-name';
 import { Resources } from '@/features/dashboard/resources';
 import { UpNext } from '@/features/dashboard/up-next';
 
@@ -23,6 +25,10 @@ type Filter = 'all' | 'upcoming' | 'live' | 'draft';
  * coming, and sending the link again. The nearest upcoming invitation gets its own panel.
  */
 export default function DashboardPage() {
+  const t = useTranslations('home');
+  const tn = useTranslations('nav');
+  const ti = useTranslations('insights');
+  const occasion = useOccasionName();
   const hydrated = useHydrated();
   const { data: me } = useMe();
   const query = useQuery({
@@ -79,9 +85,10 @@ export default function DashboardPage() {
           (filter === 'draft' && e.status === 'draft')) &&
         (!term ||
           e.title.toLowerCase().includes(term) ||
-          getEventType(e.type).label.toLowerCase().includes(term)),
+          getEventType(e.type).label.toLowerCase().includes(term) ||
+          occasion(e.type).toLowerCase().includes(term)),
     );
-  }, [data, filter, q]);
+  }, [data, filter, q, occasion]);
 
   const firstName = me?.name?.split(' ')[0];
   const hasAny = counts.all > 0;
@@ -89,22 +96,22 @@ export default function DashboardPage() {
   return (
     <div className="animate-fade-up">
       <header>
-        <h1 className="page-title">{firstName ? `Namaste, ${firstName}` : 'Your invitations'}</h1>
+        <h1 className="page-title">{firstName ? t('hello', { name: firstName }) : t('title')}</h1>
         <p className="mt-2 text-ink-soft">
           {isLoading
-            ? 'Loading your invitations…'
+            ? t('loading')
             : hasAny
-              ? 'Here is how your invitations are doing.'
-              : 'Everything you make is saved here.'}
+              ? t('sub')
+              : t('subEmpty')}
         </p>
       </header>
 
       {hasAny && (
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <StatCard label="Invitations" value={counts.all} hint={`${counts.live} live, ${counts.draft} ${counts.draft === 1 ? 'draft' : 'drafts'}`} icon={<Mail />} />
-          <StatCard tone="people" label="People coming" value={counts.coming.toLocaleString('en-IN')} hint="Across all invitations" icon={<Users />} />
-          <StatCard tone="views" label="Link opened" value={counts.views.toLocaleString('en-IN')} hint="Times guests looked" icon={<Eye />} />
-          <StatCard tone="waiting" label="Yet to reply" value={counts.waiting.toLocaleString('en-IN')} hint="Guests you can remind" icon={<Clock />} />
+          <StatCard label={tn('invitations')} value={counts.all} hint={t('liveDraft', { live: counts.live, draft: counts.draft })} icon={<Mail />} />
+          <StatCard tone="people" label={ti('coming')} value={counts.coming.toLocaleString('en-IN')} hint={t('comingHint')} icon={<Users />} />
+          <StatCard tone="views" label={t('opened')} value={counts.views.toLocaleString('en-IN')} hint={t('openedHint')} icon={<Eye />} />
+          <StatCard tone="waiting" label={t('toReply')} value={counts.waiting.toLocaleString('en-IN')} hint={t('toReplyHint')} icon={<Clock />} />
         </div>
       )}
 
@@ -114,15 +121,15 @@ export default function DashboardPage() {
         <div className="mt-14 flex flex-col gap-4 border-b border-ink/10 sm:flex-row sm:items-end sm:justify-between">
           <div
             role="tablist"
-            aria-label="Filter invitations"
+            aria-label={t('title')}
             className="-mb-px flex gap-7 overflow-x-auto [scrollbar-width:none]"
           >
             {(
               [
-                ['all', 'All'],
-                ['upcoming', 'Upcoming'],
-                ['live', 'Live'],
-                ['draft', 'Drafts'],
+                ['all', t('all')],
+                ['upcoming', t('upcoming')],
+                ['live', t('live')],
+                ['draft', t('drafts')],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -152,7 +159,7 @@ export default function DashboardPage() {
           </div>
           {counts.all > 3 && (
             <label className="relative mb-3 block sm:w-72">
-              <span className="sr-only">Search invitations</span>
+              <span className="sr-only">{t('search')}</span>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
                 aria-hidden
@@ -161,7 +168,7 @@ export default function DashboardPage() {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by name or occasion"
+                placeholder={t('search')}
                 className="h-11 w-full rounded-[var(--radius-field)] border border-ink/15 bg-surface pl-9 pr-3 text-sm text-ink transition-colors placeholder:text-ink-soft hover:border-ink/30 focus:border-primary focus:outline-none"
               />
             </label>
@@ -173,7 +180,7 @@ export default function DashboardPage() {
         <ul
           className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
           aria-busy
-          aria-label="Loading your invitations"
+          aria-label={t('loading')}
         >
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
@@ -193,8 +200,8 @@ export default function DashboardPage() {
 
       {hasAny && shown.length === 0 && (
         <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-ink/15 px-6 py-16 text-center">
-          <p className="text-2xl">No invitations match</p>
-          <p className="mt-1 text-sm text-ink-soft">Try another name, or show all invitations.</p>
+          <p className="text-2xl">{t('noMatch')}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t('noMatchHint')}</p>
           <button
             type="button"
             onClick={() => {
@@ -203,7 +210,7 @@ export default function DashboardPage() {
             }}
             className="mt-4 text-sm font-medium text-ink underline decoration-hairline underline-offset-4 hover:decoration-ink"
           >
-            Show all
+            {t('showAll')}
           </button>
         </div>
       )}
@@ -222,7 +229,7 @@ export default function DashboardPage() {
                 <span className="grid size-12 place-items-center rounded-full bg-ink/[0.07] transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:rotate-90">
                   <Plus className="size-5" aria-hidden />
                 </span>
-                <span className="text-sm">New invitation</span>
+                <span className="text-sm">{tn('newInvite')}</span>
               </Link>
             </li>
           )}

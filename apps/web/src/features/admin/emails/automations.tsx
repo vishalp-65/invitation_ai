@@ -225,7 +225,7 @@ function AutomationEditor({ start, onClose, onChanged }: { start: EmailAutomatio
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink touch:min-h-10">
           <ArrowLeft className="size-3.5" /> All automations
         </button>
         <div className="flex items-center gap-2">

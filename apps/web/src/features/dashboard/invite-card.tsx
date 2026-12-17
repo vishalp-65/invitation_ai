@@ -1,19 +1,22 @@
 'use client';
 
-import { DEFAULT_TIME_ZONE, getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { Check, Eye, Link2, Loader2, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { copyText } from '@/lib/copy-text';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { useDeleteInvitation } from '@/features/event/use-delete-invitation';
-import { type EventSummary, countdown, daysUntil, langName, siteUrl, whatsappShare } from './event-summary';
+import { type EventSummary, daysUntil, langName, shownDate, siteUrl, whatsappShare } from './event-summary';
+import { useOccasionName } from './occasion-name';
 import { type Output, OutputSwitch, Thumb } from './thumb';
 
 export function InviteCard({ e }: { e: EventSummary }) {
-  const type = getEventType(e.type);
+  const t = useTranslations('home');
+  const ti = useTranslations('insights');
+  const locale = useLocale();
+  const occasion = useOccasionName();
   const live = e.status === 'published';
   const [copied, setCopied] = useState(false);
   const [output, setOutput] = useState<Output>('card');
@@ -51,7 +54,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
             className={clsx('size-1.5 rounded-full', live ? 'bg-current' : 'bg-ink-soft/50')}
             aria-hidden
           />
-          {live ? 'Live' : 'Draft'}
+          {live ? t('live') : t('draft')}
         </span>
         {days !== null && (
           <span
@@ -60,7 +63,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
               days >= 0 && days <= 7 ? 'bg-primary text-on-primary' : 'bg-surface/90 text-ink-soft',
             )}
           >
-            {countdown(e.firstStartsAt!, e.timezone)}
+            {days < 0 ? t('past') : days === 0 ? t('today') : days === 1 ? t('tomorrow') : t('inDays', { n: days })}
           </span>
         )}
         {/* Quick actions: always visible on touch, on hover with a mouse. */}
@@ -70,7 +73,7 @@ export function InviteCard({ e }: { e: EventSummary }) {
               href={`/dashboard/events/${e.id}?tab=share`}
               className="press flex h-9 flex-1 items-center justify-center rounded-full bg-ivory text-[0.8125rem] text-ink hover:bg-ivory/90"
             >
-              Publish to share
+              {t('publishFirst')}
             </Link>
           )}
           {live && (
@@ -82,13 +85,13 @@ export function InviteCard({ e }: { e: EventSummary }) {
                 className="press flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-ivory text-[0.8125rem] text-ink hover:bg-ivory/90"
               >
                 <WhatsAppIcon className="size-4 text-whatsapp" />
-                Share
+                {t('share')}
               </a>
               <button
                 type="button"
                 onClick={copy}
-                aria-label={copied ? 'Link copied' : 'Copy website link'}
-                data-tip={copied ? 'Copied' : 'Copy link'}
+                aria-label={copied ? t('copied') : t('copyLink')}
+                data-tip={copied ? t('copied') : t('copyLink')}
                 className="press grid size-9 place-items-center rounded-full bg-ivory text-ink hover:bg-ivory/90"
               >
                 {copied ? <Check className="size-4 text-leaf" /> : <Link2 className="size-4" />}
@@ -110,30 +113,26 @@ export function InviteCard({ e }: { e: EventSummary }) {
         </Link>
         <p className="mt-1 line-clamp-1 text-[0.8125rem] text-ink-soft">
           {e.firstStartsAt
-            ? new Date(e.firstStartsAt).toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-                timeZone: e.timezone ?? DEFAULT_TIME_ZONE,
-              })
-            : type.label.split(' / ')[0]}
+            ? shownDate(e.firstStartsAt, locale, { day: 'numeric', month: 'short' }, e.timezone)
+            : occasion(e.type)}
           , {langName(e.language)}
         </p>
         <div className="mt-auto flex items-center gap-4 border-t border-ink/10 pt-3 text-[0.8125rem] text-ink-soft">
           <span
             className="inline-flex items-center gap-1 tabular-nums"
-            title={`${e.comingCount} coming`}
+            title={`${ti('coming')}: ${e.comingCount}`}
           >
             <Users className="size-3.5 text-reply-yes" aria-hidden />
             {e.comingCount.toLocaleString('en-IN')}
-            <span className="sr-only">coming</span>
+            <span className="sr-only">{ti('coming')}</span>
           </span>
           <span
             className="inline-flex items-center gap-1 tabular-nums"
-            title={`${e.viewCount} views`}
+            title={`${t('opened')}: ${e.viewCount}`}
           >
             <Eye className="size-3.5 text-info" aria-hidden />
             {e.viewCount.toLocaleString('en-IN')}
-            <span className="sr-only">views</span>
+            <span className="sr-only">{t('opened')}</span>
           </span>
           {!e.shared && (
             <button

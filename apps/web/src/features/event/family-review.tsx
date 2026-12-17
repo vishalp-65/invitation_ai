@@ -114,10 +114,10 @@ export function FamilyReview({ event }: { event: EventDto }) {
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-            <button type="button" onClick={() => open.mutate(true)} className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline">
+            <button type="button" onClick={() => open.mutate(true)} className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline touch:min-h-10">
               <RefreshCw className="size-3.5" aria-hidden /> {L('New link (the old one stops working)')}
             </button>
-            <button type="button" onClick={() => close.mutate()} className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline">
+            <button type="button" onClick={() => close.mutate()} className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline touch:min-h-10">
               <Link2Off className="size-3.5" aria-hidden /> {L('Turn off the review link')}
             </button>
           </div>

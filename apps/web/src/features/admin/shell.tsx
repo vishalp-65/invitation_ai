@@ -184,7 +184,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <AdminMark />
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle compact />
-            <Link href="/dashboard" className="ml-1 inline-flex items-center gap-1 text-xs text-ink-soft">
+            <Link href="/dashboard" className="tap-pad ml-1 inline-flex items-center gap-1 text-xs text-ink-soft">
               <ArrowLeft className="size-3.5" aria-hidden /> App
             </Link>
           </div>

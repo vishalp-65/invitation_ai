@@ -3,6 +3,7 @@
 import { getEventType } from '@cardai/shared';
 import { clsx } from 'clsx';
 import { Film, Globe, Image as ImageIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useRef } from 'react';
 import { useNearViewport } from '@/lib/observe';
@@ -36,22 +37,23 @@ export function Thumb({ e, output = 'card', className }: { e: EventSummary; outp
 }
 
 const OUTPUTS = [
-  ['card', 'Card', ImageIcon],
-  ['video', 'Video', Film],
-  ['site', 'Website', Globe],
+  ['card', ImageIcon],
+  ['video', Film],
+  ['site', Globe],
 ] as const;
 
 /** Which of the invitation's three outputs its picture shows. */
 export function OutputSwitch({ value, onChange, title, className }: { value: Output; onChange: (o: Output) => void; title: string; className?: string }) {
+  const t = useTranslations('home');
   return (
-    <div role="group" aria-label={`Preview of ${title}`} className={clsx('grid grid-cols-3', className)}>
-      {OUTPUTS.map(([id, label, Icon]) => (
+    <div role="group" aria-label={title} className={clsx('grid grid-cols-3', className)}>
+      {OUTPUTS.map(([id, Icon]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
-          aria-label={label}
-          data-tip={label}
+          aria-label={t(id)}
+          data-tip={t(id)}
           onClick={() => onChange(id)}
           className={clsx(
             'grid h-9 place-items-center transition-colors',

@@ -40,6 +40,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, suffix = ''
         onBegin={() => s().begin()}
         onEnd={() => s().end()}
         onChange={onChange}
+        aria-label={label}
         aria-valuetext={`${value}${suffix}`}
       />
     </label>

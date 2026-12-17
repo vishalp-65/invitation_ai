@@ -126,7 +126,7 @@ export default function CheckInPage() {
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
-      <Link href={`/dashboard/events/${id}?tab=guests`} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink">
+      <Link href={`/dashboard/events/${id}?tab=guests`} className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink touch:min-h-10">
         <ChevronLeft className="size-3.5" aria-hidden /> {t('back')}
       </Link>
       <div>

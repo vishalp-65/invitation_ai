@@ -192,7 +192,7 @@ export default function AdminTemplatesPage() {
 
       {!!shown.length && (
         <div className="mb-3 flex justify-end">
-          <button type="button" className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline" onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map((t) => t.id)))}>
+          <button type="button" className="tap-pad text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline" onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map((t) => t.id)))}>
             {picked.size && picked.size === shown.length ? 'Clear selection' : `Select all ${num(shown.length)} shown`}
           </button>
         </div>

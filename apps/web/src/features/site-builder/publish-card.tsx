@@ -1,10 +1,11 @@
 'use client';
 
-import { CheckCircle2, Copy, MessageCircle, Rocket } from 'lucide-react';
+import { CheckCircle2, Copy, Rocket } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { copyText } from '@/lib/copy-text';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
+import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 
 /**
  * Publish step: one clear button, then the link exactly as WhatsApp will show it (picture,
@@ -75,9 +76,9 @@ export function PublishCard({
               toast.message('Publish first, then share');
             }
           }}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[8px] bg-[#1F8F4E] px-3 text-sm font-semibold text-white"
+          className={buttonClass()}
         >
-          <MessageCircle className="size-4" aria-hidden /> WhatsApp
+          <WhatsAppIcon className="size-4" /> WhatsApp
         </a>
         <Button variant="line" onClick={() => copyText(liveUrl).then((ok) => ok && toast.success('Link copied'))}>
           <Copy className="size-4" /> Copy link

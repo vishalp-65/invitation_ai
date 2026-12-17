@@ -1480,6 +1480,29 @@ html.guest-ui {
   }
 }
 
+/* Lone checkboxes (table rows, lists) get the same larger tap area; one inside a label already has the label's. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(input[type='checkbox']:not(.switch, label *)) {
+      position: relative;
+    }
+    :where(input[type='checkbox']:not(.switch, label *))::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+  }
+}
+
+/* The round close button on toasts is 20px: same larger tap area. */
+@media (pointer: coarse) {
+  [data-sonner-toast] [data-close-button]::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}
+
 /* iOS Safari zooms the whole page into any text field under 16px when it gets focus, and doesn't
  * zoom back out. Touch screens get 16px text in fields (unlayered, so it beats text-sm utilities). */
 @media (pointer: coarse) {
@@ -1688,6 +1711,12 @@ html.guest-ui {
   /* Themed scrollbars everywhere (colour inherits; width stays native for easy grabbing). */
   html {
     scrollbar-color: color-mix(in srgb, var(--color-ink) 24%, transparent) transparent;
+  }
+  /* Hint text in the app's own fields: readable (4.5:1), still lighter than typed text. Guest pages keep their design's. */
+  html:not(.guest-ui) ::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 1;
+    font-weight: 400;
   }
   /* Autofill: keep our field colours instead of Chrome's pale blue/yellow wash. */
   input:-webkit-autofill,

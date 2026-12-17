@@ -218,10 +218,10 @@ export function CheckoutPage() {
                   <Assurance icon={Mail}>{me?.email ? t('receiptTo', { email: me.email }) : t('receiptKept')}</Assurance>
                 </ul>
                 <p className="mt-5 flex gap-4 border-t border-ink/10 pt-4 text-[0.8125rem] text-ink-soft">
-                  <Link href="/refund-policy" target="_blank" className="underline underline-offset-4 hover:text-ink">
+                  <Link href="/refund-policy" target="_blank" className="tap-pad underline underline-offset-4 hover:text-ink">
                     {t('refunds')}
                   </Link>
-                  <Link href="/terms" target="_blank" className="underline underline-offset-4 hover:text-ink">
+                  <Link href="/terms" target="_blank" className="tap-pad underline underline-offset-4 hover:text-ink">
                     {t('terms')}
                   </Link>
                 </p>

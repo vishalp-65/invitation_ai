@@ -1,8 +1,8 @@
 'use client';
 
-import { EVENT_TYPES } from '@cardai/shared';
 import { clsx } from 'clsx';
 import Link from 'next/link';
+import { useOccasionName } from './occasion-name';
 
 // ---------------------------------------------------------------- Start, wording and help
 
@@ -17,11 +17,10 @@ const QUICK = [
 ] as const;
 
 export function OccasionChips({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const occasion = useOccasionName();
   return (
     <ul className="flex flex-wrap gap-2">
       {QUICK.map((id) => {
-        const t = EVENT_TYPES.find((x) => x.id === id);
-        if (!t) return null;
         return (
           <li key={id}>
             <Link
@@ -31,7 +30,7 @@ export function OccasionChips({ size = 'md' }: { size?: 'sm' | 'md' }) {
                 size === 'sm' ? 'h-9 px-3 text-[0.8125rem]' : 'h-10 px-4 text-sm',
               )}
             >
-              {t.label.split(' / ')[0]}
+              {occasion(id)}
             </Link>
           </li>
         );

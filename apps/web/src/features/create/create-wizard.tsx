@@ -370,7 +370,7 @@ function Wizard() {
   );
 
   return (
-    <div className="min-h-dvh bg-ivory">
+    <div className="min-h-dvh overflow-x-clip bg-ivory">
       {dialog}
 
       {/*

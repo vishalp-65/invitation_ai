@@ -243,7 +243,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-ink/25 transition-colors duration-200 aria-checked:bg-primary disabled:opacity-50"
+      className="hit relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-ink/25 transition-colors duration-200 aria-checked:bg-primary disabled:opacity-50"
     >
       <span className={clsx('absolute left-0.5 size-4 rounded-full transition-transform duration-200 ease-[var(--ease-out-quint)]', checked ? 'translate-x-4 bg-on-primary' : 'bg-white')} />
     </button>

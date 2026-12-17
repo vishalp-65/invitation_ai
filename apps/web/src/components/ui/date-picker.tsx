@@ -239,7 +239,7 @@ export function Calendar({ value, min, max, onPick }: { value: string; min?: str
                       className={clsx(
                         'relative grid size-10 place-items-center rounded-[var(--radius-control)] text-sm tabular-nums transition-colors duration-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ink sm:size-9',
                         isSel ? 'bg-primary font-medium text-on-primary' : disabled ? 'cursor-not-allowed text-ink-soft/30 line-through decoration-ink/20' : 'hover:bg-ink/[0.07]',
-                        !isSel && !inMonth && !disabled && 'text-ink-soft/45',
+                        !isSel && !inMonth && !disabled && 'text-ink-soft',
                         !isSel && d.getDay() === 0 && inMonth && !disabled && 'text-sindoor',
                       )}
                     >

@@ -347,7 +347,7 @@ export function Select({
           return items.map((it, n) => {
             if (it.kind === 'group')
               return (
-                <div key={`g${n}`} role="presentation" className="px-2.5 pb-1 pt-2.5 text-xs opacity-55 first:pt-1.5">
+                <div key={`g${n}`} role="presentation" className="px-2.5 pb-1 pt-2.5 text-xs opacity-70 first:pt-1.5">
                   {it.label}
                 </div>
               );

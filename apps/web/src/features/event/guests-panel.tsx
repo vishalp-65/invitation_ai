@@ -355,7 +355,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
           <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <Link
               href={`/dashboard/events/${event.id}/checkin`}
-              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 touch:min-h-10"
             >
               <ScanLine className="size-4" aria-hidden /> {ts('checkin')}
             </Link>
@@ -363,7 +363,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
               href={`/host/${event.id}/wall`}
               target="_blank"
               rel="noopener"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 touch:min-h-10"
             >
               <Tv className="size-4" aria-hidden /> {ts('wall')}
             </a>
@@ -371,7 +371,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
               href={`/host/${event.id}/print`}
               target="_blank"
               rel="noopener"
-              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 underline underline-offset-4 touch:min-h-10"
             >
               <Printer className="size-4" aria-hidden /> {ts('printList')}
             </a>

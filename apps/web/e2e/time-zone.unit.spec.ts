@@ -33,7 +33,10 @@ test.describe('event time zone', () => {
   });
 
   test('the dashboard names the day where the event is', () => {
-    expect(longDate('2026-12-20T23:30:00.000Z', NY)).toContain('20 Dec');
-    expect(longDate('2026-12-20T23:30:00.000Z')).toContain('21 Dec');
+    expect(longDate('2026-12-20T23:30:00.000Z', 'en', NY)).toContain('20 Dec');
+    expect(longDate('2026-12-20T23:30:00.000Z', 'en')).toContain('21 Dec');
+    // In the host’s language, with the digits the rest of the page uses.
+    expect(longDate('2026-12-20T23:30:00.000Z', 'hi')).toContain('21 दिस');
+    expect(longDate('2026-12-20T23:30:00.000Z', 'mr')).toContain('21');
   });
 });
