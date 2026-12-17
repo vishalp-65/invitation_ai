@@ -3,6 +3,7 @@ import {
   desc,
   eq,
   events,
+  getTableColumns,
   guests,
   inArray,
   isNull,
@@ -49,7 +50,7 @@ import { bumpCounter } from '../../common/redis.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, REDIS, STORAGE, type Redis, type S3Storage } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
-import { EventsService, fromFunctionRow, type FunctionRow } from '../events/events.service.js';
+import { EventsService, fromFunctionRow, type FunctionRow, type EventRow } from '../events/events.service.js';
 import { PublicSiteCache } from '../events/public-site-cache.js';
 import { MediaService } from '../media/media.service.js';
 import { thumbKeyFor } from '../media/image-process.js';
@@ -59,7 +60,10 @@ import { ShortLinksService } from '../short-links/short-links.service.js';
 import { TemplatesService } from '../templates/templates.service.js';
 import { SiteVisitorsService } from './site-visitors.service.js';
 
-export type EventRow = typeof events.$inferSelect;
+// The website never draws the card, so guest requests leave its (large) saved design in the database.
+const { design: _design, ...siteColumns } = getTableColumns(events);
+/** An event as the website needs it. */
+export type SiteEventRow = Omit<EventRow, 'design'>;
 type GuestRow = typeof guests.$inferSelect;
 
 const ALBUM_SOURCE = 'guest_album';
@@ -112,7 +116,7 @@ export class SitesService {
 
   // ---------------- helpers shared with the builder ----------------
 
-  docOf(event: EventRow): SiteDoc {
+  docOf(event: SiteEventRow): SiteDoc {
     const opts = { eventType: event.type, community: event.community, cardDesign: findBuiltinTemplate(event.templateId)?.design ?? null };
     if (!event.site) return defaultSiteDoc({ ...opts, primaryNames: event.content.primaryNames });
     // Fill fields added since the doc was saved (design, music...) with their defaults; pages
@@ -136,12 +140,12 @@ export class SitesService {
   }
 
   /** Stateless unlock key for password sites; changing the password invalidates old keys. */
-  unlockKey(event: EventRow): string | null {
+  unlockKey(event: SiteEventRow): string | null {
     if (!event.sitePasswordHash) return null;
     return hmacSha256Hex(this.env.JWT_ACCESS_SECRET, `site:${event.id}:${event.sitePasswordHash}`).slice(0, 32);
   }
 
-  async shortUrlOf(event: EventRow, guest?: GuestRow | null): Promise<string> {
+  async shortUrlOf(event: SiteEventRow, guest?: GuestRow | null): Promise<string> {
     if (guest) {
       const code = (await this.links.guestCodes([guest])).get(guest.id);
       if (code) return this.links.url(code);
@@ -155,7 +159,7 @@ export class SitesService {
    * checks so the host can see every section before buying.
    */
   async build(
-    event: EventRow,
+    event: SiteEventRow,
     opts: { guest: GuestRow | null; owner?: boolean; doc?: SiteDoc; fns?: FunctionRow[]; plan?: Awaited<ReturnType<SitesService['planOf']>> },
   ): Promise<PublicSiteDto> {
     const { guest, owner = false } = opts;
@@ -272,8 +276,8 @@ export class SitesService {
 
   // ---------------- public ----------------
 
-  private async publishedBySlug(slug: string): Promise<EventRow> {
-    const [event] = await this.db.select().from(events).where(eq(events.slug, slug));
+  private async publishedBySlug(slug: string): Promise<SiteEventRow> {
+    const [event] = await this.db.select(siteColumns).from(events).where(eq(events.slug, slug));
     if (!event || event.status !== 'published' || event.suspendedAt) throw new NotFoundException('Invitation not found');
     return event;
   }
@@ -290,7 +294,7 @@ export class SitesService {
   }
 
   /** Private sites (password / guests only) open for a personal guest link or a valid unlock key. */
-  private canOpen(event: EventRow, doc: SiteDoc, guest: GuestRow | null, key?: string): boolean {
+  private canOpen(event: SiteEventRow, doc: SiteDoc, guest: GuestRow | null, key?: string): boolean {
     if (guest || doc.access.mode === 'link') return true;
     const expected = this.unlockKey(event);
     return doc.access.mode === 'password' && Boolean(expected && key && safeEqual(key, expected));

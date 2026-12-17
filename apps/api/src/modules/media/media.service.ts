@@ -56,7 +56,7 @@ export class MediaService {
 
   /** Step 1: reserve an asset row and hand the browser a presigned PUT URL. */
   async presign(user: AuthUser, input: PresignUploadInput) {
-    if (input.eventId) await this.events.getOwned(user, input.eventId);
+    if (input.eventId) await this.events.assertAccess(user, input.eventId);
     const [usage] = await this.db
       .select({ bytes: sql<number>`coalesce(sum(${mediaAssets.bytes}), 0)::bigint` })
       .from(mediaAssets)
@@ -163,7 +163,7 @@ export class MediaService {
   }
 
   async listForEvent(user: AuthUser, eventId: string): Promise<{ items: MediaAssetDto[] }> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const rows = await this.db
       .select()
       .from(mediaAssets)

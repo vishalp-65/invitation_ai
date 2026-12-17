@@ -37,16 +37,18 @@ export class AdminErrorsController {
 
   @Get()
   async list(@Query('all') all?: string) {
-    const rows = await this.db
-      .select()
-      .from(appErrors)
-      .where(all === '1' ? undefined : isNull(appErrors.resolvedAt))
-      .orderBy(desc(appErrors.lastSeenAt))
-      .limit(200);
-    const [day] = await this.db
-      .select({ groups: sql<number>`count(*)::int`, events: sql<number>`coalesce(sum(${appErrors.count}), 0)::int` })
-      .from(appErrors)
-      .where(sql`${appErrors.lastSeenAt} > now() - interval '24 hours'`);
+    const [rows, [day]] = await Promise.all([
+      this.db
+        .select()
+        .from(appErrors)
+        .where(all === '1' ? undefined : isNull(appErrors.resolvedAt))
+        .orderBy(desc(appErrors.lastSeenAt))
+        .limit(200),
+      this.db
+        .select({ groups: sql<number>`count(*)::int`, events: sql<number>`coalesce(sum(${appErrors.count}), 0)::int` })
+        .from(appErrors)
+        .where(sql`${appErrors.lastSeenAt} > now() - interval '24 hours'`),
+    ]);
     return {
       last24h: day ?? { groups: 0, events: 0 },
       items: rows.map((r) => ({

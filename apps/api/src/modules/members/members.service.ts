@@ -19,7 +19,7 @@ export class MembersService {
   ) {}
 
   async list(user: AuthUser, eventId: string): Promise<{ items: EventMemberDto[] }> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const rows = await this.db
       .select({ m: eventMembers, name: users.name })
       .from(eventMembers)
@@ -57,7 +57,7 @@ export class MembersService {
   }
 
   async setRole(user: AuthUser, eventId: string, memberId: string, role: MemberRole): Promise<EventMemberDto> {
-    await this.events.getOwned(user, eventId, 'owner');
+    await this.events.assertAccess(user, eventId, 'owner');
     const [row] = await this.db
       .update(eventMembers)
       .set({ role })
@@ -71,7 +71,7 @@ export class MembersService {
   async remove(user: AuthUser, eventId: string, memberId: string): Promise<void> {
     const [row] = await this.db.select().from(eventMembers).where(and(eq(eventMembers.id, memberId), eq(eventMembers.eventId, eventId)));
     if (!row) throw new NotFoundException('Co-host not found');
-    if (row.userId !== user.id) await this.events.getOwned(user, eventId, 'owner');
+    if (row.userId !== user.id) await this.events.assertAccess(user, eventId, 'owner');
     await this.db.delete(eventMembers).where(eq(eventMembers.id, memberId));
   }
 

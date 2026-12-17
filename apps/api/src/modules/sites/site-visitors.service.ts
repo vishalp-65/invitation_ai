@@ -3,8 +3,8 @@ import { FREE_PLAN, siteTier } from '@cardai/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DB, REDIS, type Redis } from '../../infra/infra.module.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
-import type { EventRow } from '../events/events.service.js';
 import { MailService } from '../mail/mail.service.js';
+import type { SiteEventRow } from './sites.service.js';
 
 /** One open of an invitation website. */
 export interface SiteView {
@@ -28,7 +28,7 @@ export class SiteVisitorsService {
   ) {}
 
   /** Counts a view at most once per IP per hour per event/guest to keep numbers honest. */
-  async recordView(event: EventRow, view: SiteView): Promise<void> {
+  async recordView(event: SiteEventRow, view: SiteView): Promise<void> {
     const { ip, guestToken } = view;
     // Unique people first: friends on one wedding Wi-Fi share an IP, so this can't wait for the IP dedupe below.
     const visitorId = guestToken ? `g:${guestToken}` : view.visitor ? `b:${view.visitor}` : null;
@@ -90,7 +90,7 @@ export class SiteVisitorsService {
    * the browser id. The family's own previews never count. Emails the owner of a free site as
    * it nears and reaches the limit.
    */
-  private async countVisitor(event: EventRow, visitorId: string, userId?: string): Promise<void> {
+  private async countVisitor(event: SiteEventRow, visitorId: string, userId?: string): Promise<void> {
     if (userId && (userId === event.userId || (await this.isMember(event.id, userId)))) return;
     // Bumps the counter only for a new person and records their arrival order, in one statement.
     const { rows } = await this.db.execute<{ n: number }>(sql`

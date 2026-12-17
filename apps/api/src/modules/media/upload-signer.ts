@@ -8,8 +8,6 @@ import type { Env } from '../../config/env.js';
  * key, type and size, and the upload endpoint refuses anything that doesn't match.
  */
 export const UPLOAD_PATH = '/api/storage/upload';
-/** Largest accepted upload (songs and photos are capped at 15 MB by presign). */
-export const MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
 const TTL_SEC = 600;
 
 const mac = (secret: string, key: string, type: string, bytes: number, exp: number) =>

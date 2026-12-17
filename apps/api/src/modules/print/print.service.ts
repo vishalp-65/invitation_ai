@@ -25,7 +25,7 @@ export class PrintService {
   }
 
   async create(user: AuthUser, input: CreatePrintOrderInput) {
-    await this.events.getOwned(user, input.eventId);
+    await this.events.assertAccess(user, input.eventId);
     await this.entitlements.require(input.eventId, 'print_pdf', 'Printing needs the print-ready PDF');
     const [render] = await this.db
       .select({ id: renders.id })

@@ -48,14 +48,14 @@ export class ReviewsService {
   }
 
   async link(user: AuthUser, eventId: string): Promise<ReviewLinkDto> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const [row] = await this.db.select().from(eventReviewLinks).where(eq(eventReviewLinks.eventId, eventId));
     return { url: row ? this.url(row.key) : null };
   }
 
   /** Creates the link, or replaces its key when `reset` (the old link stops working). */
   async open(user: AuthUser, eventId: string, reset: boolean): Promise<ReviewLinkDto> {
-    await this.events.getOwned(user, eventId, 'edit');
+    await this.events.assertAccess(user, eventId, 'edit');
     const key = randomBytes(18).toString('base64url');
     const [row] = await this.db
       .insert(eventReviewLinks)
@@ -66,18 +66,18 @@ export class ReviewsService {
   }
 
   async close(user: AuthUser, eventId: string): Promise<ReviewLinkDto> {
-    await this.events.getOwned(user, eventId, 'edit');
+    await this.events.assertAccess(user, eventId, 'edit');
     await this.db.delete(eventReviewLinks).where(eq(eventReviewLinks.eventId, eventId));
     return { url: null };
   }
 
   async feedbackFor(user: AuthUser, eventId: string): Promise<{ items: ReviewFeedbackDto[] }> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     return { items: await this.feedbackRows(eventId) };
   }
 
   async removeFeedback(user: AuthUser, eventId: string, id: string): Promise<void> {
-    await this.events.getOwned(user, eventId, 'edit');
+    await this.events.assertAccess(user, eventId, 'edit');
     await this.db.delete(eventFeedback).where(and(eq(eventFeedback.eventId, eventId), eq(eventFeedback.id, id)));
   }
 

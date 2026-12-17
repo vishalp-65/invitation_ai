@@ -45,7 +45,7 @@ describe.skipIf(!url)('guest writes (real database)', () => {
       delete: async (k: string) => void files.delete(k),
       publicUrl: (k: string) => `https://cdn.test/${k}`,
     } as never;
-    const eventsService = { functionsOf: () => db.select().from(eventFunctions).where(eq(eventFunctions.eventId, eventId)), getOwned: async () => ({ id: eventId, slug }) } as never;
+    const eventsService = { functionsOf: () => db.select().from(eventFunctions).where(eq(eventFunctions.eventId, eventId)), getOwned: async () => ({ id: eventId, slug }), assertAccess: async () => undefined } as never;
     const media = new MediaService(db, storage, none, eventsService, { on: () => undefined } as never);
     const entitlements = { forEvent: async () => ({ features: new Set(['rsvp']), credits: {}, since: {} }), has: async () => false } as never;
     sites = new SitesService({ JWT_ACCESS_SECRET: 'x'.repeat(32) } as never, db, none, storage, eventsService, none, media, none, entitlements, none, none, none);

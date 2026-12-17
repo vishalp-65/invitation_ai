@@ -189,7 +189,7 @@ export class RendersService {
     const [row] = await this.db.select().from(renders).where(eq(renders.id, id));
     if (!row) throw new NotFoundException('Render not found');
     // Co-hosts see each other's files; the event check also covers the admin read-only view.
-    if (row.userId !== user.id) await this.events.getOwned(user, row.eventId, 'view').catch(() => { throw new NotFoundException('Render not found'); });
+    if (row.userId !== user.id) await this.events.assertAccess(user, row.eventId, 'view').catch(() => { throw new NotFoundException('Render not found'); });
     return this.toDto(row);
   }
 

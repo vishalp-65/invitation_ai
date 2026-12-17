@@ -264,7 +264,7 @@ export class AdminInsightsService {
   abuse() {
     return this.store.cached('abuse', async () => {
       const coarse = ABUSE_PATTERNS.map((p) => p.re.source.replace(/\\b/g, '').replace(/\\s\*/g, ' ?').replace(/\\s/g, ' ')).join('|');
-      const [invites, burst, linked, refunders] = await Promise.all([
+      const [invites, burst, linked, refunders, couponUsers] = await Promise.all([
         // Coarse database filter, then the exact patterns in code (Postgres regex differs from JS).
         this.store.rows<{ id: string; title: string; slug: string; status: string; userId: string; email: string | null; createdAt: string; viewCount: number; text: string }>(sql`
           select e.id, e.title, e.slug, e.status, e.user_id as "userId", u.email, e.created_at as "createdAt", e.view_count as "viewCount",
@@ -296,13 +296,13 @@ export class AdminInsightsService {
           select o.user_id as "userId", u.email, count(*) as refunds, sum(o.refunded_paise) as "refundedPaise"
           from orders o join users u on u.id = o.user_id where o.refunded_paise > 0
           group by 1, 2 having count(*) >= 2 order by 3 desc limit 20`),
+        this.store.rows<{ userId: string; email: string; coupons: string[] }>(sql`
+          select u.id as "userId", u.email, array_agg(distinct o.coupon_code) as coupons
+          from orders o join users u on u.id = o.user_id
+          where o.status = 'paid' and o.coupon_code is not null and u.email is not null
+          group by 1, 2`),
       ]);
       // Gmail aliases (dots / +tags) of the same inbox that each redeemed a coupon.
-      const couponUsers = await this.store.rows<{ userId: string; email: string; coupons: string[] }>(sql`
-        select u.id as "userId", u.email, array_agg(distinct o.coupon_code) as coupons
-        from orders o join users u on u.id = o.user_id
-        where o.status = 'paid' and o.coupon_code is not null and u.email is not null
-        group by 1, 2`);
       const byInbox = new Map<string, typeof couponUsers>();
       for (const u of couponUsers) {
         const key = normaliseEmail(u.email);

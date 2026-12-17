@@ -270,8 +270,7 @@ export class AiService {
   /** AI background allowance + pack credits for one invitation (the editor shows "2 left"). */
   async imageQuota(user: AuthUser, eventId: string) {
     const event = await this.events.getOwned(user, eventId, 'view');
-    const { upgraded, credits } = await this.upgraded(event.id);
-    const used = await this.allowanceUsed(event.id);
+    const [{ upgraded, credits }, used] = await Promise.all([this.upgraded(event.id), this.allowanceUsed(event.id)]);
     const included = upgraded ? AI_BACKGROUNDS_PER_EVENT.paid : AI_BACKGROUNDS_PER_EVENT.free;
     return {
       background: { used: Math.min(used, included), included, credits, remaining: Math.max(0, included - used) + credits, upgraded },

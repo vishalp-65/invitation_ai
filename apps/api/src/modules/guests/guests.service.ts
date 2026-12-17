@@ -83,7 +83,7 @@ export class GuestsService {
   }
 
   async import(user: AuthUser, eventId: string, list: GuestInput[]): Promise<{ created: number; skipped: number }> {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     const existing = await this.db.select({ phone: guests.phone }).from(guests).where(eq(guests.eventId, eventId));
     const seen = new Set(existing.map((e) => e.phone).filter(Boolean));
     const fresh: GuestInput[] = [];
@@ -114,7 +114,7 @@ export class GuestsService {
   }
 
   async remove(user: AuthUser, eventId: string, guestId: string): Promise<void> {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     await this.db.delete(guests).where(and(eq(guests.id, guestId), eq(guests.eventId, eventId)));
   }
 
@@ -247,7 +247,7 @@ export class GuestsService {
 
   /** Marks queue items as sent once the host has opened them in WhatsApp. */
   async markQueueSent(user: AuthUser, eventId: string, guestIds: string[], kind: SendKind) {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     const own = await this.db.select({ id: guests.id }).from(guests).where(and(eq(guests.eventId, eventId), inArray(guests.id, guestIds)));
     await this.markSent(own.map((g) => g.id), kind);
     return { marked: own.length };
@@ -257,7 +257,7 @@ export class GuestsService {
 
   /** Gate check-in by scanned personal link (token or short code) or from the list (guest id). */
   async checkIn(user: AuthUser, eventId: string, input: CheckInInput) {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     const raw = input.token?.trim();
     const token = raw?.match(/[?&]g=([\w-]+)/)?.[1] ?? raw?.split('/').pop()?.split('?')[0];
     let guest: GuestRow | undefined;
@@ -289,7 +289,7 @@ export class GuestsService {
   }
 
   async rsvpSummary(user: AuthUser, eventId: string): Promise<RsvpSummaryDto> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const [fns, answers, guestRows] = await Promise.all([
       this.db.select().from(eventFunctions).where(eq(eventFunctions.eventId, eventId)).orderBy(asc(eventFunctions.sortOrder)),
       this.db.select().from(rsvps).where(eq(rsvps.eventId, eventId)),
@@ -335,7 +335,7 @@ export class GuestsService {
   }
 
   async rsvpList(user: AuthUser, eventId: string) {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const rows = await this.db
       .select({ r: rsvps, fn: eventFunctions.name })
       .from(rsvps)

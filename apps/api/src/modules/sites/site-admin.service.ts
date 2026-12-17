@@ -21,7 +21,7 @@ import { EventsService } from '../events/events.service.js';
 import { PublicSiteCache } from '../events/public-site-cache.js';
 import { MediaService } from '../media/media.service.js';
 import { ShortLinksService } from '../short-links/short-links.service.js';
-import { sectionAssetIds, SitesService, type EventRow } from './sites.service.js';
+import { sectionAssetIds, SitesService, type SiteEventRow } from './sites.service.js';
 
 /** Fingerprint of the saved page. Postgres stores jsonb in one fixed form, so equal pages give equal text. */
 const siteRev = sql<string>`coalesce(md5(${events.site}::text), '')`;
@@ -42,8 +42,13 @@ export class SiteAdminService {
 
   async settings(user: AuthUser, eventId: string): Promise<SiteSettingsDto> {
     const event = await this.events.getOwned(user, eventId, 'view');
-    const [plan, fns, alias, saved] = await Promise.all([this.sites.planOf(event.id), this.events.functionsOf(event.id), this.links.aliasOf(event.id), this.saved(event)]);
-    const code = await this.links.eventCode(event.id, event.shortCode);
+    const [plan, fns, alias, saved, code] = await Promise.all([
+      this.sites.planOf(event.id),
+      this.events.functionsOf(event.id),
+      this.links.aliasOf(event.id),
+      this.saved(event),
+      this.links.eventCode(event.id, event.shortCode),
+    ]);
     return {
       ...saved,
       isDefault: !event.site,
@@ -59,7 +64,7 @@ export class SiteAdminService {
   }
 
   /** The page and its fingerprint from one read, so the two always belong together. */
-  private async saved(event: EventRow): Promise<SaveSiteConflict> {
+  private async saved(event: SiteEventRow): Promise<SaveSiteConflict> {
     const [row] = await this.db.select({ site: events.site, rev: siteRev }).from(events).where(eq(events.id, event.id));
     return { site: this.sites.docOf({ ...event, site: row?.site ?? null }), rev: row?.rev ?? '' };
   }
@@ -94,15 +99,17 @@ export class SiteAdminService {
   /** Owner preview payload (not published yet, all sections, no access checks). */
   async preview(user: AuthUser, eventId: string) {
     const event = await this.events.getOwned(user, eventId, 'view');
-    const dto = await this.sites.build(event, { guest: null, owner: true });
-    // The builder may use any of the host's photos for this event, not only the ones already
-    // used. Guest album uploads are left out of the picker.
-    const own = await this.db
-      .select()
-      .from(mediaAssets)
-      .where(and(eq(mediaAssets.eventId, eventId), eq(mediaAssets.ready, true), eq(mediaAssets.kind, 'photo'), sql`coalesce(${mediaAssets.meta}->>'source', '') <> 'guest_album'`))
-      .orderBy(desc(mediaAssets.createdAt))
-      .limit(200);
+    const [dto, own] = await Promise.all([
+      this.sites.build(event, { guest: null, owner: true }),
+      // The builder may use any of the host's photos for this event, not only the ones already
+      // used. Guest album uploads are left out of the picker.
+      this.db
+        .select()
+        .from(mediaAssets)
+        .where(and(eq(mediaAssets.eventId, eventId), eq(mediaAssets.ready, true), eq(mediaAssets.kind, 'photo'), sql`coalesce(${mediaAssets.meta}->>'source', '') <> 'guest_album'`))
+        .orderBy(desc(mediaAssets.createdAt))
+        .limit(200),
+    ]);
     for (const a of own) dto.media.assets[a.id] ??= this.media.toDto(a).url;
     return dto;
   }
@@ -186,12 +193,12 @@ export class SiteAdminService {
 
   /** Live availability while the host types (no plan needed to look). */
   async checkAlias(user: AuthUser, eventId: string, alias: string) {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     return this.links.checkAlias(eventId, alias);
   }
 
   async setAlias(user: AuthUser, eventId: string, alias: string) {
-    await this.events.getOwned(user, eventId, 'edit');
+    await this.events.assertAccess(user, eventId, 'edit');
     await this.requireCustomLink(user, eventId);
     const previous = await this.links.aliasOf(eventId);
     const saved = await this.links.setAlias(eventId, alias);
@@ -200,7 +207,7 @@ export class SiteAdminService {
   }
 
   async removeAlias(user: AuthUser, eventId: string) {
-    await this.events.getOwned(user, eventId, 'edit');
+    await this.events.assertAccess(user, eventId, 'edit');
     const previous = await this.links.aliasOf(eventId);
     await this.links.removeAlias(eventId);
     if (previous) await this.links.forgetCodes([previous]);
@@ -209,7 +216,7 @@ export class SiteAdminService {
   // ---------------- live updates ----------------
 
   async listUpdates(user: AuthUser, eventId: string) {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     return { items: await this.sites.listUpdates(eventId) };
   }
 
@@ -235,7 +242,7 @@ export class SiteAdminService {
   // ---------------- wishes & album moderation ----------------
 
   async listWishes(user: AuthUser, eventId: string) {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     return { items: await this.sites.listWishes(eventId, true) };
   }
 
@@ -280,7 +287,7 @@ export class SiteAdminService {
   }
 
   async album(user: AuthUser, eventId: string) {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     return { items: await this.sites.albumOf(eventId) };
   }
 }

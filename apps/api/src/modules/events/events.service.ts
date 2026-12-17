@@ -98,6 +98,17 @@ export class EventsService {
 
   async access(user: AuthUser, eventId: string, need: Need = 'edit'): Promise<{ event: EventRow; access: Access }> {
     const [row] = await this.db.select().from(events).where(eq(events.id, eventId));
+    return { access: await this.allowed(user, eventId, row, need), event: row! };
+  }
+
+  /** Same rules as `getOwned` for calls that don't need the event: skips loading its design and website. */
+  async assertAccess(user: AuthUser, eventId: string, need: Need = 'edit'): Promise<void> {
+    const [row] = await this.db.select({ userId: events.userId, deletedAt: events.deletedAt }).from(events).where(eq(events.id, eventId));
+    await this.allowed(user, eventId, row, need);
+  }
+
+  /** The caller's role on this event, or an error when it doesn't cover `need`. */
+  private async allowed(user: AuthUser, eventId: string, row: Pick<EventRow, 'userId' | 'deletedAt'> | undefined, need: Need): Promise<Access> {
     // A deleted invitation is an empty shell kept for accounts: gone for everyone who used it.
     if (!row || row.deletedAt) throw new NotFoundException('Event not found');
     let access: Access | null = row.userId === user.id ? 'owner' : null;
@@ -113,7 +124,7 @@ export class EventsService {
     if (!accessAllows(access, need)) {
       throw new ForbiddenException(need === 'owner' ? 'Only the person who created this invitation can do this.' : 'Your co-host role does not allow this. Ask the host to change it.');
     }
-    return { event: row, access };
+    return access;
   }
 
   /** Links pending co-host invites to this account once its email is verified. */

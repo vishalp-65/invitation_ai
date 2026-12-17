@@ -17,7 +17,7 @@ export class GiftsService {
   ) {}
 
   async list(user: AuthUser, eventId: string): Promise<{ items: GiftDto[]; totalAmount: number; thanked: number }> {
-    await this.events.getOwned(user, eventId, 'view');
+    await this.events.assertAccess(user, eventId, 'view');
     const rows = await this.db.select().from(siteGifts).where(eq(siteGifts.eventId, eventId)).orderBy(desc(siteGifts.createdAt));
     return {
       items: rows.map(toDto),
@@ -28,7 +28,7 @@ export class GiftsService {
 
   /** Written down by the family (cash envelopes, gifts at the venue). */
   async record(user: AuthUser, eventId: string, input: RecordGiftInput): Promise<GiftDto> {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     if (input.guestId) {
       const [g] = await this.db.select({ id: guests.id }).from(guests).where(and(eq(guests.id, input.guestId), eq(guests.eventId, eventId)));
       if (!g) throw new NotFoundException('Guest not found');
@@ -70,7 +70,7 @@ export class GiftsService {
   }
 
   async remove(user: AuthUser, eventId: string, giftId: string): Promise<void> {
-    await this.events.getOwned(user, eventId, 'guests');
+    await this.events.assertAccess(user, eventId, 'guests');
     await this.db.delete(siteGifts).where(and(eq(siteGifts.id, giftId), eq(siteGifts.eventId, eventId)));
   }
 
