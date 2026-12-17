@@ -247,8 +247,3 @@ function legacySpec(template: BuildDesignInput['template']): Spec {
     },
   };
 }
-
-/** Text that is still template-generated can be re-flowed when event details change. */
-export function isPristine(doc: DesignDoc): boolean {
-  return doc.pages.every((p) => p.elements.every((e) => e.auto));
-}

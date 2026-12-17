@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { mix } from '../utils/color';
 import { rng, type ArtProps } from './Ornaments';
+import { r3 } from './round';
+import { svg } from './svg';
 import { PaintFilter, useSvgId } from './svg-ids';
 
 /**
@@ -7,23 +10,6 @@ import { PaintFilter, useSvgId } from './svg-ids';
  * tulips, daisies, mimosa, eucalyptus/olive/fern greenery, and fine line-art flowers.
  * Every piece takes its colours from the element so one drawing serves every colourway.
  */
-
-const svg = (w: number, h: number, vb: string, children: ReactNode, par = 'xMidYMid meet') => (
-  <svg width={w} height={h} viewBox={vb} preserveAspectRatio={par} style={{ display: 'block', overflow: 'visible' }}>
-    {children}
-  </svg>
-);
-
-/** Rounds trig results (engines differ in the last bits; the website hydrates this SVG). */
-const q = (n: number) => Math.round(n * 1000) / 1000;
-
-/** Mixes two #rrggbb colours (t = 0 → a, 1 → b). */
-function mix(a: string, b: string, t: number): string {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const x = p(a);
-  const y = p(b);
-  return `#${x.map((v, i) => Math.round(v + (y[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
-}
 
 // ------------------------------------------------------------------ blooms (unit radius 1)
 
@@ -65,7 +51,7 @@ function Hydrangea({ x, y, s, rot = 0, petal, deep }: BloomProps) {
   const florets = Array.from({ length: 30 }, (_, i) => {
     const a = r() * Math.PI * 2;
     const d = Math.sqrt(r()) * 0.82;
-    return { fx: q(Math.cos(a) * d), fy: q(Math.sin(a) * d), k: i, t: r() };
+    return { fx: r3(Math.cos(a) * d), fy: r3(Math.sin(a) * d), k: i, t: r() };
   });
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
@@ -258,8 +244,6 @@ export function Greenery({ w, h, c, opts }: ArtProps) {
 
 // ------------------------------------------------------------------ corner bouquet
 
-export const BLOOM_KINDS = ['peony', 'rose', 'hydrangea', 'tulip', 'daisy', 'mixed'] as const;
-
 /**
  * Watercolour corner bouquet growing from the box's top-left corner (flip for other corners).
  * c = [petal, deep petal, leaf, filler (mimosa)].
@@ -327,12 +311,12 @@ export function BloomRing({ w, h, c, opts }: ArtProps) {
   const Big = kind === 'hydrangea' ? Hydrangea : kind === 'peony' ? Peony : Rose;
   const Small = kind === 'mixed' ? Hydrangea : kind === 'hydrangea' ? Peony : Peony;
   const R = 200;
-  const at = (deg: number, r = R) => [q(250 + Math.cos((deg * Math.PI) / 180) * r), q(250 + Math.sin((deg * Math.PI) / 180) * r)] as const;
+  const at = (deg: number, r = R) => [r3(250 + Math.cos((deg * Math.PI) / 180) * r), r3(250 + Math.sin((deg * Math.PI) / 180) * r)] as const;
   /** A bouquet hugging the ring at `deg` (0 = right, 90 = bottom). */
   const bouquet = (deg: number, scale: number, seed: number) => {
     const [x, y] = at(deg);
     const tangent = deg + 90;
-    const p = (d: number, r: number) => [q(x + Math.cos(((tangent + d) * Math.PI) / 180) * r), q(y + Math.sin(((tangent + d) * Math.PI) / 180) * r)] as const;
+    const p = (d: number, r: number) => [r3(x + Math.cos(((tangent + d) * Math.PI) / 180) * r), r3(y + Math.sin(((tangent + d) * Math.PI) / 180) * r)] as const;
     const [ax, ay] = p(0, 70 * scale);
     const [bx, by] = p(180, 70 * scale);
     const [cx2, cy2] = p(0, 130 * scale);
@@ -399,9 +383,9 @@ export function BloomFrame({ w, h, c, opts }: ArtProps) {
   let k = 0;
   pts.forEach(([x0, y0], i) => {
     const [x1, y1] = pts[(i + 1) % pts.length]!;
-    const len = q(Math.hypot(x1 - x0, y1 - y0));
+    const len = r3(Math.hypot(x1 - x0, y1 - y0));
     const n = Math.max(1, Math.round(len / 58));
-    const ang = q((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI);
+    const ang = r3((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI);
     for (let j = 0; j < n; j++) {
       const t = j / n;
       const x = x0 + (x1 - x0) * t;
@@ -440,8 +424,6 @@ export function BloomFrame({ w, h, c, opts }: ArtProps) {
 }
 
 // ------------------------------------------------------------------ line art
-
-export const LINE_FLOWERS = ['poppy', 'lily', 'rose', 'wild'] as const;
 
 /** Fine single-colour botanical drawing (stem from bottom-left, bloom top-right). c = [ink]. */
 export function LineFlower({ w, h, c, opts }: ArtProps) {

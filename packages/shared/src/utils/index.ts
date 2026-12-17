@@ -20,10 +20,6 @@ export function formatINR(paise: number): string {
   }).format(paise / 100);
 }
 
-export function assertNever(value: never, message = 'Unexpected value'): never {
-  throw new Error(`${message}: ${JSON.stringify(value)}`);
-}
-
 /** Build a wa.me share link (works without any WhatsApp API). */
 export function whatsappShareUrl(text: string, phone?: string | null): string {
   const target = phone ? phone.replace(/[^\d]/g, '') : '';

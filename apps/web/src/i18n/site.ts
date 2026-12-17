@@ -26,7 +26,6 @@ export const isSitePath = (pathname: string): boolean => !APP_SEGMENTS.has(pathn
 
 export const SITE_LOCALES = ['en', 'hi'] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
-export const DEFAULT_SITE_LOCALE: SiteLocale = 'en';
 
 export const isSiteLocale = (v: unknown): v is SiteLocale => SITE_LOCALES.includes(v as SiteLocale);
 
@@ -37,9 +36,6 @@ const HINDI_PATHS: ReadonlySet<string> = new Set(['/', ...Object.values(OCCASION
 
 /** Unprefixed path ("/" or "/wedding-invitation") → does it have a Hindi page? */
 export const hasHindi = (path: string): boolean => HINDI_PATHS.has(path);
-
-/** Every unprefixed path with a Hindi page (sitemap, static params). */
-export const hindiPaths = (): string[] => [...HINDI_PATHS];
 
 /** The URL of `path` in `locale`, falling back to English where no Hindi page exists. */
 export function localePath(path: string, locale: string): string {

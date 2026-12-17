@@ -56,8 +56,6 @@ export interface PlanDef {
  */
 export const CUSTOM_PLAN_PREFIX = 'x-';
 export const CUSTOM_PLAN_CODE_RE = /^x-[a-z0-9-]{2,40}$/;
-export const isCustomPlanCode = (code: string) => CUSTOM_PLAN_CODE_RE.test(code);
-export const isBuiltinPlanCode = (code: string): code is ProductCode => (PRODUCT_CODES as readonly string[]).includes(code);
 
 /** Where a plan is shown: the main plan cards, or the add-on list. */
 export const PLAN_PLACEMENTS = ['plan', 'addon'] as const;

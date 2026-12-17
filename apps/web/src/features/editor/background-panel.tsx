@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { tip } from '@/components/ui/tooltip';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { api, ApiError } from '@/lib/api';
 import type { PickImage } from './photo-pool';
 import { buy, checkoutConflict } from '@/lib/checkout';

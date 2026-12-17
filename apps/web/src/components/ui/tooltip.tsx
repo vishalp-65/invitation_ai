@@ -1,6 +1,6 @@
 'use client';
 
-import { cloneElement, isValidElement, useEffect, type ReactElement } from 'react';
+import { useEffect } from 'react';
 
 /**
  * Global tooltips: one layer for the whole app, on desktop and on phones.
@@ -33,12 +33,6 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 /** Props helper: `<button {...tip('Undo', 'Ctrl+Z')}>` (also sets aria-label). */
 export function tip(label: string, kbd?: string, side?: Side) {
   return { 'data-tip': label, 'aria-label': label, ...(kbd ? { 'data-tip-kbd': kbd } : {}), ...(side ? { 'data-tip-side': side } : {}) } as const;
-}
-
-/** Wrapper form for elements you'd rather not spread props onto. */
-export function Tooltip({ content, kbd, side, children }: { content: string; kbd?: string; side?: Side; children: ReactElement<Record<string, unknown>> }) {
-  if (!isValidElement(children)) return children;
-  return cloneElement(children, { 'data-tip': content, ...(kbd ? { 'data-tip-kbd': kbd } : {}), ...(side ? { 'data-tip-side': side } : {}) });
 }
 
 const SHOW_DELAY = 380;

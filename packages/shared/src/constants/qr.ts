@@ -1,4 +1,4 @@
-import type { QrCorner, QrSettings, QrTarget } from '../schemas/events.js';
+import type { QrSettings, QrTarget } from '../schemas/events.js';
 
 /**
  * Corner QR code on the card image, the video and the website. By default it opens the venue in
@@ -32,10 +32,3 @@ export const QR_LABELS: Record<QrTarget, { en: string; hi: string }> = {
 };
 
 export const qrLabel = (target: QrTarget, language: string) => (language === 'hi' || language === 'mr' ? QR_LABELS[target].hi : QR_LABELS[target].en);
-
-/** Box of the QR tile in a `w` × `h` page (same units), `size` wide, `inset` from the edges. */
-export function qrBox(corner: QrCorner, w: number, h: number, size: number, inset: number, tileH = size) {
-  const x = corner.endsWith('l') ? inset : w - size - inset;
-  const y = corner.startsWith('t') ? inset : h - tileH - inset;
-  return { x, y };
-}

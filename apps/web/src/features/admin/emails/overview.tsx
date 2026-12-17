@@ -7,7 +7,7 @@ import { num, Skeleton, StatCard } from '@/features/admin/ui';
 import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { AUTOMATION_PRESETS, CAMPAIGN_PRESETS, type AutomationPreset, type CampaignPreset } from './presets';
-import { TypeDot } from './shared';
+import { TypeDot } from './type-dot';
 
 const rate = (v: number | null) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 

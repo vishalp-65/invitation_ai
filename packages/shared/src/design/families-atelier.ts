@@ -21,6 +21,7 @@ export const WHITE_BLOOMS = ['#FFF9F0', '#E5D5BC', '#5E7D4A', '#E9B949'];
 /** The palette as seen on its light surface (for gold that sits on a cream panel). */
 export const onSurface = (ctx: RecipeCtx): RecipeCtx => ({ ...ctx, p: { ...ctx.p, background: ctx.p.surface } });
 
+/** One art layer in a corner; corner = tl | tr | bl | br (the art is drawn for the top-left). */
 export function corner(asset: string, where: 'tl' | 'tr' | 'bl' | 'br', size: number, colors: string[], opts?: Record<string, string | number | boolean>, inset = 0, opacity = 1): DesignElement {
   const x = where === 'tl' || where === 'bl' ? inset : W - size - inset;
   const y = where === 'tl' || where === 'tr' ? inset : H - size - inset;

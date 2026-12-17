@@ -3,7 +3,7 @@ import { isDarkColor, mix } from './color.js';
 import { ALL_WEDDINGS, couple, DESIGN_FAMILIES, ganesha, goldOn, motif, radial, SACRED, trueGold, WEDDINGS, type Chrome, type DesignFamily } from './families.js';
 import { DESIGN_H, DESIGN_W } from './constants.js';
 import type { DesignElement } from './schema.js';
-import { ATELIER_FAMILIES } from './families-atelier.js';
+import { ATELIER_FAMILIES, corner, WHITE_BLOOMS } from './families-atelier.js';
 import { CELEBRATION_FAMILIES } from './families-celebration.js';
 import { PAINTED_FAMILIES } from './families-painted.js';
 import { OCCASION_FAMILIES } from './families-occasions.js';
@@ -25,14 +25,6 @@ const blooms = (ctx: RecipeCtx, petal?: string): string[] => {
   const p = petal ?? mix(ctx.p.primary, '#FFFFFF', isDarkColor(ctx.p.primary) ? 0.42 : 0.2);
   return [p, mix(p, '#2A1420', 0.35), '#7A9A6B', ctx.p.accent];
 };
-const WHITE_BLOOMS = ['#FFF9F0', '#E5D5BC', '#5E7D4A', '#E9B949'];
-
-/** One art layer in a corner; corner = tl | tr | bl | br (the art is drawn for the top-left). */
-function corner(asset: string, where: 'tl' | 'tr' | 'bl' | 'br', size: number, colors: string[], opts?: Record<string, string | number | boolean>, inset = 0, opacity = 1): DesignElement {
-  const x = where === 'tl' || where === 'bl' ? inset : W - size - inset;
-  const y = where === 'tl' || where === 'tr' ? inset : H - size - inset;
-  return artEl(asset, x, y, size, size, colors, { opts, locked: true, flipX: where === 'tr' || where === 'br', flipY: where === 'bl' || where === 'br', opacity });
-}
 
 /** Bands that put a monogram (A & R) inside a gold hoop. */
 function hoopMonogram(ctx: RecipeCtx, size = 380, asset = 'gold-ring', opts?: Record<string, string | number | boolean>): Band[] {

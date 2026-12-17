@@ -12,7 +12,7 @@ import { failureSummary, uploadPhotos, type UploadStatus } from '@/lib/upload';
 import { LoadError } from '@/components/ui/load-error';
 import { useL } from '@/lib/use-l';
 import { PhotoEditor, type EditablePhoto } from './photo-editor';
-import { useEventMedia } from './use-event-props';
+import { useEventMedia } from './use-event-media';
 
 const MAX = 6;
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];

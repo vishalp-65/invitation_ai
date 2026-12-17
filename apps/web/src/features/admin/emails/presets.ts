@@ -1,5 +1,5 @@
 import type { AudienceSpec, AutomationTrigger, AutomationTriggerConfig } from '@cardai/shared';
-import { EMPTY_MESSAGE, type MessageDraft } from './shared';
+import { EMPTY_MESSAGE, type MessageDraft } from './message-draft';
 
 export interface CampaignPreset {
   id: string;

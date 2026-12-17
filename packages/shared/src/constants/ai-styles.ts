@@ -25,5 +25,3 @@ export const AI_PHOTO_STYLES: readonly AiPhotoStyleInfo[] = [
   { id: 'vintage', label: 'Vintage studio', blurb: 'Old studio portrait, film grain', demo: 'sepia(0.7) contrast(0.95) brightness(1.05)' },
   { id: 'retouch', label: 'Studio retouch', blurb: 'Clean light, natural skin, same photo', demo: 'brightness(1.08) contrast(1.05) saturate(1.1)' },
 ];
-
-export const aiPhotoStyle = (id: string | undefined): AiPhotoStyleInfo => AI_PHOTO_STYLES.find((s) => s.id === id) ?? AI_PHOTO_STYLES[0]!;

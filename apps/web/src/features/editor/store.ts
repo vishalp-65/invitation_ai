@@ -142,11 +142,6 @@ export function currentPage(s: Pick<EditorState, 'doc' | 'page'>): DesignPage | 
   return s.doc?.pages[Math.min(s.page, s.doc.pages.length - 1)] ?? null;
 }
 
-export function selectedElement(s: Pick<EditorState, 'doc' | 'page' | 'selected'>): DesignElement | null {
-  const p = currentPage(s);
-  return p?.elements.find((e) => e.id === s.selected) ?? null;
-}
-
 /** Selected layers that still exist on the current page, in stacking order. */
 export function selectedElements(s: Pick<EditorState, 'doc' | 'page' | 'selection'>): DesignElement[] {
   const ids = new Set(s.selection);

@@ -5,9 +5,6 @@
 export const OTP_CHANNELS = ['email', 'whatsapp'] as const;
 export type OtpChannel = (typeof OTP_CHANNELS)[number];
 
-/** Digits in every sign-in, deletion and admin code. */
-export const OTP_LENGTH = 6;
-
 /**
  * A mobile number as typed by a person, in E.164, or null. Indian numbers are the default:
  * `98765 43210`, `098765 43210`, `91 98765 43210` and `+91-98765-43210` all give `+919876543210`.

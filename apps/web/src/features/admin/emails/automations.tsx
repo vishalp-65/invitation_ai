@@ -24,28 +24,16 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { ago, Badge, Empty, num, pct, Segmented, Skeleton, Table, Toggle } from '@/features/admin/ui';
 import { api } from '@/lib/api';
 import { AUTOMATION_PRESETS, type AutomationPreset } from './presets';
-import {
-  AudiencePicker,
-  ChannelPicker,
-  audienceDraftFrom,
-  audienceJson,
-  call,
-  DEFAULT_AUDIENCE,
-  EMPTY_MESSAGE,
-  Group,
-  LivePreview,
-  messageFrom,
-  messageJson,
-  messageValid,
-  MessageFields,
-  TypeDot,
-  TestRecipientsInput,
-  TypePicker,
-  useTestRecipients,
-  type AudienceDraft,
-  type Locale,
-  type MessageDraft,
-} from './shared';
+import { call } from '@/features/admin/call';
+import { AudiencePicker, audienceDraftFrom, audienceJson, DEFAULT_AUDIENCE, type AudienceDraft } from './audience-picker';
+import { ChannelPicker } from './channel-picker';
+import { Group } from './group';
+import { LivePreview } from './mail-preview';
+import { EMPTY_MESSAGE, messageFrom, messageJson, messageValid, type Locale, type MessageDraft } from './message-draft';
+import { MessageFields } from './message-fields';
+import { TestRecipientsInput, useTestRecipients } from './test-recipients';
+import { TypeDot } from './type-dot';
+import { TypePicker } from './type-picker';
 
 interface CouponLite {
   code: string;

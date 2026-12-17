@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { r3 } from './round';
 import { rng, type ArtProps } from './Ornaments';
+import { svg } from './svg';
 import { useSvgId } from './svg-ids';
 
 /**
@@ -8,12 +9,6 @@ import { useSvgId } from './svg-ids';
  * a palace arch with pillars, gold filigree corners, a geometric frame, a gold hoop,
  * satin bow, royal umbrella (chhatri), hanging marigold strings and function icons.
  */
-
-const svg = (w: number, h: number, vb: string, children: ReactNode, par = 'xMidYMid meet') => (
-  <svg width={w} height={h} viewBox={vb} preserveAspectRatio={par} style={{ display: 'block', overflow: 'visible' }}>
-    {children}
-  </svg>
-);
 
 function Gold({ id, c, dir = 'diag' }: { id: string; c: string; dir?: 'diag' | 'h' }) {
   return (
@@ -26,8 +21,6 @@ function Gold({ id, c, dir = 'diag' }: { id: string; c: string; dir?: 'diag' | '
 }
 
 // ------------------------------------------------------------------ arch panels
-
-export const ARCH_SHAPES = ['scallop', 'mughal', 'dome', 'oval', 'rect'] as const;
 
 type Pt = [number, number];
 const cubic = (p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt => {

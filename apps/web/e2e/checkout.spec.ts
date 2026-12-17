@@ -120,7 +120,7 @@ test('a price that changed is shown before anyone pays it', async ({ page }) => 
   const app = await open(page, {
     api: {
       'GET /offers/active': () => ({
-        body: { products: priceProducts(raised ? { combo: { pricePaise: now } } : {}, null), sale: null, announcements: [], designs: EMPTY_DESIGN_VISIBILITY },
+        body: { products: priceProducts(raised ? { combo: { pricePaise: now, mrpPaise: null } } : {}, null), sale: null, announcements: [], designs: EMPTY_DESIGN_VISIBILITY },
       }),
       'POST /payments/orders': () => {
         raised = true;

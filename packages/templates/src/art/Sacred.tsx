@@ -1,18 +1,13 @@
 import type { ReactNode } from 'react';
 import { r3 } from './round';
 import type { ArtProps } from './Ornaments';
+import { svg } from './svg';
 import { useSvgId } from './svg-ids';
 
 /**
  * Indian festive and sacred art for the layered designs: kalash, temple bells, rangoli/kolam/
  * alpona, bandhanwar, lotus, peacock, decorated elephant, home, diya row, doves.
  */
-
-const svg = (w: number, h: number, vb: string, children: ReactNode, par = 'xMidYMid meet') => (
-  <svg width={w} height={h} viewBox={vb} preserveAspectRatio={par} style={{ display: 'block', overflow: 'visible' }}>
-    {children}
-  </svg>
-);
 
 function Metal({ id, c }: { id: string; c: string }) {
   return (

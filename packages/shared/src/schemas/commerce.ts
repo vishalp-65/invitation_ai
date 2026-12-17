@@ -46,10 +46,6 @@ export const presignUploadSchema = z.object({
 });
 export type PresignUploadInput = z.infer<typeof presignUploadSchema>;
 
-export const completeUploadSchema = z.object({
-  assetId: z.uuid(),
-});
-
 export interface MediaAssetDto {
   id: string;
   kind: string;

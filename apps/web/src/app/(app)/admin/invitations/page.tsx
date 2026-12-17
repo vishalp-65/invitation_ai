@@ -54,7 +54,7 @@ export default function AdminInvitationsPage() {
   const sp = useSearchParams();
   const [q, setQ] = useState(sp.get('q') ?? '');
   const [open, setOpen] = useState<string | null>(sp.get('open'));
-  const [debounced, setDebounced] = useState('');
+  const [debounced, setDebounced] = useState(q.trim());
   const [page, setPage] = useState(1);
   const [suspending, setSuspending] = useState<Invitation | null>(null);
 

@@ -1,5 +1,4 @@
-import { decorSchema, getLanguage, type Decor, type InviteProps, type LayoutId } from '@cardai/shared';
-import { inkOn } from '../utils/color';
+import { decorSchema, getLanguage, readableOn, type Decor, type InviteProps, type LayoutId } from '@cardai/shared';
 
 export interface Skin {
   layout: LayoutId;
@@ -52,9 +51,9 @@ export function skinFor(props: InviteProps): Skin {
   const decor = decorSchema.parse(theme.decor ?? {});
   const textBg = rules.panel || rules.surfaceFrame ? p.surface : p.background;
   const onSurface = rules.panel || rules.surfaceFrame;
-  const ink = inkOn(textBg, onSurface ? [p.text, p.primary, p.background] : [p.text]);
-  const accent = inkOn(textBg, onSurface ? [p.primary, p.background, p.accent, ink] : [p.primary, p.accent, ink]);
-  const muted = inkOn(textBg, [p.muted, ink]);
+  const ink = readableOn(textBg, onSurface ? [p.text, p.primary, p.background] : [p.text]);
+  const accent = readableOn(textBg, onSurface ? [p.primary, p.background, p.accent, ink] : [p.primary, p.accent, ink]);
+  const muted = readableOn(textBg, [p.muted, ink]);
   const latin = getLanguage(props.language).script === 'Latn';
 
   // Make room for ornaments so they never sit under text.

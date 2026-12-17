@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { r3 } from './round';
+import { svg } from './svg';
 import { useSvgId } from './svg-ids';
 
 /**
@@ -25,12 +26,6 @@ export function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-const svg = (w: number, h: number, vb: string, children: ReactNode, par = 'xMidYMid meet') => (
-  <svg width={w} height={h} viewBox={vb} preserveAspectRatio={par} style={{ display: 'block', overflow: 'visible' }}>
-    {children}
-  </svg>
-);
 
 function GoldGrad({ id, c }: { id: string; c: string }) {
   return (

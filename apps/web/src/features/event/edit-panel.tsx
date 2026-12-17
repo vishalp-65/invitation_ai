@@ -21,7 +21,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { useTemplates } from '@/lib/template-hooks';
-import { useEventMedia } from './use-event-props';
+import { useEventMedia } from './use-event-media';
 import { failureSummary, uploadPhotos } from '@/lib/upload';
 import { CardDetailsPanel } from './card-details-panel';
 import { EventDesignPreview } from './design-preview';

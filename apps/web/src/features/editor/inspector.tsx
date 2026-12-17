@@ -81,7 +81,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { api, ApiError } from '@/lib/api';
 import { tip } from '@/components/ui/tooltip';
 import { ColorPicker, NumberField, Section, Seg, Slider, useOnVisible } from './controls';

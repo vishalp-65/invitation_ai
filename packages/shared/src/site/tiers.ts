@@ -182,9 +182,6 @@ export const DESIGN_TIER: Record<SiteDesignId, SiteTier> = {
   chandni: 'premium',
 };
 
-/** Royale-only page features (beyond sections). */
-export const ROYALE_EXTRAS = ['audience', 'alt-language', 'password', 'guest-stay'] as const;
-
 /** Days the site stays online after the last function. */
 export const SITE_LIFETIME_DAYS: Record<SiteTier, number> = { free: 15, premium: 365, royale: 730 };
 export const SITE_EXTRA_YEAR_DAYS = 365;

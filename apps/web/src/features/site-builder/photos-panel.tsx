@@ -4,7 +4,7 @@ import { getSiteDesign, type EventDto, type SiteDoc, type SiteSectionOf } from '
 import { clsx } from 'clsx';
 import { EventPhotos } from '@/features/event/event-photos';
 import { PhotoBgForEvent } from '@/features/event/photo-bg-settings';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { useL } from '@/lib/use-l';
 
 type Frame = NonNullable<SiteSectionOf<'hero'>['photoFrame']>;

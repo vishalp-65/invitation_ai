@@ -43,7 +43,7 @@ import { useBrowserDesignFonts } from '@/components/design/design-view';
 import { Dialog } from '@/components/ui/dialog';
 import { InvitationLoadError } from '@/features/event/invitation-load-error';
 import { tip } from '@/components/ui/tooltip';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { api, ApiError } from '@/lib/api';
 import { useEvent, useMe, qk } from '@/lib/hooks';
 import { useTemplate, useTemplates } from '@/lib/template-hooks';

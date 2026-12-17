@@ -4,7 +4,7 @@ import { buildDesign, type DesignData, type DesignDoc, type EventDto } from '@ca
 import { useMemo } from 'react';
 import { qrOnCover, useDesignData } from '@/features/editor/use-event-data';
 import { useTemplate } from '@/lib/template-hooks';
-import { useEventMedia } from './use-event-props';
+import { useEventMedia } from './use-event-media';
 
 /**
  * What an invitation's card or video draws: the design as the editor saved it (or the template's

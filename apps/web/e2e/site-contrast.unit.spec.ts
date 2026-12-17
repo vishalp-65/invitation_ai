@@ -1,6 +1,6 @@
-import { SITE_DESIGNS, type SiteDoc, type Theme } from '@cardai/shared';
+import { contrast, SITE_DESIGNS, type SiteDoc, type Theme } from '@cardai/shared';
 import { expect, test } from '@playwright/test';
-import { bandVars, contrast, siteVars } from '../src/features/site/theme';
+import { bandVars, siteVars } from '../src/features/site/theme';
 
 const FONTS = { display: 'a', body: 'b' };
 

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { mix } from '../utils/color';
 import { rng, type ArtProps } from './Ornaments';
+import { svg } from './svg';
 import { PaintFilter, useSvgId } from './svg-ids';
 
 /**
@@ -7,19 +8,6 @@ import { PaintFilter, useSvgId } from './svg-ids';
  * invitation suites: watercolour butterflies, gold-leaf flecks, soft paint washes and
  * gold lace bands. All recolour from the element's colour slots.
  */
-
-const svg = (w: number, h: number, vb: string, children: ReactNode, par = 'xMidYMid meet') => (
-  <svg width={w} height={h} viewBox={vb} preserveAspectRatio={par} style={{ display: 'block', overflow: 'visible' }}>
-    {children}
-  </svg>
-);
-
-function mix(a: string, b: string, t: number): string {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const x = p(a);
-  const y = p(b);
-  return `#${x.map((v, i) => Math.round(v + (y[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
-}
 
 // ------------------------------------------------------------------ butterfly
 

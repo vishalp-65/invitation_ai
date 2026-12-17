@@ -51,9 +51,13 @@ import { api } from '@/lib/api';
 import { copyText } from '@/lib/copy-text';
 import { qk, useEvent } from '@/lib/hooks';
 import { useTemplate } from '@/lib/template-hooks';
-import { AiPanel, LivePanel, LookPanel, SharePanel } from './panels';
+import { AiPanel } from './ai-panel';
+import { DesignPanel } from './design-panel';
+import { LivePanel } from './live-panel';
+import { SharePanel } from './share-panel';
+import { StylePanel } from './style-panel';
 import { PublishCard } from './publish-card';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { PhotosPanel } from './photos-panel';
 import { LayoutPanel } from './layout-panel';
 import { QrSettingsCard } from '@/features/event/qr-settings';
@@ -449,7 +453,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
               </p>
             </div>
           )}
-          <LookPanel part="design" doc={doc} tier={tier} setDoc={setDoc} palette={{ primary: palette.primary, accent: palette.accent, background: palette.background }} eventType={event.type} community={event.community} cardDesign={cardTemplate?.design} ctx={ctx} />
+          <DesignPanel doc={doc} tier={tier} setDoc={setDoc} eventType={event.type} community={event.community} cardDesign={cardTemplate?.design} ctx={ctx} />
           {/* Layout designs (chat, boarding pass…): their own words, photos, colours and fonts. */}
           <LayoutPanel doc={doc} setDoc={setDoc} ctx={ctx} language={event.language} photoUrls={(previewData.media.photos ?? []).map((u, i) => thumbs[event.settings.photoAssetIds[i] ?? ''] ?? u)} />
           <Button onClick={() => setTab('photos')} className="self-end">
@@ -519,7 +523,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
             />
           </>
         ))}
-      {tab === 'style' && <LookPanel part="style" doc={doc} tier={tier} setDoc={setDoc} palette={{ primary: palette.primary, accent: palette.accent, background: palette.background }} eventType={event.type} community={event.community} cardDesign={cardTemplate?.design} ctx={ctx} />}
+      {tab === 'style' && <StylePanel doc={doc} tier={tier} setDoc={setDoc} palette={{ primary: palette.primary, accent: palette.accent, background: palette.background }} />}
       {tab === 'publish' && (
         <>
           <PublishCard published={event.status === 'published'} liveUrl={liveUrl} slug={event.slug} title={event.title} onPublish={() => publish.mutate()} publishing={publish.isPending} />

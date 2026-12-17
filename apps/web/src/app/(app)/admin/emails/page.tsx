@@ -24,33 +24,19 @@ import { DateTimePicker } from '@/components/ui/time-picker';
 import { Automations } from '@/features/admin/emails/automations';
 import { Overview } from '@/features/admin/emails/overview';
 import { CAMPAIGN_PRESETS, type AutomationPreset, type CampaignPreset } from '@/features/admin/emails/presets';
-import {
-  AudiencePicker,
-  ChannelPicker,
-  audienceDraftFrom,
-  audienceJson,
-  call,
-  DEFAULT_AUDIENCE,
-  EMPTY_MESSAGE,
-  Group,
-  LivePreview,
-  MailFrame,
-  messageFrom,
-  messageJson,
-  messageValid,
-  MessageFields,
-  TypeDot,
-  TestRecipientsInput,
-  TypePicker,
-  useDebounced,
-  useTestRecipients,
-  type AudienceDraft,
-  type Locale,
-  type MessageDraft,
-  type Rendered,
-} from '@/features/admin/emails/shared';
+import { call } from '@/features/admin/call';
+import { AudiencePicker, audienceDraftFrom, audienceJson, DEFAULT_AUDIENCE, type AudienceDraft } from '@/features/admin/emails/audience-picker';
+import { ChannelPicker } from '@/features/admin/emails/channel-picker';
+import { Group } from '@/features/admin/emails/group';
+import { LivePreview, MailFrame, type Rendered } from '@/features/admin/emails/mail-preview';
+import { EMPTY_MESSAGE, messageFrom, messageJson, messageValid, type Locale, type MessageDraft } from '@/features/admin/emails/message-draft';
+import { MessageFields } from '@/features/admin/emails/message-fields';
+import { TestRecipientsInput, useTestRecipients } from '@/features/admin/emails/test-recipients';
+import { TypeDot } from '@/features/admin/emails/type-dot';
+import { TypePicker } from '@/features/admin/emails/type-picker';
 import { Badge, dateTime, Empty, fromLocalInput, num, PageHeader, pct, Segmented, shortDate, Skeleton, statusWord, Table, toLocalInput } from '@/features/admin/ui';
 import { api } from '@/lib/api';
+import { useDebounced } from '@/lib/use-debounced';
 import { confirmDialog } from '@/components/ui/confirm';
 
 type Tab = 'overview' | 'campaigns' | 'automations' | 'templates' | 'suppressions';

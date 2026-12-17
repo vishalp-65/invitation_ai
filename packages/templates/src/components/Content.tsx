@@ -1,8 +1,7 @@
-import type { InviteFunction, InviteProps } from '@cardai/shared';
+import { isDarkColor, type InviteFunction, type InviteProps } from '@cardai/shared';
 import type { CSSProperties, ReactNode } from 'react';
 import { Img } from 'remotion';
 import type { Skin } from '../layouts/skin';
-import { isDark } from '../utils/color';
 import { Couple } from '../art/Couple';
 import { DiyaArt } from '../art/Diya';
 import { Ganesha } from '../art/Ganesha';
@@ -104,8 +103,8 @@ export function HeroArt({ props, skin, u, scale = 1 }: { props: InviteProps; ski
     return <Couple style={d.coupleStyle} attire={d.attire} ink={skin.accent} wash={theme.palette.accent} size={44 * u * scale} />;
   }
   // Gold reads as gold on dark grounds; on cream/ivory a deeper antique gold keeps contrast.
-  const gold = isDark(skin.textBg) ? theme.palette.primary : '#A8741A';
-  if (d.art === 'ganesha') return <Ganesha color={gold} glow={theme.palette.accent} size={24 * u * scale} light={!isDark(skin.textBg)} />;
+  const gold = isDarkColor(skin.textBg) ? theme.palette.primary : '#A8741A';
+  if (d.art === 'ganesha') return <Ganesha color={gold} glow={theme.palette.accent} size={24 * u * scale} light={!isDarkColor(skin.textBg)} />;
   if (d.art === 'diya') return <DiyaArt size={40 * u * scale} gold={gold} />;
   if (skin.layout === 'photo-frame') return <PhotoArch photo={props.photos[0]} names={names} skin={skin} u={u * scale} />;
   if (skin.layout === 'monogram') return <MonogramSeal names={names} skin={skin} u={u * scale} />;

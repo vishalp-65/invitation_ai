@@ -21,7 +21,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { qk } from '@/lib/hooks';
 import { useL } from '@/lib/use-l';
-import { useEventMedia } from '@/features/event/use-event-props';
+import { useEventMedia } from '@/features/event/use-event-media';
 import { RangeInput } from '@/components/design-controls/range';
 
 const GRID: PhotoBgPosition[] = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];

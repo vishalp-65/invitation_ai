@@ -10,28 +10,20 @@ import {
 } from '@cardai/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Crown, Link2, Loader2, Share2, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api';
 import { copyText } from '@/lib/copy-text';
 import { useMe, qk } from '@/lib/hooks';
+import { useDebounced } from '@/lib/use-debounced';
 
 interface AliasCheck {
   alias: string;
   available: boolean;
   reason: string | null;
   suggestions: string[];
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
 }
 
 const hostOf = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/[^/]*$/, '');

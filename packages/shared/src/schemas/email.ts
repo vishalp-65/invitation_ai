@@ -17,15 +17,6 @@ import { emailSchema } from './common.js';
 // ---------- Offer / announcement email campaigns ----------
 
 export const EMAIL_AUDIENCES = ['all', 'paid', 'never_paid', 'inactive_30d', 'designers'] as const;
-export type EmailAudience = (typeof EMAIL_AUDIENCES)[number];
-
-export const EMAIL_AUDIENCE_LABELS: Record<EmailAudience, string> = {
-  all: 'Everyone subscribed',
-  paid: 'Paying customers',
-  never_paid: 'Never purchased',
-  inactive_30d: 'Inactive for 30+ days',
-  designers: 'Marketplace designers',
-};
 
 export const EMAIL_CAMPAIGN_STATUSES = ['draft', 'scheduled', 'sending', 'sent', 'failed'] as const;
 export type EmailCampaignStatus = (typeof EMAIL_CAMPAIGN_STATUSES)[number];

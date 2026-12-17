@@ -1,4 +1,4 @@
-import { getLanguage, type Language, type LanguageCode } from '@cardai/shared';
+import type { LanguageCode } from '@cardai/shared';
 
 /**
  * Landing pages per card language at /invitation-maker/<slug>. The page's wording samples come from the
@@ -195,5 +195,3 @@ export const LANGUAGE_PAGES: LanguagePage[] = [
 export const languagePageBySlug = (slug: string) => LANGUAGE_PAGES.find((l) => l.slug === slug);
 
 export const languageHref = (slug: string) => `/invitation-maker/${slug}`;
-
-export const languageOf = (p: LanguagePage): Language => getLanguage(p.code);
