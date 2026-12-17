@@ -80,7 +80,7 @@ export function FollowUpsCard({ event }: { event: EventDto }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-primary">
           <BellRing className="size-5" strokeWidth={1.6} aria-hidden />
         </span>
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

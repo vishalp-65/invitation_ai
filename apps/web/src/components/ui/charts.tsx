@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 
 /**
  * Small hand-rolled SVG charts. One measure per chart (never two y-axes), a single hue that
- * follows the theme (`--color-primary`), recessive grid, hover and keyboard tooltips. Text is drawn
+ * follows the theme (`--color-rani`), recessive grid, hover and keyboard tooltips. Text is drawn
  * at real pixel size (12px) whatever the width of the card. Figures, bars and rings: `./stats`.
  */
 
@@ -112,8 +112,8 @@ export function TrendChart({
       >
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--color-rani)" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="var(--color-rani)" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
@@ -134,8 +134,8 @@ export function TrendChart({
         {kind === 'area' ? (
           <>
             <path d={area} fill={`url(#${gid})`} />
-            <path d={line} fill="none" stroke="var(--color-primary)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-            {data.length === 1 && <circle cx={x(0)} cy={y(data[0]!.value)} r={4} fill="var(--color-primary)" />}
+            <path d={line} fill="none" stroke="var(--color-rani)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            {data.length === 1 && <circle cx={x(0)} cy={y(data[0]!.value)} r={4} fill="var(--color-rani)" />}
           </>
         ) : (
           data.map((d, i) => {
@@ -149,7 +149,7 @@ export function TrendChart({
               <path
                 key={d.day}
                 d={`M${x0},${base}V${top + c}Q${x0},${top} ${x0 + c},${top}H${x0 + barW - c}Q${x0 + barW},${top} ${x0 + barW},${top + c}V${base}Z`}
-                fill="var(--color-primary)"
+                fill="var(--color-rani)"
                 opacity={h && hover !== i ? 0.4 : 1}
                 className="transition-opacity duration-150"
               />
@@ -159,7 +159,7 @@ export function TrendChart({
         {h && hover !== null && kind === 'area' && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={PAD.t + ih} stroke="var(--color-ink)" strokeOpacity={0.3} />
-            <circle cx={x(hover)} cy={y(h.value)} r={5} fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth={2} />
+            <circle cx={x(hover)} cy={y(h.value)} r={5} fill="var(--color-rani)" stroke="var(--color-surface)" strokeWidth={2} />
           </g>
         )}
       </svg>
@@ -197,7 +197,7 @@ export function BarList({ items, format = (v) => String(v), empty = 'No data yet
             <span className="shrink-0 font-medium tabular-nums">{format(i.value)}</span>
           </div>
           <div className="h-1.5 overflow-clip rounded-full bg-ink/[0.07]" aria-hidden>
-            {i.value > 0 && <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(1.5, (i.value / max) * 100)}%` }} />}
+            {i.value > 0 && <div className="h-full rounded-full bg-rani transition-[width] duration-500" style={{ width: `${Math.max(1.5, (i.value / max) * 100)}%` }} />}
           </div>
         </li>
       ))}
@@ -224,7 +224,7 @@ export function Funnel({ steps }: { steps: Array<{ key: string; label: string; c
               </span>
             </div>
             <div className="h-2.5 overflow-clip rounded-[3px] bg-ink/[0.07]" aria-hidden>
-              {s.count > 0 && <div className="h-full rounded-[3px] bg-primary transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(share, 1))}%` }} />}
+              {s.count > 0 && <div className="h-full rounded-[3px] bg-rani transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(share, 1))}%` }} />}
             </div>
             {i > 0 && prev > 0 && (
               <p className="mt-1.5 text-xs text-ink-soft">
@@ -241,7 +241,7 @@ export function Funnel({ steps }: { steps: Array<{ key: string; label: string; c
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const hourLabel = (h: number) => (h === 0 ? '12 am' : h < 12 ? `${h} am` : h === 12 ? '12 pm' : `${h - 12} pm`);
-const heat = (share: number) => (share > 0 ? `color-mix(in oklab, var(--color-primary) ${Math.round(12 + share * 88)}%, var(--color-surface))` : 'color-mix(in srgb, var(--color-ink) 5%, transparent)');
+const heat = (share: number) => (share > 0 ? `color-mix(in oklab, var(--color-rani) ${Math.round(12 + share * 88)}%, var(--color-surface))` : 'color-mix(in srgb, var(--color-ink) 5%, transparent)');
 
 /** When visitors come: day of week × hour (IST). One hue, light to dark. */
 export function Heatmap({ cells }: { cells: Array<{ dow: number; hour: number; count: number }> }) {

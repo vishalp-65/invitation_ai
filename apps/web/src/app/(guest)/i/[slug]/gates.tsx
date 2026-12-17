@@ -36,7 +36,7 @@ export function LockedSite({ slug, site, words }: { slug: string; site: LockedSi
   }
 
   return (
-    <main id="main" lang={site.language} className="grid min-h-svh place-items-center bg-[#083b52] px-6 py-16 text-center text-white">
+    <main id="main" lang={site.language} className="grid min-h-svh place-items-center bg-[#470a2b] px-6 py-16 text-center text-white">
       <div className="w-full max-w-sm">
         {site.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -67,7 +67,7 @@ export function LockedSite({ slug, site, words }: { slug: string; site: LockedSi
                 {error}
               </p>
             )}
-            <button type="submit" disabled={busy} className="h-12 rounded-lg bg-[#F2A900] font-semibold text-[#083b52] disabled:opacity-60">
+            <button type="submit" disabled={busy} className="h-12 rounded-lg bg-[#F2A900] font-semibold text-[#470a2b] disabled:opacity-60">
               {t('Open invitation', 'निमंत्रण खोलें')}
             </button>
           </form>
@@ -81,10 +81,10 @@ export function LockedSite({ slug, site, words }: { slug: string; site: LockedSi
 export function ExpiredSite({ language, words }: { language: string; words?: SiteWords | null }) {
   const t = siteT(language, words);
   return (
-    <main id="main" lang={language} dir={language === 'ur' ? 'rtl' : undefined} className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#083b52]">
+    <main id="main" lang={language} dir={language === 'ur' ? 'rtl' : undefined} className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#470a2b]">
       <div className="max-w-sm">
         <h1 className="text-3xl">{t('This invitation is no longer online', 'यह निमंत्रण अब ऑनलाइन नहीं है')}</h1>
-        <p className="mt-3 text-[#083b52]/75">{t('The celebration has passed. Thank you for being part of it.', 'समारोह संपन्न हो चुका है। इसमें शामिल होने के लिए धन्यवाद।')}</p>
+        <p className="mt-3 text-[#470a2b]/75">{t('The celebration has passed. Thank you for being part of it.', 'समारोह संपन्न हो चुका है। इसमें शामिल होने के लिए धन्यवाद।')}</p>
         <a href="/" className="mt-6 inline-block font-semibold underline underline-offset-4">
           {t('Make your own invitation', 'अपना निमंत्रण बनाएँ')}
         </a>

@@ -48,8 +48,8 @@ export function StudioLiveRsvp({ hi }: { hi: boolean }) {
       <Frame>
         <div className="mb-10 sm:mb-16 lg:mb-20 lg:w-2/3">
           <div className="mb-6 flex items-center gap-4">
-            <span className="flex items-center gap-2 rounded-full bg-gold/10 px-3 py-1 font-mono text-xs text-gold">
-              <span className="size-2 animate-pulse rounded-full bg-gold" />
+            <span className="flex items-center gap-2 rounded-full bg-rani/10 px-3 py-1 font-mono text-xs text-rani">
+              <span className="size-2 animate-pulse rounded-full bg-rani" />
               LIVE
             </span>
             <IstClock />

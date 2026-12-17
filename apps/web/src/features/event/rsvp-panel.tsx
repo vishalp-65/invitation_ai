@@ -127,7 +127,7 @@ export function RsvpPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: ()
       <section className="overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
         {rows && rows.length === 0 && (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+            <span className="grid size-11 place-items-center rounded-full bg-ink/[0.07] text-primary">
               <MessageSquareReply className="size-5" strokeWidth={1.6} aria-hidden />
             </span>
             <p className="mt-4 text-lg">{tr('emptyTitle')}</p>

@@ -13,7 +13,7 @@ import { reveal } from './reveal';
 const ROTATE_MS = 8000;
 
 /**
- * Inverted band (deep peacock ground, same in both themes): one occasion at a time with sample wording on the left and the real
+ * Inverted band (black ground, same in both themes): one occasion at a time with sample wording on the left and the real
  * design on the right. Sample wording, not testimonials.
  */
 export function StudioOccasions({ hi }: { hi: boolean }) {

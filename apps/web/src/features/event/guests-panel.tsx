@@ -271,7 +271,7 @@ export function GuestsPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: 
 
         {guests && guests.length === 0 && (
           <div className="flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-ink/20 px-6 py-12 text-center">
-            <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+            <span className="grid size-11 place-items-center rounded-full bg-ink/[0.07] text-primary">
               <Users className="size-5" strokeWidth={1.6} aria-hidden />
             </span>
             <p className="mt-4 text-lg">{t('emptyTitle')}</p>

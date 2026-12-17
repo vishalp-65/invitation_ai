@@ -23,7 +23,7 @@ export function Logo({
       className={clsx('flex shrink-0 items-center gap-2', className)}
       aria-label={`${BRAND.name} home`}
     >
-      <LogoMark className="size-7" />
+      <LogoMark className="size-7" tone={tone} />
       {!compact && (
         <Wordmark className={clsx('h-[22px] w-auto', tone === 'light' ? 'text-white' : 'text-ink')} />
       )}
@@ -49,30 +49,32 @@ export function Wordmark({ className = '' }: { className?: string }) {
 
 /**
  * Noyta mark: an ogee doorway arch drawn as the "n", with a diya flame lit inside (an invitation at
- * your door). A peacock tile in both themes. Static copies live in /public/brand.
+ * your door). A black tile on light pages, a white one on dark pages and media (`tone="light"`). Static copies live in /public/brand.
  */
 export function LogoMark({
   className = '',
+  tone = 'dark',
 }: {
   className?: string;
+  tone?: 'dark' | 'light';
 }) {
   const gid = `nf${useId().replace(/:/g, '')}`;
   return (
     <svg viewBox="0 0 64 64" className={clsx('shrink-0', className)} aria-hidden>
       <defs>
         <linearGradient id={gid} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#F59E0B" />
-          <stop offset="1" stopColor="#FFE08A" />
+          <stop offset="0" stopColor="#E07B00" />
+          <stop offset="1" stopColor="#F8B62B" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="14" fill="#00628C" />
+      <rect width="64" height="64" rx="14" fill={tone === 'light' ? '#ffffff' : 'var(--color-primary)'} />
       <path
         d={ARCH}
         fill="none"
         strokeWidth="6.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        stroke="#F5F8F9"
+        stroke={tone === 'light' ? '#0a0a0a' : 'var(--color-on-primary)'}
       />
       <path d={FLAME} fill={`url(#${gid})`} />
     </svg>

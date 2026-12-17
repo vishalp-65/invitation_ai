@@ -514,7 +514,7 @@ export function Editor({ eventId }: { eventId: string }) {
                 aria-pressed={tool === t.id}
                 data-tip={te(`hint_${t.id}`)}
                 data-tip-side="right"
-                className="relative flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent py-2.5 text-center text-[0.6875rem] leading-tight [&:lang(ml)]:text-[0.625rem] [&:lang(ta)]:text-[0.625rem] text-ink-soft [overflow-wrap:anywhere] transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:bg-primary/12 aria-pressed:text-primary"
+                className="relative flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent py-2.5 text-center text-[0.6875rem] leading-tight [&:lang(ml)]:text-[0.625rem] [&:lang(ta)]:text-[0.625rem] text-ink-soft [overflow-wrap:anywhere] transition-colors duration-100 hover:border-ink/10 hover:text-ink aria-pressed:bg-ink/[0.07] aria-pressed:text-primary"
               >
                 <span aria-hidden className={clsx('absolute -left-1 bottom-2 top-2 w-[2px] bg-primary transition-transform duration-300 ease-[var(--ease-out-quint)]', tool === t.id ? 'scale-y-100' : 'scale-y-0')} />
                 <t.icon className="size-5" strokeWidth={1.6} />

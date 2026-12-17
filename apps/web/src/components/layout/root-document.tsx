@@ -62,8 +62,8 @@ export const rootMetadata: Metadata = {
 
 export const rootViewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F5F8F9' },
-    { media: '(prefers-color-scheme: dark)', color: '#0D161A' },
+    { media: '(prefers-color-scheme: light)', color: '#FAFAFA' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
   // Tells browsers with forced "dark mode for websites" (Samsung Internet, Chrome auto-dark) that
   // the site handles dark itself, so they don't invert our light theme or the templates.

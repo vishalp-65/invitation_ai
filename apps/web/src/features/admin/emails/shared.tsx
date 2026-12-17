@@ -210,7 +210,7 @@ export function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-export const TONE_COLOR = { accent: '#00628c', info: '#3c64c8', good: '#2c8a57', warn: '#b07415', bad: '#c23b33' } as const;
+export const TONE_COLOR = { accent: '#c2186f', info: '#3c64c8', good: '#2c8a57', warn: '#b07415', bad: '#c23b33' } as const;
 
 export function TypeDot({ type, className }: { type: NotificationType; className?: string }) {
   return <span aria-hidden className={clsx('inline-block size-2 shrink-0 rounded-full', className)} style={{ background: TONE_COLOR[NOTIFICATION_TYPE_INFO[type].tone] }} />;
@@ -251,7 +251,7 @@ export function MailFrame({
   to?: string;
 }) {
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
-  const seg = (on: boolean) => clsx('grid h-8 min-w-8 place-items-center rounded-[var(--radius-control)] px-2 text-[0.75rem] transition-colors', on ? 'bg-primary/12 text-primary' : 'text-ink-soft hover:text-ink');
+  const seg = (on: boolean) => clsx('grid h-8 min-w-8 place-items-center rounded-[var(--radius-control)] px-2 text-[0.75rem] transition-colors', on ? 'bg-ink/[0.07] text-primary' : 'text-ink-soft hover:text-ink');
   return (
     <div className="flex w-full min-w-0 flex-col rounded-[var(--radius-card)] border border-ink/10 bg-surface xl:sticky xl:top-4 xl:self-start">
       <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-2.5">

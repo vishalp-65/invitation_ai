@@ -70,15 +70,15 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
       aria-label={upcoming ? 'Up next' : 'Continue your invitation'}
       className="mt-6 grid overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface md:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_minmax(0,22rem)] xl:grid-rows-[auto_1fr]"
     >
-      <div className="hidden flex-col justify-center border-r border-ink/10 bg-primary/[0.06] p-4 md:row-span-2 md:flex">
+      <div className="hidden flex-col justify-center border-r border-ink/10 bg-ink/[0.03] p-4 md:row-span-2 md:flex">
         <Thumb e={e} output={output} className="rounded-t-[var(--radius-control)]" />
         <OutputSwitch value={output} onChange={setOutput} title={e.title} className="overflow-clip rounded-b-[var(--radius-control)] border border-t-0 border-ink/10 bg-surface" />
       </div>
       <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-6 md:pb-0">
         <div className="flex items-start justify-between gap-4 sm:gap-6">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-gold">
-              <span className={clsx('size-1.5 rounded-full bg-gold', upcoming && 'animate-pulse')} aria-hidden />
+            <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-rani">
+              <span className={clsx('size-1.5 rounded-full bg-rani', upcoming && 'animate-pulse')} aria-hidden />
               {upcoming ? 'Up next' : 'Pick up where you left off'}
             </p>
             <h2 className="mt-2 line-clamp-2 text-xl leading-tight sm:text-2xl" lang={e.language}>
@@ -90,7 +90,7 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
             </p>
           </div>
           {d !== null && (
-            <div className="shrink-0 rounded-[var(--radius-card)] bg-primary/10 px-4 py-3 text-center text-primary">
+            <div className="shrink-0 rounded-[var(--radius-card)] bg-primary px-4 py-3 text-center text-on-primary">
               <p className={clsx('font-display font-medium leading-none', d === 0 ? 'text-xl sm:text-2xl' : 'text-3xl sm:text-4xl')}>
                 {d === 0 ? 'Today' : d}
               </p>
@@ -146,8 +146,8 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
         </div>
         <ProgressBar className="mt-3" value={doneCount} max={steps.length} label="Invitation progress" />
         {next && (
-          <div className="mt-4 rounded-[var(--radius-control)] bg-primary/10 p-4">
-            <p className="text-[0.8125rem] font-medium text-primary">Next step</p>
+          <div className="mt-4 rounded-[var(--radius-control)] bg-rani/[0.08] p-4">
+            <p className="text-[0.8125rem] font-medium text-rani">Next step</p>
             <p className="mt-1 text-sm font-medium">{next.label}</p>
             <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink-soft">{next.hint}</p>
             {next.external ? (
@@ -155,7 +155,7 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
                 href={next.href}
                 target="_blank"
                 rel="noopener"
-                className="press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-surface px-4 text-[0.8125rem] font-medium hover:border-primary"
+                className="press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-4 text-[0.8125rem] font-medium hover:border-primary"
               >
                 <WhatsAppIcon className="size-4 text-whatsapp" />
                 {next.cta}
@@ -163,7 +163,7 @@ export function UpNext({ e, upcoming }: { e: EventSummary; upcoming: boolean }) 
             ) : (
               <Link
                 href={next.href}
-                className="press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-surface px-4 text-[0.8125rem] font-medium hover:border-primary"
+                className="press mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-4 text-[0.8125rem] font-medium hover:border-primary"
               >
                 {next.cta}
                 <ArrowRight className="size-3.5" aria-hidden />

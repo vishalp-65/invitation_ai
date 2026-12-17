@@ -9,7 +9,7 @@ import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { isLite } from '@/lib/perf';
 import { useOnScreen, useTicker } from './primitives';
 
-const STOPS = ['#5cc4e8', '#7fdcc8', '#f6cf74', '#f5a24b', '#5cc4e8'];
+const STOPS = ['#f27ab4', '#ffb9d5', '#f6cf74', '#f5a24b', '#f27ab4'];
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (pos: number) => {
   const lo = Math.floor(pos);

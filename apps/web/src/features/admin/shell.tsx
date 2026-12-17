@@ -77,7 +77,7 @@ function AdminMark() {
       <LogoMark className="size-7" />
       <Wordmark className="h-5 w-auto" />
       <span className="sr-only">{BRAND.name}</span>
-      <span className="rounded-full bg-primary/12 px-2 py-1 text-xs font-medium leading-none text-primary">Admin</span>
+      <span className="rounded-full bg-ink/[0.07] px-2 py-1 text-xs font-medium leading-none text-primary">Admin</span>
     </Link>
   );
 }
@@ -150,7 +150,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     aria-current={on ? 'page' : undefined}
                     className={clsx(
                       'flex h-9 shrink-0 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm transition-colors',
-                      on ? 'bg-primary/12 font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+                      on ? 'bg-ink/[0.07] font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
                     )}
                   >
                     <Icon className="size-[1.05rem] shrink-0" strokeWidth={1.75} aria-hidden />
@@ -163,7 +163,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="border-t border-ink/10 p-4">
           <div className="mb-3 flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium text-primary">{(me.name ?? me.email ?? 'A').slice(0, 1).toUpperCase()}</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-xs font-medium text-primary">{(me.name ?? me.email ?? 'A').slice(0, 1).toUpperCase()}</span>
             <div className="min-w-0 text-sm">
               <p className="truncate">{me.name ?? 'Admin'}</p>
               <p className="truncate text-xs text-ink-soft">{me.email}</p>

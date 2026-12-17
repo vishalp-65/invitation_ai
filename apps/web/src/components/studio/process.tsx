@@ -54,7 +54,7 @@ export function StudioProcess({ hi, cta }: { hi: boolean; cta: string }) {
                 {s.v}
               </div>
               <div className="flex flex-1 flex-col p-6 sm:p-7">
-                <span className="font-mono text-sm text-gold">{s.n}</span>
+                <span className="font-mono text-sm text-rani">{s.n}</span>
                 <h3 className="mt-3 text-xl font-medium">{s.t}</h3>
                 <p className="mt-2 leading-relaxed text-ink-soft">{s.d}</p>
               </div>

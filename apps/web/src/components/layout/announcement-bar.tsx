@@ -11,8 +11,8 @@ import { useOffers } from '@/lib/offers';
 
 const TONE = {
   marigold: 'bg-marigold text-[#1a1300]',
-  // The stored name stays "indigo" (banners in the database use it); the colour is the brand's deep peacock.
-  indigo: 'bg-[#083b52] text-white',
+  // The stored name stays "indigo" (banners in the database use it); the colour is the brand's deep berry.
+  indigo: 'bg-[#470a2b] text-white',
   sindoor: 'bg-[#b5121b] text-white',
 } as const;
 

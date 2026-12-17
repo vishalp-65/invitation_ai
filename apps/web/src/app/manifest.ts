@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Wedding, griha pravesh, birthday and puja invitations as a card, video and RSVP website, in Hindi and 11 more Indian languages.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0D161A',
-    theme_color: '#00628C',
+    background_color: '#000000',
+    theme_color: '#000000',
     lang: 'en-IN',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

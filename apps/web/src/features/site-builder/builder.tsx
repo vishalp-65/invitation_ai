@@ -495,7 +495,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
                 </div>
               )}
             </div>
-            <div className="rounded-[12px] bg-primary/[0.07] p-3.5 text-sm">
+            <div className="rounded-[12px] border border-ink/10 bg-ink/[0.03] p-3.5 text-sm">
               <p className="flex items-center gap-1.5 font-semibold">
                 <MousePointer2 className="size-4" aria-hidden /> Edit right on the page
               </p>
@@ -668,7 +668,7 @@ export function SiteBuilder({ eventId }: { eventId: string }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => (active ? setPanelOpen(false) : openPanel(id))}
-                className="flex h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] text-[11px] font-medium text-ink-soft hover:bg-ink/[0.04] hover:text-ink aria-pressed:bg-primary/12 aria-pressed:text-primary"
+                className="flex h-14 flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] text-[11px] font-medium text-ink-soft hover:bg-ink/[0.04] hover:text-ink aria-pressed:bg-ink/[0.07] aria-pressed:text-primary"
               >
                 <Icon className="size-5" aria-hidden />
                 {label}

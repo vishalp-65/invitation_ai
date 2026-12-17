@@ -279,12 +279,12 @@ function DesignThumb({
       </span>
       {selected && (
         <Check
-          className="absolute right-1.5 top-1.5 size-5 rounded-full bg-accent p-0.5 text-white"
+          className="absolute right-1.5 top-1.5 size-5 rounded-full bg-accent p-0.5 text-on-rani"
           aria-hidden
         />
       )}
       {d.isNew && !selected && (
-        <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium uppercase text-white">
+        <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium uppercase text-on-rani">
           New
         </span>
       )}

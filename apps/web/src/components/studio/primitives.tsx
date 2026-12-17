@@ -315,7 +315,7 @@ export function DotWave({ height = 32, accent = false, seed = 0 }: { height?: nu
       ro.disconnect();
     };
   }, [height, seed]);
-  return <canvas ref={ref} aria-hidden className={clsx('block w-full', accent ? 'text-gold' : 'text-ink')} style={{ height }} />;
+  return <canvas ref={ref} aria-hidden className={clsx('block w-full', accent ? 'text-rani' : 'text-ink')} style={{ height }} />;
 }
 
 /** Counts up once visible. Writes the DOM text directly (no React render per frame). */

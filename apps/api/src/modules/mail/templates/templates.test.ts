@@ -45,6 +45,18 @@ describe('mail templates', () => {
     expect(blocks[1]!.text).toBe('- a\n- b\n');
   });
 
+  it('keeps notice bars in their tone in dark mail', () => {
+    const { html } = renderMail('campaign', TEMPLATES.campaign.sample, ctx);
+    // After .m-soft, whose grey border would otherwise win.
+    expect(html.indexOf('.m-bar-accent {')).toBeGreaterThan(html.indexOf('.m-soft {'));
+    expect(kit('en').callout('x', { tone: 'warn' }).html).toContain('m-bar-warn');
+  });
+
+  it('sets long coupon codes smaller so they fit a phone', () => {
+    expect(kit('en').codeBox('482915').html).toContain('font-size:34px');
+    expect(kit('en').codeBox('COMEBACK10').html).toContain('font-size:26px');
+  });
+
   it('does not letter-space Hindi labels (it breaks Devanagari)', () => {
     expect(kit('hi').kicker('सुरक्षा').html).not.toContain('letter-spacing');
     expect(kit('en').kicker('Security').html).toContain('letter-spacing');

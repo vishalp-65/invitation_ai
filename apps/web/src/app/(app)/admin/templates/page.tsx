@@ -451,7 +451,7 @@ function IconBtn({ label, onClick, children, active, danger }: { label: string; 
       className={clsx(
         'grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors',
         danger ? 'text-ink-soft hover:bg-sindoor/10 hover:text-sindoor' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
-        active && 'bg-primary/12 !text-primary',
+        active && 'bg-ink/[0.07] !text-primary',
       )}
     >
       {children}

@@ -185,7 +185,7 @@ export { Badge } from '@/components/ui/field';
 export function Empty({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-ink/15 px-6 py-12 text-center">
-      {icon && <div className="mb-2 grid size-10 place-items-center rounded-full bg-primary/12 text-primary [&_svg]:size-[1.1rem]">{icon}</div>}
+      {icon && <div className="mb-2 grid size-10 place-items-center rounded-full bg-ink/[0.07] text-primary [&_svg]:size-[1.1rem]">{icon}</div>}
       <p className="text-[0.9375rem]">{title}</p>
       {children && <div className="max-w-sm text-sm text-ink-soft">{children}</div>}
     </div>
@@ -243,9 +243,9 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-ink/15 transition-colors duration-200 aria-checked:bg-primary disabled:opacity-50"
+      className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-ink/25 transition-colors duration-200 aria-checked:bg-primary disabled:opacity-50"
     >
-      <span className={clsx('absolute left-0.5 size-4 rounded-full bg-ivory transition-transform duration-200 ease-[var(--ease-out-quint)]', checked && 'translate-x-4')} />
+      <span className={clsx('absolute left-0.5 size-4 rounded-full transition-transform duration-200 ease-[var(--ease-out-quint)]', checked ? 'translate-x-4 bg-on-primary' : 'bg-white')} />
     </button>
   );
 }

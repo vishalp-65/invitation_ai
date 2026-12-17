@@ -176,7 +176,7 @@ export function GiftsPanel({ event }: { event: EventDto }) {
         {isLoading && <div className="skeleton m-4 h-14" />}
         {data && items.length === 0 && (
           <div className="flex flex-col items-center px-6 py-12 text-center">
-            <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+            <span className="grid size-11 place-items-center rounded-full bg-ink/[0.07] text-primary">
               <Gift className="size-5" strokeWidth={1.6} aria-hidden />
             </span>
             <p className="mt-3">{t('emptyTitle')}</p>

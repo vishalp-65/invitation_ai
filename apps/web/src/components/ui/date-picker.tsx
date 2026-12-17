@@ -244,7 +244,7 @@ export function Calendar({ value, min, max, onPick }: { value: string; min?: str
                       )}
                     >
                       {fmt.num.format(d.getDate())}
-                      {isToday && <span aria-hidden className={clsx('absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full', isSel ? 'bg-ivory' : 'bg-gold')} />}
+                      {isToday && <span aria-hidden className={clsx('absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full', isSel ? 'bg-on-primary' : 'bg-rani')} />}
                     </button>
                   </div>
                 );

@@ -295,7 +295,7 @@ function Avatar({ u }: { u: Pick<UserRow, 'name' | 'email' | 'avatarUrl'> }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={u.avatarUrl} alt="" loading="lazy" decoding="async" className="size-9 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
   ) : (
-    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium text-primary">{(u.name ?? u.email ?? '?').slice(0, 1).toUpperCase()}</span>
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-xs font-medium text-primary">{(u.name ?? u.email ?? '?').slice(0, 1).toUpperCase()}</span>
   );
 }
 

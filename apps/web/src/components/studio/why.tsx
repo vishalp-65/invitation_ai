@@ -79,7 +79,7 @@ export function StudioWhy({ hi }: { hi: boolean }) {
                   <th scope="row" className="px-6 py-4 font-medium">{r.label}</th>
                   <td className="px-6 py-4 text-ink-soft">{r.printed}</td>
                   <td className="px-6 py-4 text-ink-soft">{r.designer}</td>
-                  <td className="bg-primary/[0.07] px-6 py-4 font-medium">{r.noyta}</td>
+                  <td className="bg-ink/[0.04] px-6 py-4 font-medium">{r.noyta}</td>
                 </tr>
               ))}
             </tbody>

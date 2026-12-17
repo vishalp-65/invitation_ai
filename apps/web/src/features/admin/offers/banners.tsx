@@ -30,7 +30,7 @@ interface Banner {
 
 // ---------------- Banners ----------------
 
-const TONE_CLASS = { marigold: 'bg-marigold text-[#1a1300]', indigo: 'bg-[#083b52] text-white', sindoor: 'bg-[#b5121b] text-white' } as const;
+const TONE_CLASS = { marigold: 'bg-marigold text-[#1a1300]', indigo: 'bg-[#470a2b] text-white', sindoor: 'bg-[#b5121b] text-white' } as const;
 
 export function Banners() {
   const qc = useQueryClient();
@@ -150,7 +150,7 @@ function BannerDialog({ banner, onClose, onSaved }: { banner: Banner | null; onC
             {(id) => (
               <Select id={id} value={tone} onChange={(e) => setTone(e.target.value as Banner['tone'])}>
                 <option value="marigold">Marigold</option>
-                <option value="indigo">Peacock blue</option>
+                <option value="indigo">Deep berry</option>
                 <option value="sindoor">Sindoor red</option>
               </Select>
             )}

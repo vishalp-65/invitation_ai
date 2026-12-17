@@ -4,8 +4,8 @@ import { BRAND } from '@cardai/shared';
  * Tiny email builder. Every block renders to both HTML (table layout + inline styles, which is what
  * Gmail / Outlook / Apple Mail reliably support) and plain text, so each template is written once.
  *
- * Look follows the website: near-black header with the uppercase wordmark, warm off-white body,
- * mono uppercase kickers, 4px radius, rose accent for links. Clients that honour
+ * Look follows the website: black header with the uppercase wordmark, white body and black buttons,
+ * mono uppercase kickers, 4px radius, rani pink for links only. Clients that honour
  * `prefers-color-scheme` (Apple Mail, iOS, Outlook.com) get a dark variant via the `m-*` classes.
  *
  * `kit(locale)` returns the builders for one language. Hindi drops letter-spacing, uppercase and
@@ -26,21 +26,21 @@ export interface RenderedEmail {
 }
 
 const T = {
-  page: '#e9eff2',
+  page: '#f0f0f0',
   card: '#ffffff',
-  ink: '#101b21',
-  muted: '#53636b',
-  faint: '#6b7a82',
-  line: '#dde5e9',
-  soft: '#f5f8f9',
-  head: '#083b52',
-  headInk: '#f5f8f9',
-  accent: '#00628c',
+  ink: '#0a0a0a',
+  muted: '#5c5c5c',
+  faint: '#666666',
+  line: '#e2e2e2',
+  soft: '#f7f7f7',
+  head: '#000000',
+  headInk: '#ffffff',
+  accent: '#c2186f',
 } as const;
 
 const SANS = `'Instrument Sans','Noto Sans Devanagari',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,'Nirmala UI','Mangal',sans-serif`;
 const MONO = `'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
-const GRADIENT = 'linear-gradient(90deg,#00628c,#2a9d8f,#f2a900,#f5a24b)';
+const GRADIENT = 'linear-gradient(90deg,#f27ab4,#ffb9d5,#f6cf74,#f5a24b)';
 
 /** HTML-escape anything that is not a constant. Every builder escapes its inputs. */
 export function esc(value: unknown): string {
@@ -66,6 +66,12 @@ export const TONES = {
   bad: '#c23b33',
 } as const;
 export type Tone = keyof typeof TONES;
+
+/** The same tones for dark mail: the light ones are too dim on black. */
+const DARK_TONES: Record<Tone, string> = { accent: '#f27ab4', info: '#8fb0ff', good: '#5fcf95', warn: '#e5a94f', bad: '#ff8a80' };
+const TONE_CSS = (Object.keys(DARK_TONES) as Tone[])
+  .map((t) => `    .m-bar-${t} { border-left-color:${DARK_TONES[t]} !important; }\n    .m-tone-${t} { color:${DARK_TONES[t]} !important; }`)
+  .join('\n');
 
 /**
  * Inline formatting for admin-written copy, applied AFTER escaping so nothing the admin types can
@@ -190,7 +196,7 @@ export function kit(locale: MailLocale = 'en') {
     const c = TONES[opts.tone ?? 'accent'];
     return {
       html: row(
-        `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="m-soft" style="background:${T.soft};border-left:3px solid ${c};border-radius:0 4px 4px 0;padding:14px 16px">
+        `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="m-soft m-bar-${opts.tone ?? 'accent'}" style="background:${T.soft};border-left:3px solid ${c};border-radius:0 4px 4px 0;padding:14px 16px">
 ${opts.title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-weight:600;color:${T.ink};padding-bottom:4px">${esc(opts.title)}</div>` : ''}
 <div class="m-ink" style="font-family:${SANS};font-size:14px;line-height:1.65;color:${T.ink}">${opts.inline ? inlineHtml(text, opts.inline) : esc(text).replace(/\n/g, '<br>')}</div>
 </td></tr></table>`,
@@ -206,7 +212,7 @@ ${opts.title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;fon
       i
         ? `<td width="48%" valign="top" class="m-soft" style="background:${T.soft};border:1px solid ${T.line};border-radius:4px;padding:14px 16px">
 <div class="m-faint" style="${label(10, '.12em')};color:${T.faint}">${esc(i.label)}</div>
-<div class="m-ink" style="font-family:${SANS};font-size:26px;line-height:1.2;font-weight:600;color:${i.tone ? TONES[i.tone] : T.ink};padding-top:6px">${esc(i.value)}</div>
+<div class="${i.tone ? `m-tone-${i.tone}` : 'm-ink'}" style="font-family:${SANS};font-size:26px;line-height:1.2;font-weight:600;color:${i.tone ? TONES[i.tone] : T.ink};padding-top:6px">${esc(i.value)}</div>
 ${i.hint ? `<div class="m-muted" style="font-family:${SANS};font-size:12px;line-height:1.4;color:${T.muted};padding-top:2px">${esc(i.hint)}</div>` : ''}
 </td>`
         : '<td width="48%"></td>';
@@ -238,7 +244,7 @@ ${pct < 100 ? `<td class="m-track" style="height:6px;line-height:6px;font-size:0
 
   const button = (text: string, url: string): Block => ({
     html: row(
-      `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="m-btn" style="background:${T.accent};border-radius:4px">
+      `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="m-btn" style="background:${T.ink};border-radius:4px">
 <a href="${safeUrl(url)}" class="m-btn-ink" style="display:inline-block;padding:13px 22px;font-family:${SANS};font-size:14px;font-weight:600;letter-spacing:.01em;color:${T.headInk};text-decoration:none">${esc(text)} &rarr;</a>
 </td></tr></table>`,
       '6px 0 24px',
@@ -246,17 +252,20 @@ ${pct < 100 ? `<td class="m-track" style="height:6px;line-height:6px;font-size:0
     text: `${text}: ${url}\n`,
   });
 
-  /** Large mono code (OTP or coupon). `caption` sits above it in the kicker style. */
-  const codeBox = (code: string, caption?: string): Block => ({
-    html: row(
-      `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" class="m-soft" style="background:${T.soft};border:1px solid ${T.line};border-radius:4px;padding:22px 12px">
+  /** Large mono code (OTP or coupon). `caption` sits above it in the kicker style. Longer coupons are set smaller so they fit a phone. */
+  const codeBox = (code: string, caption?: string): Block => {
+    const [size, track] = code.length <= 8 ? [34, '.3em'] : code.length <= 12 ? [26, '.18em'] : [20, '.08em'];
+    return {
+      html: row(
+        `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" class="m-soft" style="background:${T.soft};border:1px solid ${T.line};border-radius:4px;padding:22px 12px">
 ${caption ? `<div class="m-faint" style="${label(11, '.14em')};color:${T.faint};padding-bottom:10px">${esc(caption)}</div>` : ''}
-<div class="m-ink" style="font-family:${MONO};font-size:34px;line-height:1;letter-spacing:.3em;font-weight:600;color:${T.ink};padding-left:.3em">${esc(code)}</div>
+<div class="m-ink" style="font-family:${MONO};font-size:${size}px;line-height:1.1;letter-spacing:${track};font-weight:600;color:${T.ink};padding-left:${track};word-break:break-all">${esc(code)}</div>
 </td></tr></table>`,
-      '4px 0 22px',
-    ),
-    text: `${caption ? `${caption}: ` : ''}${code}\n`,
-  });
+        '4px 0 22px',
+      ),
+      text: `${caption ? `${caption}: ` : ''}${code}\n`,
+    };
+  };
 
   /** Label / value table, e.g. a receipt. `strong` rows are drawn as the total. */
   const details = (rows: Array<{ label: string; value: string; strong?: boolean }>): Block => ({
@@ -275,7 +284,7 @@ ${caption ? `<div class="m-faint" style="${label(11, '.14em')};color:${T.faint};
   /** Bordered aside, for security warnings and review notes. */
   const notice = (text: string, title?: string): Block => ({
     html: row(
-      `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="m-line" style="border-left:2px solid ${T.accent};padding:4px 0 4px 14px">
+      `<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td class="m-bar-accent" style="border-left:2px solid ${T.accent};padding:4px 0 4px 14px">
 ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-weight:600;color:${T.ink};padding-bottom:4px">${esc(title)}</div>` : ''}
 <div class="m-muted" style="font-family:${SANS};font-size:14px;line-height:1.6;color:${T.muted}">${esc(text).replace(/\n/g, '<br>')}</div>
 </td></tr></table>`,
@@ -284,7 +293,7 @@ ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-wei
   });
 
   const divider = (): Block => ({
-    html: row(`<div class="m-line" style="height:1px;line-height:1px;font-size:0;background:${T.line}">&nbsp;</div>`, '6px 0 22px'),
+    html: row(`<div class="m-track" style="height:1px;line-height:1px;font-size:0;background:${T.line}">&nbsp;</div>`, '6px 0 22px'),
     text: '---\n',
   });
 
@@ -352,17 +361,18 @@ ${title ? `<div class="m-ink" style="font-family:${SANS};font-size:14px;font-wei
   a { color:${T.accent}; }
   @media (max-width:600px) { .m-pad { padding:28px 22px !important; } .m-hpad { padding:18px 22px !important; } }
   @media (prefers-color-scheme: dark) {
-    .m-page { background:#0d161a !important; }
-    .m-card { background:#142026 !important; border-color:#2a3a42 !important; }
-    .m-ink { color:#e8eff2 !important; }
-    .m-muted { color:#9fb0b8 !important; }
-    .m-faint { color:#7c7a75 !important; }
-    .m-soft { background:#1e2b32 !important; border-color:#2a3a42 !important; }
-    .m-line { border-color:#2a3a42 !important; }
-    .m-track { background:#2a3a42 !important; }
-    .m-accent { color:#4db3da !important; }
-    .m-btn { background:#4db3da !important; }
-    .m-btn-ink { color:#04171f !important; }
+    .m-page { background:#000000 !important; }
+    .m-card { background:#0a0a0a !important; border-color:#242424 !important; }
+    .m-ink { color:#fafafa !important; }
+    .m-muted { color:#a3a3a3 !important; }
+    .m-faint { color:#8a8a8a !important; }
+    .m-soft { background:#161616 !important; border-color:#242424 !important; }
+    .m-line { border-color:#242424 !important; }
+    .m-track { background:#242424 !important; }
+${TONE_CSS}
+    .m-accent { color:#f27ab4 !important; }
+    .m-btn { background:#ffffff !important; }
+    .m-btn-ink { color:#000000 !important; }
   }
 </style>
 </head>

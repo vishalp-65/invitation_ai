@@ -59,7 +59,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
               {Array.from({ length: 20 }, (_, k) => (
                 <span
                   key={k}
-                  className="absolute size-1.5 rounded-full bg-gold"
+                  className="absolute size-1.5 rounded-full bg-rani"
                   style={{ left: `${10 + (k % 5) * 20}%`, top: `${10 + Math.floor(k / 5) * 25}%`, animation: `dot-pulse 2s ease-in-out ${k * 0.1}s infinite` }}
                 />
               ))}
@@ -97,7 +97,7 @@ export function StudioLanguages({ hi }: { hi: boolean }) {
                   {l.nativeName}
                 </span>
                 <span className="mt-1 block text-sm text-ink-soft">{l.name}</span>
-                {guide && <span className="mt-2 block font-mono text-[0.6875rem] text-gold">{hi ? guide.hi : guide.en}</span>}
+                {guide && <span className="mt-2 block font-mono text-[0.6875rem] text-rani">{hi ? guide.hi : guide.en}</span>}
               </>
             );
             return (

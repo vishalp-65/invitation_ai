@@ -360,7 +360,7 @@ function EventHeader({ event, onUpgrade }: { event: NonNullable<ReturnType<typeo
           </ul>
         </div>
         {days !== null && days >= 0 && (
-          <div className="shrink-0 rounded-[var(--radius-card)] bg-primary/10 px-4 py-3 text-center text-primary max-sm:hidden">
+          <div className="shrink-0 rounded-[var(--radius-card)] bg-primary px-4 py-3 text-center text-on-primary max-sm:hidden">
             <p className="font-display text-4xl font-medium leading-none">{days === 0 ? t('today') : days}</p>
             {days > 0 && <p className="mt-1.5 text-[0.8125rem]">{days === 1 ? t('dayToGo') : t('daysToGo')}</p>}
           </div>
@@ -436,7 +436,7 @@ function ReadyBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="mt-5 animate-fade-up rounded-[var(--radius-card)] border border-ink/10 border-l-2 border-l-gold bg-ink/[0.02] p-4 sm:p-5" role="status">
       <div className="flex items-start gap-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-primary">
           <PartyPopper className="size-4" strokeWidth={1.6} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">

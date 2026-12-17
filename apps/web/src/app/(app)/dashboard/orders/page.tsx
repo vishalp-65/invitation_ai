@@ -73,7 +73,7 @@ export default function OrdersPage() {
 
       {data && data.length === 0 && (
         <div className="mt-8 flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-ink/15 px-6 py-16 text-center">
-          <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+          <span className="grid size-11 place-items-center rounded-full bg-ink/[0.07] text-primary">
             <Printer className="size-[1.1rem]" strokeWidth={1.6} aria-hidden />
           </span>
           <p className="mt-5 text-lg">No print orders yet</p>

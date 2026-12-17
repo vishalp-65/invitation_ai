@@ -142,7 +142,7 @@ export default function DashboardPage() {
                 <span
                   className={clsx(
                     'grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums',
-                    filter === id ? 'bg-primary/12 text-primary' : 'bg-ink/[0.06] text-ink-soft',
+                    filter === id ? 'bg-primary text-on-primary' : 'bg-ink/[0.06] text-ink-soft',
                   )}
                 >
                   {counts[id]}
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                 href="/create"
                 className="group flex h-full min-h-48 flex-col items-center justify-center gap-4 rounded-[var(--radius-card)] border border-dashed border-primary/40 p-6 text-center text-primary transition-colors hover:border-primary hover:bg-primary/5"
               >
-                <span className="grid size-12 place-items-center rounded-full bg-primary/12 transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:rotate-90">
+                <span className="grid size-12 place-items-center rounded-full bg-ink/[0.07] transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:rotate-90">
                   <Plus className="size-5" aria-hidden />
                 </span>
                 <span className="text-sm">New invitation</span>

@@ -86,7 +86,7 @@ export function FamilyPanel({ event }: { event: EventDto }) {
         {isLoading && <div className="skeleton h-14" />}
         {members && members.length === 0 && (
           <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-dashed border-ink/20 px-5 py-6 text-sm text-ink-soft">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-primary">
               <HeartHandshake className="size-5" strokeWidth={1.6} aria-hidden />
             </span>
             <span>
@@ -187,7 +187,7 @@ export function FamilyPanel({ event }: { event: EventDto }) {
 
       {(event.access === 'owner' || event.access === 'editor') && (
         <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-5 sm:p-6 2xl:flex-row 2xl:items-center">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-primary">
             <CalendarHeart className="size-5" strokeWidth={1.6} aria-hidden />
           </span>
           <div className="flex-1">

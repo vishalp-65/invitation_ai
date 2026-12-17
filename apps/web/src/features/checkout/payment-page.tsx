@@ -29,7 +29,7 @@ const EVERY_MS = 5_000;
 const unsettled = (p?: PaymentDto) => p?.state === 'open' || p?.state === 'failed';
 
 const LOOK: Record<'waiting' | PaymentDto['state'], { icon: LucideIcon; tone: string }> = {
-  waiting: { icon: Loader2, tone: 'bg-primary/12 text-primary [&_svg]:animate-spin' },
+  waiting: { icon: Loader2, tone: 'bg-ink/[0.07] text-primary [&_svg]:animate-spin' },
   open: { icon: RotateCcw, tone: 'bg-gold/10 text-gold' },
   failed: { icon: X, tone: 'bg-sindoor/10 text-sindoor' },
   paid: { icon: Check, tone: 'bg-leaf/10 text-leaf' },

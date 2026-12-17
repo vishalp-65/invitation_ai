@@ -97,7 +97,7 @@ export function PrintPanel({ event, onUpgrade }: { event: EventDto; onUpgrade: (
         <ol className="mt-4 grid gap-4 sm:grid-cols-3">
           {STEPS.map((step, i) => (
             <li key={step} className="flex gap-3 text-sm">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/12 text-xs font-medium tabular-nums text-primary">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-xs font-medium tabular-nums text-primary">
                 {i + 1}
               </span>
               <span className="pt-0.5 text-ink-soft">{step}</span>

@@ -19,8 +19,8 @@ import { Panel, StatusPill } from './panel-ui';
 export type OverviewTarget = 'share' | 'guests' | 'replies' | 'gifts' | 'family' | 'print';
 
 const num = (n: number) => n.toLocaleString('en-IN');
-/** The two halves of a split: the brand colour and a lighter step of it. */
-const SPLIT = ['var(--color-primary)', 'color-mix(in oklab, var(--color-primary) 38%, var(--color-surface))'] as const;
+/** The two halves of a split: rani and a lighter step of it. */
+const SPLIT = ['var(--color-rani)', 'color-mix(in oklab, var(--color-rani) 38%, var(--color-surface))'] as const;
 
 /**
  * The first thing a host sees for an invitation, in the order they ask: is it being opened, how
@@ -41,7 +41,7 @@ export function OverviewPanel({ event, onOpen, report }: { event: EventDto; onOp
   return (
     <div className="flex flex-col gap-6">
       {!live && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] bg-primary/10 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] bg-ink/[0.05] p-4 sm:p-5">
           <div className="min-w-0">
             <p className="font-medium">{t('draftTitle')}</p>
             <p className="mt-0.5 text-sm text-ink-soft">{t('draftBody')}</p>
@@ -288,7 +288,7 @@ function Replies({ event, data, onOpen }: { event: EventDto; data: EventInsights
         {(
           [
             [t('coming'), headcount, 'bg-reply-yes/12'],
-            [t('wishes'), data.wishes, 'bg-primary/10'],
+            [t('wishes'), data.wishes, 'bg-rani/10'],
           ] as const
         ).map(([label, value, tint]) => (
           <div key={label} className={clsx('flex flex-col rounded-[var(--radius-control)] px-4 py-3', tint)}>

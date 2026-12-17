@@ -66,7 +66,7 @@ export function LockedPanel({
     <section className="relative overflow-clip rounded-[var(--radius-card)] border border-ink/10 bg-surface">
       <div className="grid gap-6 p-6 sm:p-7 md:grid-cols-[1fr_auto] md:items-end">
         <div>
-          <span className="grid size-10 place-items-center rounded-full bg-primary/12 text-primary">
+          <span className="grid size-10 place-items-center rounded-full bg-ink/[0.07] text-primary">
             <Icon className="size-[1.1rem]" strokeWidth={1.6} aria-hidden />
           </span>
           <h2 className="mt-4 text-xl sm:text-[1.375rem]">{title}</h2>
@@ -95,7 +95,7 @@ const TONES: Record<Tone, string> = {
   gold: 'bg-gold/10 text-gold',
   sindoor: 'bg-sindoor/10 text-sindoor',
   muted: 'bg-ink/[0.06] text-ink-soft',
-  primary: 'bg-primary/12 text-primary',
+  primary: 'bg-ink/[0.07] text-primary',
   views: 'bg-info/12 text-info',
   // A guest's answer: the same colours as the reply rings and bars (`REPLY_COLORS`).
   yes: 'bg-reply-yes/12 text-ink [--dot:var(--color-reply-yes)]',
@@ -160,7 +160,7 @@ export function IconTile({ icon: Icon, className }: { icon: LucideIcon; classNam
   return (
     <span
       className={clsx(
-        'grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary',
+        'grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.07] text-primary',
         className,
       )}
     >

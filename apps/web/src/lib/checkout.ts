@@ -104,7 +104,7 @@ export async function buy(eventId: string, productCode: string, { couponCode, ex
       name: BRAND.name,
       description: order.productName,
       prefill: order.prefill,
-      theme: { color: '#00628c' },
+      theme: { color: '#0a0a0a' },
       // The order (and any coupon on it) is held for a limited time.
       timeout: 15 * 60,
       handler: (res: { razorpay_payment_id: string; razorpay_signature: string }) => void confirm(res.razorpay_payment_id, res.razorpay_signature).then(resolve),

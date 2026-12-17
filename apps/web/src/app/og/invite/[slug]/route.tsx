@@ -201,17 +201,17 @@ async function locked(title: string, coverUrl: string | null): Promise<ImageResp
   const [cover, serif, sans] = await Promise.all([
     coverUrl ? fetchImage(coverUrl, 340, 500, true) : null,
     googleFont('Cormorant Garamond', `${name}A private invitation`, 500),
-    googleFont('Jost', 'A private invitation', 400),
+    googleFont('Jost', 'A PRIVATE INVITATION', 400),
   ]);
-  const gold = '#D4B26A';
+  const gold = '#F2C14E'; // berry and gold, like the password page it opens
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 64, background: '#1A1512', color: '#F6EEDF', fontFamily: 'Sans' }}>
+      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 64, background: '#470A2B', color: '#FFFFFF', fontFamily: 'Sans' }}>
         <div style={{ position: 'absolute', top: 22, left: 22, right: 22, bottom: 22, border: `1.5px solid ${gold}`, opacity: 0.55, display: 'flex' }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cover && <img src={dataUrl(cover, 'image/jpeg')} alt="" width={340} height={500} style={{ borderRadius: 6, border: `2px solid ${gold}` }} />}
         <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 560 }}>
-          <div style={{ fontSize: 22, letterSpacing: 6, textTransform: 'uppercase', color: gold }}>A private invitation</div>
+          <div style={{ fontSize: 22, letterSpacing: 6, color: gold }}>A PRIVATE INVITATION</div>
           {name && <div style={{ fontFamily: 'Serif', fontSize: name.length > 24 ? 60 : 80, lineHeight: 1.05, marginTop: 20 }}>{name}</div>}
         </div>
       </div>
@@ -230,7 +230,7 @@ async function locked(title: string, coverUrl: string | null): Promise<ImageResp
 function fallback(): ImageResponse {
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1A1512', color: '#F6EEDF', fontSize: 64 }}>
+      <div style={{ width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000000', color: '#FFFFFF', fontSize: 64 }}>
         {BRAND.name}
       </div>
     ),

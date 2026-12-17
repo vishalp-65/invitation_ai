@@ -1,21 +1,23 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens: "Peacock & marigold" (2026-12-16). One palette for the whole product: site,
+ * Design tokens: "Black, white & rani" (2026-12-17). One palette for the whole product: site,
  * sign-in, create flow, editors, dashboard and admin.
- *  - peacock blue (--color-primary): actions, selected states, charts, links
- *  - marigold / antique gold (--color-gold): premium, celebration, "needs a look"
- *  - cool near-white paper and white cards in light; deep peacock-charcoal in dark
- * Text and tints pass WCAG AA in both themes; peacock and the reply colours stay tellable apart.
+ *  - black and white (--color-primary flips between them): actions, selection, text, surfaces
+ *  - rani pink (--color-rani, the blossom in the hero film): data, progress, live markers, focus.
+ *    Never a button fill.
+ *  - marigold / antique gold (--color-gold): premium and "needs a look" only
+ * Dark mode is true black with near-black cards. Greys are for text and hairlines, not surfaces.
+ * Text and tints pass WCAG AA in both themes.
  * Type: Instrument Sans for display and UI, JetBrains Mono for labels.
  * Light values live here; [data-theme='dark'] below overrides them.
  */
 @theme {
-  --color-night: #06202c;
-  --color-ink: #101b21;
-  --color-ink-soft: #53636b;
+  --color-night: #000000;
+  --color-ink: #0a0a0a;
+  --color-ink-soft: #5c5c5c;
   /* Deep brand panel (highlighted plan). White text on it. */
-  --color-brand: #083b52;
+  --color-brand: #470a2b;
   --color-gold: #8a5a00;
   --color-gold-soft: #f4e4bf;
   --color-gold-deep: #7a4f00;
@@ -28,31 +30,34 @@
   --color-sindoor: #b3261e;
   --color-sindoor-soft: #e2394a;
   --color-sindoor-deep: #8a1a14;
-  --color-mist: #e9eff2;
-  --color-line: #dde5e9;
+  --color-mist: #f0f0f0;
+  --color-line: #e2e2e2;
   --color-paper: #ffffff;
-  --color-leaf: #1b7146;
+  --color-leaf: #1a7046;
   /* Guest replies (dashboard ring and tiles). Checked for colour-blind separation in both themes. */
   --color-reply-yes: #1f8552;
   --color-reply-maybe: #c98700;
-  --color-reply-no: #6b7a82;
-  --color-reply-waiting: #cfd9de;
-  /* Views and traffic: the same peacock as the charts that plot them. */
-  --color-info: #00628c;
-  --color-ivory: #f5f8f9;
-  --color-sand: #eef3f5;
-  --color-hairline: #dde5e9;
+  --color-reply-no: #767676;
+  --color-reply-waiting: #d6d6d6;
+  /* Views and traffic: the same rani as the charts that plot them. */
+  --color-info: #c2186f;
+  --color-ivory: #fafafa;
+  --color-sand: #f4f4f4;
+  --color-hairline: #e2e2e2;
   /* Semantic app tokens (flip in dark mode, see [data-theme] below). */
   --color-surface: #ffffff;
-  --color-surface-2: #fafcfc;
-  --color-workspace: #e9eff2;
-  --color-primary: #00628c;
-  --color-primary-hover: #004d6f;
+  --color-surface-2: #fcfcfc;
+  --color-workspace: #ededed;
+  --color-primary: #0a0a0a;
+  --color-primary-hover: #333333;
   --color-on-primary: #ffffff;
-  --color-accent: #00628c;
-  --color-overlay: rgb(4 14 19 / 0.5);
-  --color-tint: #e9eff2;
-  --color-tint-strong: #dde5e9;
+  --color-accent: #c2186f;
+  /* Rani pink: charts, progress, live markers. Text on a rani fill is --color-on-rani. */
+  --color-rani: #c2186f;
+  --color-on-rani: #ffffff;
+  --color-overlay: rgb(0 0 0 / 0.5);
+  --color-tint: #f0f0f0;
+  --color-tint-strong: #e2e2e2;
 
   /* Instrument Sans everywhere; Devanagari falls through to Noto Sans Devanagari. */
   --font-sans: var(--font-instrument), var(--font-deva), system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -169,39 +174,41 @@
   }
   [data-theme='dark'] {
     color-scheme: dark;
-    --color-night: #04090c;
-    --color-ink: #e8eff2;
-    --color-ink-soft: #9fb0b8;
-    --color-brand: #0a3347;
-    --color-mist: #1e2b32;
-    --color-line: #2a3a42;
-    --color-hairline: #2a3a42;
-    --color-paper: #142026;
-    --color-ivory: #0d161a;
-    --color-sand: #111c21;
+    --color-night: #000000;
+    --color-ink: #fafafa;
+    --color-ink-soft: #a3a3a3;
+    --color-brand: #3b0823;
+    --color-mist: #161616;
+    --color-line: #242424;
+    --color-hairline: #242424;
+    --color-paper: #0a0a0a;
+    --color-ivory: #000000;
+    --color-sand: #080808;
     --color-leaf: #5cbf8a;
     --color-reply-yes: #3fa873;
     --color-reply-maybe: #d08c00;
-    --color-reply-no: #7d8f98;
-    --color-reply-waiting: #3a4b54;
-    --color-info: #4db3da;
-    --color-sindoor: #f0777b;
-    --color-sindoor-soft: #ff8a8e;
-    --color-marigold-soft: #6b5214;
+    --color-reply-no: #8a8a8a;
+    --color-reply-waiting: #3a3a3a;
+    --color-info: #f27ab4;
+    --color-sindoor: #ff7a66;
+    --color-sindoor-soft: #ff9585;
+    --color-marigold-soft: #4d3a0c;
     --color-marigold-deep: #f0bd55;
     --color-gold: #e6b450;
-    --color-gold-soft: #4a3a17;
+    --color-gold-soft: #33270d;
     --color-gold-deep: #f0c670;
-    --color-surface: #142026;
-    --color-surface-2: #18262c;
-    --color-workspace: #091013;
-    --color-primary: #4db3da;
-    --color-primary-hover: #78c8e6;
-    --color-on-primary: #04171f;
-    --color-accent: #4db3da;
-    --color-overlay: rgb(0 0 0 / 0.65);
-    --color-tint: #1e2b32;
-    --color-tint-strong: #2a3a42;
+    --color-surface: #0a0a0a;
+    --color-surface-2: #101010;
+    --color-workspace: #000000;
+    --color-primary: #ffffff;
+    --color-primary-hover: #d9d9d9;
+    --color-on-primary: #000000;
+    --color-accent: #f27ab4;
+    --color-overlay: rgb(0 0 0 / 0.75);
+    --color-tint: #161616;
+    --color-tint-strong: #242424;
+    --color-rani: #f27ab4;
+    --color-on-rani: #2a0418;
   }
   /* Theme switch: no transition on everything (that's slow); the root just swaps vars. */
   html[data-theme-switching] * {
@@ -259,8 +266,18 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+    background: color-mix(in srgb, var(--color-rani) 30%, transparent);
     color: var(--color-ink);
+  }
+  /* Invitations come in every colour, so one fixed ring can vanish into some of them. Theirs is two
+   * tones, the design's ground inside its text colour: one of the two always shows. */
+  html.guest-ui :focus-visible {
+    outline-color: var(--inv-text, #0a0a0a);
+    box-shadow: 0 0 0 2px var(--inv-bg, #ffffff);
+  }
+  html.guest-ui ::selection {
+    background: color-mix(in srgb, var(--inv-primary, var(--color-rani)) 30%, transparent);
+    color: inherit;
   }
 }
 
@@ -336,7 +353,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: radial-gradient(120% 90% at 50% 0%, #0b1d26 0%, var(--color-night) 60%);
+    background: radial-gradient(120% 90% at 50% 0%, #1c0611 0%, var(--color-night) 60%);
   }
   .mesh > span {
     position: absolute;
@@ -492,12 +509,12 @@
   /* Native <select> with a quiet chevron (pair with pr-9). */
   .select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23948795' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
     background-size: 1rem;
   }
-  /* Segmented switch: pick one of a few views. Tint = selected; solid peacock is kept for actions.
+  /* Segmented switch: pick one of a few views. The chosen one is inverted (black on white, white on black).
    * Options are direct children with aria-checked, aria-selected or aria-pressed. */
   .seg {
     display: inline-flex;
@@ -527,8 +544,8 @@
     color: var(--color-ink);
   }
   .seg > button:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) {
-    background: color-mix(in srgb, var(--color-primary) 13%, transparent);
-    color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     font-weight: 500;
   }
   @media (pointer: coarse) {
@@ -641,8 +658,8 @@
   max-width: 260px;
   padding: 0.3rem 0.6rem;
   border-radius: 6px;
-  background: #101b21;
-  color: #f1f5f7;
+  background: #0a0a0a;
+  color: #fafafa;
   font: 500 0.78rem/1.3 var(--font-sans);
   pointer-events: none;
   opacity: 0;
@@ -703,8 +720,8 @@
   }
 }
 [data-theme='dark'] .tip-layer {
-  background: #e8eff2;
-  color: #0d161a;
+  background: #fafafa;
+  color: #0a0a0a;
 }
 .tip-layer kbd {
   font: 400 0.7rem/1 var(--font-mono);
@@ -744,7 +761,7 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
-    background: rgb(8 17 22 / 0.92);
+    background: rgb(0 0 0 / 0.92);
   }
 }
 
@@ -863,7 +880,7 @@
   height: 22px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--color-hairline);
+  background: color-mix(in srgb, var(--color-ink) 26%, var(--color-surface));
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -882,6 +899,8 @@
   background: var(--color-primary);
 }
 .switch:checked::after {
+  /* The track is white in dark mode, so the knob flips to black with it. */
+  background: var(--color-on-primary);
   transform: translateX(16px);
 }
 /* On touch screens a switch takes taps from a 46x44 area around it (::after is the knob). */
@@ -893,10 +912,10 @@
   }
 }
 
-/* Selected tool / option: a soft peacock tint instead of a solid block. */
+/* Selected tool / option: a soft ink tint instead of a solid block. */
 @utility tint-primary {
-  background-color: color-mix(in srgb, var(--color-primary) 11%, transparent);
-  color: var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  color: var(--color-ink);
 }
 
 /* Site navigation drawer (phones / tablets). */
@@ -1125,9 +1144,9 @@
   z-index: 1;
 }
 
-/* Peacock → sea → marigold → saffron sweep for one highlighted word (same stops as studio/hero.tsx). */
+/* Blossom → blush → marigold → saffron sweep for one highlighted word (same stops as studio/hero.tsx). */
 .word-gradient {
-  background: linear-gradient(45deg, #5cc4e8 0%, #7fdcc8 25%, #f6cf74 50%, #f5a24b 75%, #5cc4e8 100%);
+  background: linear-gradient(45deg, #f27ab4 0%, #ffb9d5 25%, #f6cf74 50%, #f5a24b 75%, #f27ab4 100%);
   background-size: 300% 300%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1197,7 +1216,7 @@
   }
 }
 .draw-line {
-  stroke: var(--color-gold);
+  stroke: var(--color-rani);
   stroke-width: 1.2;
   fill: none;
   stroke-dasharray: 1000;
@@ -1308,6 +1327,16 @@ html.guest-ui {
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--color-ink-soft);
+}
+
+/* Rows answer the pointer, so the eye keeps its line across a wide table. */
+@media (hover: hover) {
+  :is(.app-main, .admin-main) tbody tr {
+    transition: background-color 0.12s;
+  }
+  :is(.app-main, .admin-main) tbody tr:hover {
+    background-color: color-mix(in srgb, var(--color-ink) 3.5%, transparent);
+  }
 }
 
 /* ================= Motion & performance (2026-11-18) ================= */

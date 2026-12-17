@@ -38,7 +38,7 @@ export default function GuestsPage() {
 
       {events && events.length === 0 && (
         <div className="mt-8 flex flex-col items-center rounded-[var(--radius-card)] border border-dashed border-ink/20 px-6 py-14 text-center">
-          <span className="grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
+          <span className="grid size-11 place-items-center rounded-full bg-ink/[0.07] text-primary">
             <Users className="size-5" strokeWidth={1.6} aria-hidden />
           </span>
           <p className="mt-4 text-lg">No guests yet</p>

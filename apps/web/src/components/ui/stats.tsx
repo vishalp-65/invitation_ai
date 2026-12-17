@@ -21,11 +21,14 @@ export interface StatItem {
 /** What a figure is about, not how good it is: the same colour means the same thing on every page. */
 export type StatTone = 'brand' | 'people' | 'views' | 'waiting';
 const CHIP: Record<StatTone, string> = {
-  brand: 'bg-primary/12 text-primary',
+  brand: 'bg-ink/[0.07] text-primary',
   people: 'bg-reply-yes/12 text-reply-yes',
   views: 'bg-info/12 text-info',
   waiting: 'bg-reply-maybe/15 text-reply-maybe',
 };
+
+/** The tone as plain text colour, for a bare icon beside a label. */
+const TONE_TEXT: Record<StatTone, string> = { brand: 'text-ink', people: 'text-reply-yes', views: 'text-info', waiting: 'text-reply-maybe' };
 
 /** Round coloured icon that marks a figure or a section. */
 export function IconChip({ tone = 'brand', children, className }: { tone?: StatTone; children: ReactNode; className?: string }) {
@@ -37,14 +40,18 @@ export function IconChip({ tone = 'brand', children, className }: { tone?: StatT
 }
 
 /** One headline figure on its own card. */
-export function StatCard({ label, value, hint, delta, icon, tone }: { label: string; value: ReactNode; hint?: ReactNode; delta?: ReactNode; icon?: ReactNode; tone?: StatTone }) {
+export function StatCard({ label, value, hint, delta, icon, tone = 'brand' }: { label: string; value: ReactNode; hint?: ReactNode; delta?: ReactNode; icon?: ReactNode; tone?: StatTone }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4 sm:p-5">
-      <div className="flex min-h-11 items-start justify-between gap-2">
-        <span className={clsx(statLabel, 'min-w-0 pt-1.5 leading-snug')}>{label}</span>
-        {icon && <IconChip tone={tone}>{icon}</IconChip>}
+    <div className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border border-ink/10 bg-surface p-4 sm:p-5">
+      <div className="flex items-start gap-2">
+        {icon && (
+          <span className={clsx('mt-px shrink-0 [&_svg]:size-4', TONE_TEXT[tone])} aria-hidden>
+            {icon}
+          </span>
+        )}
+        <span className={clsx(statLabel, 'min-w-0 leading-snug')}>{label}</span>
       </div>
-      <div className="font-display text-[1.625rem] font-medium leading-none sm:text-[1.875rem]">{value}</div>
+      <div className="mt-1.5 font-display text-[1.875rem] font-medium leading-none tracking-[-0.03em] sm:text-[2.375rem]">{value}</div>
       {delta}
       {hint && <div className="text-[0.8125rem] leading-snug text-ink-soft">{hint}</div>}
     </div>
@@ -92,7 +99,7 @@ export function ProgressBar({
       className={clsx('h-1.5 overflow-clip rounded-full bg-ink/10', className)}
     >
       <div
-        className="h-full rounded-full bg-primary transition-[width] duration-500"
+        className="h-full rounded-full bg-rani transition-[width] duration-500"
         style={{ width: `${share}%` }}
       />
     </div>
@@ -187,8 +194,8 @@ export function ShadeCell({ share, title, children }: { share: number; title: st
   return (
     <div
       title={title}
-      className={clsx('grid h-8 place-items-center rounded-[2px] text-xs tabular-nums', mix > 55 ? 'text-on-primary' : 'text-ink')}
-      style={{ background: `color-mix(in oklab, var(--color-primary) ${mix}%, var(--color-surface))` }}
+      className={clsx('grid h-8 place-items-center rounded-[2px] text-xs tabular-nums', mix > 78 ? 'text-on-rani' : 'text-ink')}
+      style={{ background: `color-mix(in oklab, var(--color-rani) ${mix}%, var(--color-surface))` }}
     >
       {children}
     </div>

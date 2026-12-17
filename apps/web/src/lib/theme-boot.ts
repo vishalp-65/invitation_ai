@@ -11,6 +11,7 @@ export const LIGHT_ONLY = /^\/i\/|^\/preview\//;
 
 /**
  * Runs in <head> before first paint so there's no light flash on dark devices.
- * Kept tiny and dependency-free; mirrors `resolve()` in lib/theme.tsx.
+ * Kept tiny and dependency-free; mirrors `resolve()` in lib/theme.tsx. Guest pages are also known by
+ * their `guest-ui` class: a short link (`/<name>`, `/s/<code>`) shows an invitation at any path.
  */
-export const THEME_BOOT_SCRIPT = `(()=>{try{var p=localStorage.getItem('${THEME_KEY}')||'system';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(${LIGHT_ONLY}.test(location.pathname))d=false;document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('cardai-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`;
+export const THEME_BOOT_SCRIPT = `(()=>{try{var p=localStorage.getItem('${THEME_KEY}')||'system';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(${LIGHT_ONLY}.test(location.pathname)||document.documentElement.classList.contains('guest-ui'))d=false;document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('cardai-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}})()`;

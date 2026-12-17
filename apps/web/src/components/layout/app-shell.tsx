@@ -293,7 +293,7 @@ function SideLink({ item, label, active, collapsed }: { item: NavItem; label: st
       data-tip={collapsed ? label : undefined}
       className={clsx(
         'sb-item relative flex h-10 shrink-0 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm transition-colors',
-        active ? 'bg-primary/12 font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+        active ? 'bg-ink/[0.07] font-medium text-primary' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
       )}
     >
       <Icon className="size-[1.1rem] shrink-0" aria-hidden />
@@ -318,7 +318,7 @@ function TabLink({ item, label, active }: { item: NavItem; label: string; active
         <span
           className={clsx(
             'grid h-7 w-12 place-items-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-out-quint)] group-active/tab:scale-90',
-            active && 'bg-primary/12',
+            active && 'bg-ink/[0.07]',
           )}
         >
           <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
