@@ -319,6 +319,15 @@ interface OrderDetail {
   designerEarning: { amountPaise: number; status: string } | null;
 }
 
+/** A chargeback, in words that say what to do about it. */
+const DISPUTE: Record<string, string> = {
+  open: "The customer's bank wants this money back. Accept it or send evidence in the Razorpay dashboard. Do not also refund it here unless Razorpay asks for it.",
+  under_review: 'Disputed: the bank is looking at the evidence. Do not refund it here meanwhile.',
+  won: 'Disputed, and decided in your favour.',
+  lost: 'Dispute lost: Razorpay gave the money back to the customer. The plan is still unlocked.',
+  closed: 'Disputed, and closed.',
+};
+
 function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { data, isError, refetch } = useQuery({ queryKey: ['admin', 'order', id], queryFn: () => api<OrderDetail>(`/admin/orders/${id}`) });
   const [invite, setInvite] = useState<string | null>(null);
@@ -350,6 +359,13 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             <div className="mt-2">
               <Badge tone={TONE[o.status]}>{LABEL[o.status]}</Badge>
             </div>
+            {o.dispute_status ? (
+              <p className={`mt-4 rounded-lg px-3 py-2.5 text-sm ${['open', 'lost'].includes(String(o.dispute_status)) ? 'bg-sindoor/10 text-sindoor' : 'bg-ink/[0.06]'}`}>
+                {DISPUTE[String(o.dispute_status)] ?? `Disputed: ${statusWord(String(o.dispute_status))}`}
+                {o.dispute_status === 'open' && o.dispute_due_at ? ` Answer by ${dateTime(String(o.dispute_due_at))}.` : ''}
+                {o.dispute_reason ? ` Reason: ${statusWord(String(o.dispute_reason))}.` : ''}
+              </p>
+            ) : null}
           </div>
           <div className="px-5 pb-4">
             <Facts

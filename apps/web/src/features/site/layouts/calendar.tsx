@@ -117,7 +117,7 @@ export function CalendarLayout({ doc }: { doc: SiteDoc }) {
             [left?.m, t('minutes', 'मिनट')],
             [left?.s, t('seconds', 'सेकंड')],
           ].map(([n, label], i) => (
-            <div key={i} className="rounded-xl bg-[var(--inv-surface)] py-3">
+            <div key={i} className="rounded-xl inv-card bg-[var(--inv-surface)] py-3">
               <p className="inv-display text-3xl tabular-nums text-[var(--inv-primary)]">{n === undefined ? '–' : i === 0 ? n : pad(Number(n))}</p>
               <p className="text-[0.7rem] uppercase tracking-wider opacity-60">{label}</p>
             </div>

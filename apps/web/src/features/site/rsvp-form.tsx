@@ -82,7 +82,7 @@ export function RsvpForm() {
 
   if (state === 'done') {
     return (
-      <div ref={thanks} tabIndex={-1} className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)] outline-none" role="status">
+      <div ref={thanks} tabIndex={-1} className="rounded-[22px] inv-card bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)] outline-none" role="status">
         <p className="inv-display inv-enter text-3xl">{t('Thank you, {name}!', 'धन्यवाद, {name}!', { name })}</p>
         <p className="mt-2">{t('Your reply has been sent to the family. You can open this link again to change it.', 'आपका जवाब परिवार तक पहुँच गया है। बदलने के लिए यह लिंक फिर खोलें।')}</p>
       </div>
@@ -93,7 +93,7 @@ export function RsvpForm() {
   const deadline = site.event.settings.rsvpDeadline;
   if (deadline && Date.parse(deadline) < Date.now()) {
     return (
-      <div className="rounded-[22px] bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)]">
+      <div className="rounded-[22px] inv-card bg-[var(--inv-surface)] p-8 text-center text-[var(--inv-on-surface)]">
         <p className="inv-display text-3xl">{t('Replies are closed', 'जवाब देने का समय समाप्त')}</p>
         <p className="mt-2">
           {t('The last day to reply was {date}. Please call the family to let them know.', 'जवाब देने की आख़िरी तारीख {date} थी। कृपया परिवार को फ़ोन करके बताएँ।', { date: fmt.short.format(new Date(deadline)) })}
@@ -105,7 +105,7 @@ export function RsvpForm() {
   const field = 'h-12 w-full rounded-[12px] border-2 inv-line bg-transparent px-3 text-inherit focus:border-current focus:outline-none';
 
   return (
-    <div className="rounded-[22px] bg-[var(--inv-surface)] p-6 text-[var(--inv-on-surface)] sm:p-8">
+    <div className="rounded-[22px] inv-card bg-[var(--inv-surface)] p-6 text-[var(--inv-on-surface)] sm:p-8">
       <p className="inv-display text-3xl">{t('Will you join us?', 'क्या आप पधारेंगे?')}</p>
       {reply && <p className="mt-2 text-sm opacity-75">{t('You have already replied. Change anything below and send it again.', 'आप जवाब दे चुके हैं। बदलना हो तो नीचे बदलकर फिर भेजें।')}</p>}
       <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
@@ -151,9 +151,9 @@ export function RsvpForm() {
                     <button
                       type="button"
                       aria-label={t('One less', 'एक कम')}
-                      disabled={a.headcount <= 1}
+                      aria-disabled={a.headcount <= 1}
                       onClick={() => setAnswers({ ...answers, [f.id]: { ...a, headcount: Math.max(1, a.headcount - 1) } })}
-                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-30"
+                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 aria-disabled:opacity-30"
                     >
                       <Minus className="size-5" aria-hidden />
                     </button>
@@ -163,9 +163,9 @@ export function RsvpForm() {
                     <button
                       type="button"
                       aria-label={t('One more', 'एक और')}
-                      disabled={a.headcount >= maxPax}
+                      aria-disabled={a.headcount >= maxPax}
                       onClick={() => setAnswers({ ...answers, [f.id]: { ...a, headcount: Math.min(maxPax, a.headcount + 1) } })}
-                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 disabled:opacity-30"
+                      className="grid size-11 place-items-center rounded-full transition-transform active:scale-90 aria-disabled:opacity-30"
                     >
                       <Plus className="size-5" aria-hidden />
                     </button>

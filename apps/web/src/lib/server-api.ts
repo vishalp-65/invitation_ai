@@ -15,6 +15,9 @@ export async function serverApi<T>(path: string, revalidateSec = 30, timeoutMs =
     timer = setTimeout(() => reject(new ApiError(504, `API timeout after ${timeoutMs} ms`)), timeoutMs);
   });
   const res = await Promise.race([fetch(`${base}/api${path}`, { next: { revalidate: revalidateSec } }), timeout]).finally(() => clearTimeout(timer));
-  if (!res.ok) throw new ApiError(res.status, `API ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { details?: unknown } | null;
+    throw new ApiError(res.status, `API ${res.status}`, body?.details);
+  }
   return (await res.json()) as T;
 }

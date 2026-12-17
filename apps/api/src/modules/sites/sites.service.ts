@@ -284,7 +284,7 @@ export class SitesService {
     // The guest (personal links) loads in the same batch: one round trip fewer per open.
     const [fns, plan, guest] = await Promise.all([this.eventsService.functionsOf(event.id), this.planOf(event.id), this.guestByToken(event.id, guestToken)]);
     const expires = this.expiry(fns, plan.tier, plan.extraYears);
-    if (expires && expires < new Date()) throw new GoneException('This invitation website is no longer online');
+    if (expires && expires < new Date()) throw new GoneException({ message: 'This invitation website is no longer online', details: { language: event.language } });
     const doc = applySiteTier(this.docOf(event), plan.tier);
     return { event, plan, doc, fns, guest };
   }
@@ -589,7 +589,7 @@ export class SitesService {
     const responses = [...new Map(input.responses.map((r) => [r.functionId, r])).values()];
     const fnIds = responses.map((r) => r.functionId);
     const allowed = new Set(valid.filter((f) => !guest?.functionIds || guest.functionIds.includes(f.id)).map((f) => f.id));
-    if (fnIds.some((id) => !allowed.has(id))) throw new BadRequestException('Invalid function');
+    if (fnIds.some((id) => !allowed.has(id))) throw new BadRequestException('The invitation has changed. Please open the link again.');
     const maxPax = guest?.maxPax ?? 10;
     if (responses.some((r) => r.headcount > maxPax)) throw new BadRequestException(`At most ${maxPax} guests per invitation`);
 

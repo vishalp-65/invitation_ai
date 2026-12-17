@@ -49,7 +49,7 @@ import { OffersService } from '../offers/offers.service.js';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
 import { EventsService } from '../events/events.service.js';
 import { paymentDto, soldName } from './payment-dto.js';
-import { GatewayRefusedError, PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway.js';
+import { GatewayRefusedError, PAYMENT_GATEWAY, type GatewayDispute, type PaymentGateway } from './payment-gateway.js';
 import { revocationPlan, soldPlan, type SoldOrder } from './plans.js';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -348,10 +348,12 @@ export class PaymentsService {
       payload?: {
         payment?: { entity?: { id: string; order_id?: string | null; method?: string; error_description?: string | null; created_at?: number } };
         refund?: { entity?: { id: string; payment_id: string } };
+        dispute?: { entity?: GatewayDispute };
       };
     };
     const payment = payload?.payment?.entity;
     const refund = payload?.refund?.entity;
+    const dispute = payload?.dispute?.entity;
     try {
       if ((event === 'payment.captured' || event === 'order.paid') && payment?.order_id) {
         await this.fulfil(payment.order_id, payment.id, payment.method);
@@ -361,12 +363,31 @@ export class PaymentsService {
         const [order] = await this.db.select().from(orders).where(eq(orders.providerPaymentId, refund.payment_id));
         // A refund being made from here right now records itself (or `reconcileRefunds` settles it).
         if (order && !order.refundId?.startsWith(REFUND_CLAIM)) await this.settleRefunds(order);
+      } else if (event.startsWith('payment.dispute.') && dispute) {
+        await this.recordDispute(dispute);
       }
     } catch (err) {
       await this.countWebhookFailure();
       throw err;
     }
     return { ok: true };
+  }
+
+  /**
+   * Notes a chargeback on its order; the 10-minute check tells the admins. Webhooks can arrive late
+   * or twice, so one that is decided never goes back to open. Money and access are not touched.
+   */
+  private async recordDispute(d: GatewayDispute) {
+    const decided = ['won', 'lost', 'closed'].includes(d.status);
+    await this.db
+      .update(orders)
+      .set({ disputeId: d.id, disputeStatus: d.status, disputeReason: d.reason_code ?? null, disputeDueAt: d.respond_by ? new Date(d.respond_by * 1000) : null })
+      .where(
+        and(
+          eq(orders.providerPaymentId, d.payment_id),
+          decided ? undefined : sql`not (${orders.disputeId} is not distinct from ${d.id}::text and ${orders.disputeStatus} in ('won', 'lost', 'closed'))`,
+        ),
+      );
   }
 
   /** Read by the 10-minute health check: several failures in an hour raise an alert. */
@@ -437,10 +458,7 @@ export class PaymentsService {
       );
     }
 
-    // A full refund means the coupon wasn't really used (best effort: the money is already back).
-    if (full && order.couponCode) {
-      await this.offers.releaseUse(order.couponCode).catch((err: Error) => this.logger.warn({ err, orderId }, 'Could not give the coupon use back'));
-    }
+    if (full) await this.undoSale(order);
 
     let revoked = false;
     if (full && input.revokeAccess) {
@@ -457,7 +475,20 @@ export class PaymentsService {
   }
 
   /**
-   * Takes back what a fully refunded order unlocked, and cancels the unpaid designer share.
+   * A full refund, however it was made: the coupon wasn't really used, and the designer's unpaid share
+   * goes. Best effort: the money is already back.
+   */
+  private async undoSale(order: Pick<OrderRow, 'id' | 'couponCode'>) {
+    const warn = (what: string) => (err: Error) => this.logger.warn({ err, orderId: order.id }, what);
+    if (order.couponCode) await this.offers.releaseUse(order.couponCode).catch(warn('Could not give the coupon use back'));
+    await this.db
+      .delete(designerEarnings)
+      .where(and(eq(designerEarnings.orderId, order.id), eq(designerEarnings.status, 'pending')))
+      .catch(warn('Could not cancel the designer share'));
+  }
+
+  /**
+   * Takes back what a fully refunded order unlocked.
    * Entitlement rows are one per (event, feature) and repeat purchases only add credits, so the
    * row's `order_id` is not this order's grant: see `revocationPlan`.
    */
@@ -477,7 +508,6 @@ export class PaymentsService {
         if (step.action === 'delete') await tx.delete(entitlements).where(where);
         else await tx.update(entitlements).set({ credits: step.credits, orderId: step.orderId }).where(where);
       }
-      await tx.execute(sql`delete from designer_earnings where order_id = ${order.id} and status = 'pending'`);
     });
   }
 
@@ -499,6 +529,7 @@ export class PaymentsService {
       .set({
         refundId,
         refundStatus: all.at(-1)?.status ?? null,
+        gatewayCheckedAt: new Date(),
         ...(total !== order.refundedPaise ? { refundedPaise: total, status: full ? ('refunded' as const) : ('paid' as const) } : {}),
         ...(recovered ? { refundedAt: new Date(), refundReason: REFUND_FOUND_REASON } : {}),
       })
@@ -506,10 +537,10 @@ export class PaymentsService {
       .where(and(eq(orders.id, order.id), eq(orders.refundedPaise, order.refundedPaise), sql`${orders.refundId} is not distinct from ${order.refundId}::text`))
       .returning({ id: orders.id });
     if (!row) return undefined;
+    // The bank sent a full refund back: the order is paid again, so its coupon is used again.
+    if (!full && order.status === 'refunded' && order.couponCode) await this.offers.markUsed(order.couponCode);
     if (recovered) {
-      if (full && order.couponCode) {
-        await this.offers.releaseUse(order.couponCode).catch((err: Error) => this.logger.warn({ err, orderId: order.id }, 'Could not give the coupon use back'));
-      }
+      if (full) await this.undoSale(order);
       await this.sendRefundMail(order, total - order.refundedPaise, full, refundId!);
       this.logger.log(`Order ${order.id}: ${total} paise refunded, recorded from the gateway`);
     }
@@ -588,7 +619,7 @@ export class PaymentsService {
 
   /** After commit: receipt to the buyer and, for marketplace templates, an earning note to the designer. */
   private async sendPaymentMails(order: typeof orders.$inferSelect, earning?: { designerId: string; templateName: string; amountPaise: number }) {
-    await this.queueReceipt(order, order.id);
+    await this.sendReceipt(order);
     if (earning) {
       await this.mail.toUser(earning.designerId, 'marketplace.sale_earned', (u) => ({ name: u.name, templateName: earning.templateName, amountPaise: earning.amountPaise }), { key: order.id });
     }
@@ -605,9 +636,19 @@ export class PaymentsService {
     return { to: to.email };
   }
 
+  /** For emails. Never throws: the money has moved by then, so a mail problem must not read as a failed payment or refund. */
   private async eventTitle(eventId: string): Promise<string> {
-    const [event] = await this.db.select({ title: events.title }).from(events).where(eq(events.id, eventId));
-    return event?.title ?? 'Your invitation';
+    const [event] = await this.db
+      .select({ title: events.title })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .catch(() => []);
+    return event?.title || 'Your invitation';
+  }
+
+  /** The receipt sent on payment. Its key makes a second call for the same order do nothing. */
+  sendReceipt(order: OrderRow) {
+    return this.queueReceipt(order, order.id);
   }
 
   private async queueReceipt(order: typeof orders.$inferSelect, key: string) {

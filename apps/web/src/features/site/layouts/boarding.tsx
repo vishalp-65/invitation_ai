@@ -93,7 +93,7 @@ export function BoardingLayout({ doc }: { doc: SiteDoc }) {
         {(c.hostLine || c.invocation) && <p className="mt-2 opacity-80">{c.hostLine || c.invocation}</p>}
         <ol className="mt-6 flex flex-col gap-4">
           {fns.map((f, i) => (
-            <li key={f.id} className="inv-bp-seg rounded-2xl bg-[var(--inv-surface)] p-4">
+            <li key={f.id} className="inv-bp-seg rounded-2xl inv-card bg-[var(--inv-surface)] p-4">
               <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.2em] opacity-60">
                 <span>
                   {t('Segment', 'चरण')} {i + 1}
@@ -123,7 +123,7 @@ export function BoardingLayout({ doc }: { doc: SiteDoc }) {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-60">{t('Baggage allowance', 'सामान की सीमा')}</p>
             <p className="mt-1 text-lg font-bold">🧳 {k.text('bp.baggage')}</p>
           </div>
-          <div className="flex gap-3 rounded-2xl bg-[var(--inv-surface)] p-4">
+          <div className="flex gap-3 rounded-2xl inv-card bg-[var(--inv-surface)] p-4">
             <KitImg photo={k.photo('crew')} className="size-14 shrink-0 rounded-full" />
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-60">{t('From the crew', 'क्रू की ओर से')}</p>

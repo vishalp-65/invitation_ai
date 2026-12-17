@@ -16,7 +16,7 @@ import { loadSiteWords } from './words';
  * having to follow a redirect.
  */
 
-export type LoadedInvite = { kind: 'ok'; site: PublicSiteResponse; key?: string } | { kind: 'gone' } | null;
+export type LoadedInvite = { kind: 'ok'; site: PublicSiteResponse; key?: string } | { kind: 'gone'; language: string } | null;
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? BRAND.url).replace(/\/+$/, '');
 
@@ -30,12 +30,14 @@ export async function loadInvite(slug: string, g?: string | null): Promise<Loade
   if (key) qs.set('k', key);
   if (visitor) qs.set('v', visitor);
   try {
-    // Personal / unlocked pages are never cached; the open page for 15 s (edits show up fast).
-    const site = await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}${qs.size ? `?${qs}` : ''}`, qs.size ? 0 : 15);
+    // Never kept here: Next hands out the old copy while it fetches a new one, and keeps it when the
+    // API refuses, so an unpublished invitation would stay up. The API keeps the open page for 30 s
+    // itself and drops it on every edit.
+    const site = await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}${qs.size ? `?${qs}` : ''}`, 0);
     return { kind: 'ok', site, key };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
-    if (err instanceof ApiError && err.status === 410) return { kind: 'gone' };
+    if (err instanceof ApiError && err.status === 410) return { kind: 'gone', language: (err.details as { language?: string } | undefined)?.language ?? 'en' };
     throw err;
   }
 }
@@ -99,7 +101,7 @@ export function inviteMetadata(loaded: LoadedInvite, slug: string, shareUrl: str
 
 export async function InviteView({ loaded, slug, guestToken }: { loaded: LoadedInvite; slug: string; guestToken?: string | null }) {
   if (!loaded) notFound();
-  if (loaded.kind === 'gone') return <ExpiredSite />;
+  if (loaded.kind === 'gone') return <ExpiredSite language={loaded.language} words={await loadSiteWords(loaded.language)} />;
   if (isLockedSite(loaded.site)) return <LockedSite slug={slug} site={loaded.site} words={await loadSiteWords(loaded.site.language)} />;
   return <SiteRenderer data={loaded.site} guestToken={guestToken ?? undefined} accessKey={loaded.key} words={await loadSiteWords(loaded.site.event.language)} />;
 }

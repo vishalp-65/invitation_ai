@@ -3,7 +3,7 @@
 import { useL } from '@/lib/use-l';
 import { useTranslations } from 'next-intl';
 import { designPaidUses, formatINR, PAID_KEY_LABELS, type EventDto, type RenderDto, type UserTemplateDto } from '@cardai/shared';
-import { buy } from '@/lib/checkout';
+import { buy, checkoutConflict } from '@/lib/checkout';
 import { qk } from '@/lib/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
@@ -103,7 +103,7 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
   async function unlock() {
     setBuying(true);
     try {
-      const r = await buy(event.id, 'card');
+      const r = await buy(event.id, 'card', { expectedPaise: cardPrice });
       if (r.status === 'pending') toast.info(tc('pendingToast'));
       if (r.status === 'paid') {
         await qc.invalidateQueries({ queryKey: qk.event(event.id) });
@@ -111,6 +111,7 @@ export function DownloadDialog({ open, onClose, event, flush }: { open: boolean;
       }
     } catch (e) {
       toast.error((e as Error).message);
+      if (checkoutConflict(e)?.reason === 'price_changed') void qc.invalidateQueries({ queryKey: qk.offers });
     } finally {
       setBuying(false);
     }

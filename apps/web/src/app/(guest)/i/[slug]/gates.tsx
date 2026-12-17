@@ -77,14 +77,16 @@ export function LockedSite({ slug, site, words }: { slug: string; site: LockedSi
   );
 }
 
-export function ExpiredSite() {
+/** The celebration is over and the website's time is up. */
+export function ExpiredSite({ language, words }: { language: string; words?: SiteWords | null }) {
+  const t = siteT(language, words);
   return (
-    <main id="main" className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#083b52]">
+    <main id="main" lang={language} dir={language === 'ur' ? 'rtl' : undefined} className="grid min-h-svh place-items-center bg-[#FBF6EC] px-6 text-center text-[#083b52]">
       <div className="max-w-sm">
-        <h1 className="text-3xl">This invitation website is no longer online</h1>
-        <p className="mt-3 text-[#083b52]/75">The celebration has passed. Thank you for being part of it.</p>
+        <h1 className="text-3xl">{t('This invitation is no longer online', 'यह निमंत्रण अब ऑनलाइन नहीं है')}</h1>
+        <p className="mt-3 text-[#083b52]/75">{t('The celebration has passed. Thank you for being part of it.', 'समारोह संपन्न हो चुका है। इसमें शामिल होने के लिए धन्यवाद।')}</p>
         <a href="/" className="mt-6 inline-block font-semibold underline underline-offset-4">
-          Make your own invitation
+          {t('Make your own invitation', 'अपना निमंत्रण बनाएँ')}
         </a>
       </div>
     </main>

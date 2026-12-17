@@ -3,7 +3,7 @@
 import type { SiteDesign, SiteOpening } from '@cardai/shared';
 import { Ambient, WaxSeal } from '@cardai/templates/scenes';
 import { SceneLayer } from './lazy-art';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { mix, rgba } from './theme';
 import './openings.css';
 import { PlayfulOpening } from './opening-playful';
@@ -60,6 +60,18 @@ export function Opening({
     document.documentElement.style.overflow = 'hidden';
     return () => {
       document.documentElement.style.overflow = prev;
+    };
+  }, [state]);
+
+  // Nothing behind the scene can be reached by Tab or a screen reader until it has opened. Set here
+  // rather than in the markup, so the page stays usable if its script never arrives.
+  const scenery = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state === 'gone') return;
+    const page = [...(scenery.current?.parentElement?.children ?? [])].filter((el) => el !== scenery.current && !el.hasAttribute('inert'));
+    for (const el of page) el.setAttribute('inert', '');
+    return () => {
+      for (const el of page) el.removeAttribute('inert');
     };
   }, [state]);
 
@@ -378,7 +390,7 @@ export function Opening({
   }
 
   return (
-    <div className={`inv-opening inv-open-${kind}`} data-state={state} role="dialog" aria-label={title} style={pal}>
+    <div ref={scenery} className={`inv-opening inv-open-${kind}`} data-state={state} role="dialog" aria-label={title} style={pal}>
       {scene}
     </div>
   );

@@ -279,3 +279,11 @@
 @keyframes inv-music-hint { 0% { opacity: 0; transform: translateX(6px); } 60% { opacity: 1; transform: translateX(-2px); } 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .inv-music-hint { animation: none; } }
 .inv-motion-off .inv-music-hint { animation: none; }
+
+/* Cards keep one readable accent, whatever the colour of the section around them (see theme.ts). */
+.inv-card {
+  --inv-primary: var(--inv-card-primary);
+  --inv-on-primary: var(--inv-card-on-primary);
+  --inv-primary-a28: var(--inv-card-a28);
+  --inv-primary-a16: var(--inv-card-a16);
+}

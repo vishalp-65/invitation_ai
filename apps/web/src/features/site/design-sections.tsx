@@ -388,6 +388,9 @@ export function DesignDressCode({ section }: { section: SiteSectionOf<'dresscode
   );
 }
 
+/** Stable on purpose: an inline ref would take the focus back on every render. */
+const focusOnOpen = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
 /** "Confirm your attendance" behind a wax seal that opens the form. */
 export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
   const { data, t, fmt, design } = useSite();
@@ -412,7 +415,7 @@ export function SealRsvp({ section }: { section: SiteSectionOf<'rsvp'> }) {
             <p className="inv-script mt-3 text-2xl opacity-80">{t('Tap to open', 'खोलें')}</p>
           </Reveal>
         ) : (
-          <div id={`${section.id}-form`} className="inv-enter mt-8 text-start" style={delay(0)}>
+          <div id={`${section.id}-form`} ref={focusOnOpen} tabIndex={-1} className="inv-enter mt-8 text-start outline-none" style={delay(0)}>
             <RsvpForm />
           </div>
         )}

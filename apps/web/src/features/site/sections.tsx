@@ -63,7 +63,7 @@ export function Shell({ section, children, tone = 'plain', wide = false }: { sec
   );
 }
 
-const card = 'rounded-[22px] bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
+const card = 'rounded-[22px] inv-card bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
 
 // ---------------- hero ----------------
 
@@ -288,7 +288,7 @@ function Couple({ section }: { section: SiteSectionOf<'couple'> }) {
                 {src ? (
                   <EImg k={`${section.id}.p${i}.photo`} src={src} alt={p.name} className="size-44 rounded-full" />
                 ) : (
-                  <div className="inv-display grid size-44 place-items-center rounded-full bg-[var(--inv-surface)] text-6xl text-[var(--inv-primary)]">{p.name.slice(0, 1)}</div>
+                  <div className="inv-display grid size-44 place-items-center rounded-full inv-card bg-[var(--inv-surface)] text-6xl text-[var(--inv-primary)]">{p.name.slice(0, 1)}</div>
                 )}
                 </>
                 )}

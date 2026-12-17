@@ -23,6 +23,7 @@ function fakeDb(claims: Claim[], updateHits = true) {
   const updates: Array<Record<string, unknown>> = [];
   const db = {
     select: () => ({ from: () => ({ where: () => Object.assign(Promise.resolve([{ title: 'Test' }]), { limit: async () => claims }) }) }),
+    delete: () => ({ where: async () => undefined }),
     update: () => ({
       set: (values: Record<string, unknown>) => ({
         where: () => ({
@@ -73,7 +74,7 @@ describe('reconcileRefunds', () => {
     const { db, updates } = fakeDb([claim({ refundedPaise: 4_000 })]);
     const out = await service(db, [refund('rfnd_1', 4_000)]).reconcileRefunds();
     expect(out.settled[0]?.recovered).toBe(false);
-    expect(updates[0]).toEqual({ refundId: 'rfnd_1', refundStatus: 'processed' });
+    expect(updates[0]).toEqual({ refundId: 'rfnd_1', refundStatus: 'processed', gatewayCheckedAt: expect.any(Date) });
   });
 
   it('emails the customer about a recovered refund and gives the coupon use back', async () => {
@@ -90,7 +91,7 @@ describe('reconcileRefunds', () => {
     const { db, updates } = fakeDb([claim({ refundedPaise: 10_000 })]);
     const svc = service(db, [refund('rfnd_1', 10_000, 'failed')]);
     await svc.reconcileRefunds();
-    expect(updates[0]).toEqual({ refundId: null, refundStatus: 'failed', refundedPaise: 0, status: 'paid' });
+    expect(updates[0]).toEqual({ refundId: null, refundStatus: 'failed', gatewayCheckedAt: expect.any(Date), refundedPaise: 0, status: 'paid' });
     expect(svc.sent).not.toHaveBeenCalled();
   });
 

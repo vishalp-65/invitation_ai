@@ -44,7 +44,7 @@ export function PaymentsList() {
   const t = useTranslations('checkout');
   const tn = useTranslations('nav');
   const dateLocale = useDateLocale();
-  const { data, isLoading, refetch } = useQuery({ queryKey: ['payments'], queryFn: () => api<{ items: PaymentDto[] }>('/payments/orders') });
+  const { data, isLoading, refetch } = useQuery({ queryKey: ['payments'], queryFn: () => api<{ items: PaymentDto[] }>('/payments/orders'), staleTime: 0 });
   const date = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium' });
 
   return (

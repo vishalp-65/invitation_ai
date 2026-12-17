@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { reportError } from '@/lib/report-error';
 
 /** Last resort when the root layout itself crashes: plain HTML, no app styles or fonts. */
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     reportError(error, { digest: error.digest });
   }, [error]);
@@ -15,7 +15,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <h1 style={{ fontSize: 28, fontWeight: 500 }}>Something went wrong</h1>
           <p style={{ color: '#555' }}>Your invitations and replies are safe. Please try again.</p>
           {error.digest && <p style={{ fontFamily: 'monospace', fontSize: 12, color: '#777' }}>Reference: {error.digest}</p>}
-          <button type="button" onClick={reset} style={{ marginTop: 16, height: 44, padding: '0 20px', background: '#1a1a1a', color: '#fff', border: 0, cursor: 'pointer' }}>
+          <button type="button" onClick={() => retry()} style={{ marginTop: 16, height: 44, padding: '0 20px', background: '#1a1a1a', color: '#fff', border: 0, cursor: 'pointer' }}>
             Try again
           </button>
         </main>

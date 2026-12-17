@@ -50,7 +50,8 @@ async function loadSite(slug: string, req: NextRequest): Promise<PublicSiteRespo
     return { ...s, site: { ...s.site, design: req.nextUrl.searchParams.get('design') ?? s.site.design } } as PublicSiteDto;
   }
   try {
-    return await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}`, 300);
+    // Fresh details: chat apps keep the picture for good. The finished picture is what gets cached.
+    return await serverApi<PublicSiteResponse>(`/public/events/${encodeURIComponent(slug)}`, 0);
   } catch {
     return null;
   }
@@ -61,17 +62,18 @@ function designOf(site: PublicSiteDto): SiteDesign {
   return getSiteDesign(site.site.design) ?? getSiteDesign('modern-minimal')!;
 }
 
-async function toJpeg(res: ImageResponse): Promise<Response> {
+async function toJpeg(res: ImageResponse, cache = 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400'): Promise<Response> {
   const jpg = await sharp(Buffer.from(await res.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
   return new Response(new Uint8Array(jpg), {
-    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400' },
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': cache },
   });
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const site = await loadSite(slug, req);
-  if (!site) return toJpeg(fallback());
+  // Not found, or the API did not answer: not worth remembering for an hour.
+  if (!site) return toJpeg(fallback(), 'public, max-age=30');
   if (isLockedSite(site)) return toJpeg(await locked(site.title, site.coverUrl));
 
   const design = designOf(site);

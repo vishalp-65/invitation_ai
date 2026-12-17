@@ -28,7 +28,11 @@ interface Alert {
   detail: string;
   actions: string[];
   data?: Record<string, unknown>;
+  /** One alert per problem, not per kind: each of these is told about once in `ONCE_SEC`, and never held back by another. */
+  once?: string[];
 }
+/** Longer than the 24 hours the money checks look back, so nothing is told twice. */
+const ONCE_SEC = 2 * 86_400;
 
 const n = (v: unknown) => Number(v ?? 0);
 const pctChange = (now: number, before: number) => (before ? `${now >= before ? '+' : '−'}${Math.abs(Math.round(((now - before) / before) * 100))}%` : now ? 'new' : '');
@@ -200,6 +204,18 @@ export class OpsService implements OnApplicationBootstrap {
     return alerts;
   }
 
+  /** The ids no alert of this kind has named lately. Without Redis: all of them, better twice than never. */
+  private async untold(kind: string, rows: Array<{ id: string }>): Promise<string[]> {
+    const ids = rows.map((r) => r.id);
+    if (!ids.length) return ids;
+    try {
+      const told = await this.redis.mget(ids.map((id) => `ops:told:${kind}:${id}`));
+      return ids.filter((_, i) => !told[i]);
+    } catch {
+      return ids;
+    }
+  }
+
   /** Payments that need a person to look, after unpaid orders were matched with the gateway. */
   private async checkMoney(): Promise<Alert[]> {
     const open = await this.payments.reconcileOpenOrders().catch((err: Error) => {
@@ -208,16 +224,32 @@ export class OpsService implements OnApplicationBootstrap {
     });
     // After the check above, so nobody whose money did arrive is told that it failed.
     await this.payments.mailFailures().catch((err: Error) => this.logger.error(`Failed-payment mails crashed: ${err.message}`));
-    const [found, returned, twice] = await Promise.all([
-      this.rows<{ id: string }>(sql`select id from orders where refund_reason = ${REFUND_FOUND_REASON} and refunded_at >= now() - interval '2 hours'`),
+    await this.payments.followRefunds().catch((err: Error) => this.logger.error(`Refund follow-up crashed: ${err.message}`));
+    await this.payments.ensureReceipts().catch((err: Error) => this.logger.error(`Receipt check crashed: ${err.message}`));
+    const [foundRows, returnedRows, twiceRows, goneRows, disputedRows, lostRows] = await Promise.all([
+      this.rows<{ id: string }>(sql`select id from orders where refund_reason = ${REFUND_FOUND_REASON} and refunded_at >= now() - interval '24 hours'`),
       this.rows<{ id: string }>(sql`select id from orders where refund_status = 'failed'`),
       // The same one-time plan (not a credit pack) paid twice for one invitation: two devices, or a very late payment.
       this.rows<{ id: string }>(sql`
         select o.id from orders o
-        where o.status = 'paid' and o.paid_at >= now() - interval '2 hours' and exists (select 1 from jsonb_array_elements_text(o.plan_snapshot->'features') f where o.plan_snapshot->'credits'->f is null)
+        where o.status = 'paid' and o.paid_at >= now() - interval '24 hours' and exists (select 1 from jsonb_array_elements_text(o.plan_snapshot->'features') f where o.plan_snapshot->'credits'->f is null)
           and exists (select 1 from orders p where p.event_id = o.event_id and p.product_code = o.product_code and p.id <> o.id and p.status = 'paid' and p.paid_at < o.paid_at)`),
+      // Checkout was open while the invitation was deleted: they paid for something they can't use.
+      this.rows<{ id: string }>(sql`
+        select o.id from orders o join events e on e.id = o.event_id
+        where o.status = 'paid' and o.paid_at >= now() - interval '24 hours' and e.deleted_at < o.paid_at`),
+      this.rows<{ id: string; due: string | null }>(sql`
+        select id, to_char(dispute_due_at at time zone ${TZ}, 'DD Mon YYYY') as due from orders where dispute_status = 'open' order by dispute_due_at nulls last`),
+      this.rows<{ id: string }>(sql`select id from orders where dispute_status = 'lost' and paid_at >= now() - interval '1 year'`),
     ]);
-    const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+    const [found, returned, twice, gone, disputed, lost] = await Promise.all([
+      this.untold('refund-reconciled', foundRows),
+      this.untold('refund-failed', returnedRows),
+      this.untold('paid-twice', twiceRows),
+      this.untold('paid-for-deleted', goneRows),
+      this.untold('payment-disputed', disputedRows),
+      this.untold('dispute-lost', lostRows),
+    ]);
     const list = (what: string[]) => what.map((id) => id.slice(0, 8)).join(', ');
     const alerts: Alert[] = [];
     if (open.recovered.length) {
@@ -235,9 +267,10 @@ export class OpsService implements OnApplicationBootstrap {
         kind: 'refund-reconciled',
         severity: 'warn',
         title: `${found.length} refund(s) recorded from Razorpay`,
-        detail: `These refunds were made in the Razorpay dashboard, or Razorpay's answer got lost (orders ${list(ids(found))}). The customers were emailed. Access was not removed.`,
+        detail: `These refunds were made in the Razorpay dashboard, or Razorpay's answer got lost (orders ${list(found)}). The customers were emailed. Access was not removed.`,
         actions: ['Open Orders, review them, and remove access by hand if needed'],
-        data: { orders: ids(found) },
+        data: { orders: found },
+        once: found,
       });
     }
     if (returned.length) {
@@ -245,9 +278,10 @@ export class OpsService implements OnApplicationBootstrap {
         kind: 'refund-failed',
         severity: 'critical',
         title: `${returned.length} refund(s) failed at the bank`,
-        detail: `The money came back to Razorpay, so these customers have not been paid (orders ${list(ids(returned))}).`,
+        detail: `The money came back to Razorpay, so these customers have not been paid (orders ${list(returned)}).`,
         actions: ['Open the order and refund again, or pay the customer another way'],
-        data: { orders: ids(returned) },
+        data: { orders: returned },
+        once: returned,
       });
     }
     if (twice.length) {
@@ -255,22 +289,62 @@ export class OpsService implements OnApplicationBootstrap {
         kind: 'paid-twice',
         severity: 'warn',
         title: `${twice.length} plan(s) paid for twice`,
-        detail: `The same plan was paid twice for one invitation (orders ${list(ids(twice))}).`,
+        detail: `The same plan was paid twice for one invitation (orders ${list(twice)}).`,
         actions: ['Refund the second payment, without removing access'],
-        data: { orders: ids(twice) },
+        data: { orders: twice },
+        once: twice,
+      });
+    }
+    if (gone.length) {
+      alerts.push({
+        kind: 'paid-for-deleted',
+        severity: 'warn',
+        title: `${gone.length} payment(s) for a deleted invitation`,
+        detail: `The invitation was deleted before the payment arrived, so the customer got nothing for it (orders ${list(gone)}).`,
+        actions: ['Refund the order in full'],
+        data: { orders: gone },
+        once: gone,
+      });
+    }
+    if (disputed.length) {
+      const due = disputedRows.find((r) => disputed.includes(r.id) && r.due)?.due;
+      alerts.push({
+        kind: 'payment-disputed',
+        severity: 'critical',
+        title: `${disputed.length} payment(s) disputed by the customer's bank`,
+        detail: `The bank wants the money back (orders ${list(disputed)}).${due ? ` Razorpay needs an answer by ${due}.` : ''} With no answer, the dispute is lost.`,
+        actions: ['Open Disputes in the Razorpay dashboard, and accept it or send evidence', 'Do not also refund the order here unless Razorpay asks for it: the customer could get the money twice'],
+        data: { orders: disputed },
+        once: disputed,
+      });
+    }
+    if (lost.length) {
+      alerts.push({
+        kind: 'dispute-lost',
+        severity: 'warn',
+        title: `${lost.length} dispute(s) lost`,
+        detail: `Razorpay gave the money back to these customers (orders ${list(lost)}). The orders still count as paid here, and the plans are still unlocked.`,
+        actions: ['Remove access by hand if needed', 'Leave these orders out when you compare revenue with your bank'],
+        data: { orders: lost },
+        once: lost,
       });
     }
     return alerts;
   }
 
-  /** Records the alert and notifies admins, at most once per kind every 2 hours. */
+  /** Records the alert and notifies admins: at most once per kind every 2 hours, or once per problem (`once`). */
   async raise(a: Alert) {
-    const fresh = await this.redis.set(`ops:alert:${a.kind}`, '1', 'EX', ALERT_REPEAT_SEC, 'NX').catch(() => 'OK');
-    if (!fresh) return;
+    if (!a.once) {
+      const fresh = await this.redis.set(`ops:alert:${a.kind}`, '1', 'EX', ALERT_REPEAT_SEC, 'NX').catch(() => 'OK');
+      if (!fresh) return;
+    }
     await this.db.insert(adminAlerts).values({ kind: a.kind, severity: a.severity, title: a.title, detail: a.detail, data: a.data ?? null });
+    // Only once it is written down: a failure above is told again by the next check.
+    for (const id of a.once ?? []) await this.redis.set(`ops:told:${a.kind}:${id}`, '1', 'EX', ONCE_SEC).catch(() => undefined);
+    const turn = a.once ? Date.now() : Math.floor(Date.now() / (ALERT_REPEAT_SEC * 1000));
     const to = await this.recipients('alerts');
     for (const r of to) {
-      await this.mail.send('admin.alert', r.email, { title: a.title, detail: a.detail, severity: a.severity, actions: a.actions }, { key: `alert-${a.kind}-${Math.floor(Date.now() / (ALERT_REPEAT_SEC * 1000))}-${r.id}` });
+      await this.mail.send('admin.alert', r.email, { title: a.title, detail: a.detail, severity: a.severity, actions: a.actions }, { key: `alert-${a.kind}-${turn}-${r.id}` });
     }
     if (a.severity === 'critical' && this.env.ADMIN_ALERT_WHATSAPP && this.whatsapp.configured) {
       await this.whatsapp.sendText(this.env.ADMIN_ALERT_WHATSAPP, `🔴 ${a.title}\n${a.detail}\n${this.env.APP_URL}/admin/operations`).catch((e: Error) => this.logger.warn(`WhatsApp alert failed: ${e.message}`));

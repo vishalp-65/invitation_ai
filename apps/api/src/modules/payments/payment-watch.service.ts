@@ -89,6 +89,40 @@ export class PaymentWatchService {
   }
 
   /**
+   * Refunds the bank was still working on: asks how they ended, about every 6 hours for a month. The
+   * webhook says so sooner, when it is set up for refunds.
+   */
+  async followRefunds(): Promise<void> {
+    const open = await this.db
+      .select()
+      .from(orders)
+      .where(
+        sql`${orders.refundStatus} = 'pending' and ${orders.provider} = ${this.gateway.name} and ${orders.providerPaymentId} is not null
+          and ${orders.refundedAt} between now() - interval '30 days' and now() - interval '1 hour'
+          and (${orders.refundId} is null or ${orders.refundId} not like ${`${REFUND_CLAIM}%`})
+          and (${orders.gatewayCheckedAt} is null or ${orders.gatewayCheckedAt} < now() - interval '6 hours')`,
+      )
+      .orderBy(sql`${orders.gatewayCheckedAt} asc nulls first`)
+      .limit(50);
+    for (const o of open) {
+      await this.payments.settleRefunds(o).catch((err: Error) => this.logger.warn({ err, orderId: o.id }, 'Could not check a refund'));
+    }
+  }
+
+  /**
+   * Receipts for payments of the last 2 hours, again: a restart or a queue outage right after a
+   * payment loses the first try. The ones that were queued are skipped by their key.
+   */
+  async ensureReceipts(): Promise<void> {
+    const paid = await this.db
+      .select()
+      .from(orders)
+      .where(sql`${orders.status} = 'paid' and ${orders.paidAt} between now() - interval '2 hours' and now() - interval '5 minutes'`)
+      .limit(500);
+    for (const o of paid) await this.payments.sendReceipt(o);
+  }
+
+  /**
    * "Your payment did not go through", 20 minutes after the last declined try, so people who simply
    * try again and succeed never get it. At most one a day per invitation. Orders are marked before
    * sending: a crash skips a mail rather than repeating it.

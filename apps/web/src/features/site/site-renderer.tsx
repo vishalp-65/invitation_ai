@@ -292,10 +292,15 @@ export function SiteRenderer({
               // Design pages: each section sits on the next colour band, joined by the pack's divider.
               const index = band++;
               const b = design.bands[index % design.bands.length]!;
+              const vars = bandVars(
+                doc.look.primary ? { ...b, primary: doc.look.primary } : b,
+                { primary: doc.look.primary ?? design.palette.primary, surface: design.palette.surface, dark: doc.look.dark },
+                index,
+              );
               return (
-                <div key={s.id} id={anchor} data-section={s.id} data-skin={layout} className="inv-band relative" style={bandVars(doc.look.primary ? { ...b, primary: doc.look.primary } : b)}>
+                <div key={s.id} id={anchor} data-section={s.id} data-skin={layout} className="inv-band relative" style={vars}>
                   <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] -translate-y-[calc(100%-1px)]">
-                    <Divider kind={design.divider} color={b.bg} accent={b.primary} />
+                    <Divider kind={design.divider} color={String(vars.background)} accent={b.primary} />
                   </div>
                   {design.look && <BandArt lookId={design.look} index={index} />}
                   <div className="relative z-[1]">
@@ -339,7 +344,7 @@ export function SiteRenderer({
                       onClick={() => void playMusic()}
                       className="inv-music-hint h-9 rounded-full bg-black/55 px-3 text-sm font-semibold text-white"
                     >
-                      Tap for music
+                      {t('Tap for music', 'संगीत के लिए टैप करें')}
                     </button>
                   )}
                   <button
@@ -347,7 +352,7 @@ export function SiteRenderer({
                     data-music-toggle=""
                     onClick={toggleMusic}
                     className="grid size-11 place-items-center rounded-full bg-black/35 text-white"
-                    aria-label={playing ? 'Pause music' : 'Play music'}
+                    aria-label={playing ? t('Pause music', 'संगीत रोकें') : t('Play music', 'संगीत चलाएँ')}
                   >
                     {playing ? <Pause className="size-5" /> : <Music2 className="size-5" />}
                   </button>

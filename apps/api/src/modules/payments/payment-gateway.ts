@@ -48,6 +48,16 @@ export interface GatewayRefund {
   createdAt: number;
 }
 
+/** A chargeback, as Razorpay's `payment.dispute.*` webhooks describe it. */
+export interface GatewayDispute {
+  id: string;
+  payment_id: string;
+  status: 'open' | 'under_review' | 'won' | 'lost' | 'closed';
+  reason_code?: string | null;
+  /** Unix seconds. */
+  respond_by?: number | null;
+}
+
 interface RazorpayList<T> {
   items?: T[];
 }
@@ -157,8 +167,8 @@ export class MockGateway implements PaymentGateway {
     return false;
   }
 
-  async refund(paymentId: string): Promise<{ id: string }> {
-    return { id: `rfnd_mock_${paymentId.slice(-8)}` };
+  async refund(paymentId: string) {
+    return { id: `rfnd_mock_${paymentId.slice(-8)}`, status: 'processed' as const };
   }
 
   async paymentMethod(): Promise<string | null> {

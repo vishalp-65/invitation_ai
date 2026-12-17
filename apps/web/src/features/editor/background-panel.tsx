@@ -12,7 +12,7 @@ import { tip } from '@/components/ui/tooltip';
 import { useEventMedia } from '@/features/event/use-event-props';
 import { api, ApiError } from '@/lib/api';
 import type { PickImage } from './photo-pool';
-import { buy } from '@/lib/checkout';
+import { buy, checkoutConflict } from '@/lib/checkout';
 import { qk } from '@/lib/hooks';
 import { ColorPicker, Section, Seg, Slider } from './controls';
 import { currentPage, useEditor } from './store';
@@ -81,6 +81,7 @@ function AiBackground({ event, onImage }: { event: EventDto; onImage: (url: stri
       }
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : (e as Error).message);
+      if (checkoutConflict(e)?.reason === 'price_changed') void qc.invalidateQueries({ queryKey: qk.offers });
     } finally {
       setBuying(false);
     }

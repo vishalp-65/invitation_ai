@@ -25,6 +25,8 @@ const METHODS: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 
 /** After paying, keep asking for this long; then say it can take a while and leave a button. */
 const WAIT_MS = 2 * 60_000;
 const EVERY_MS = 5_000;
+/** Not paid as far as we know. 'failed' too: it only says an earlier try was declined, and the one just made may still arrive. */
+const unsettled = (p?: PaymentDto) => p?.state === 'open' || p?.state === 'failed';
 
 const LOOK: Record<'waiting' | PaymentDto['state'], { icon: LucideIcon; tone: string }> = {
   waiting: { icon: Loader2, tone: 'bg-primary/12 text-primary [&_svg]:animate-spin' },
@@ -48,7 +50,7 @@ export function PaymentPage({ id }: { id: string }) {
   const { data: p, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['payments', id],
     queryFn: () => checkPayment(id),
-    refetchInterval: (q) => (q.state.data?.state === 'open' && !waitOver ? EVERY_MS : false),
+    refetchInterval: (q) => (!waitOver && unsettled(q.state.data) ? EVERY_MS : false),
   });
   useEffect(() => {
     if (waitOver) return;
@@ -64,7 +66,7 @@ export function PaymentPage({ id }: { id: string }) {
   if (isLoading) return <PageSkeleton variant="list" />;
   if (!p) return <LoadError onRetry={refetch} className={error ? 'mt-8' : undefined} />;
 
-  const look = p.state === 'open' && !waitOver ? 'waiting' : p.state;
+  const look = !waitOver && unsettled(p) ? 'waiting' : p.state;
   const { icon: Icon, tone } = LOOK[look];
   const when = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(p.paidAt ?? p.createdAt));
   const unpaid = look === 'open' || look === 'failed';

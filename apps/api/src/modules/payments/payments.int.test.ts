@@ -9,7 +9,7 @@
  * Migrations are applied first; every test makes its own user, event and orders.
  */
 import { randomUUID } from 'node:crypto';
-import { coupons, createDb, entitlements, eq, events, orders, runMigrations, users, type DbHandle } from '@cardai/db';
+import { adminAlerts, coupons, createDb, designerEarnings, entitlements, eq, events, orders, runMigrations, users, type DbHandle } from '@cardai/db';
 import { priceProducts } from '@cardai/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GatewayRefusedError, type GatewayPayment, type GatewayRefund, type PaymentGateway } from './payment-gateway.js';
@@ -34,9 +34,10 @@ const { CacheBus } = await import('../../infra/cache-bus.js');
 const { OpsService } = await import('../ops/ops.service.js');
 
 const captured: string[] = [];
-const sent: Array<{ userId: string; kind: string; props: Record<string, unknown> }> = [];
+const sent: Array<{ userId: string; kind: string; props: Record<string, unknown>; key?: string }> = [];
 const mail = {
-  toUser: async (userId: string, kind: string, build: (u: { name: string }) => Record<string, unknown>) => void sent.push({ userId, kind, props: build({ name: 'T' }) }),
+  toUser: async (userId: string, kind: string, build: (u: { name: string }) => Record<string, unknown>, opts?: { key?: string }) =>
+    void sent.push({ userId, kind, props: build({ name: 'T' }), key: opts?.key }),
 } as never;
 
 /** Any method call resolves to undefined (mail, analytics, templates side effects). */
@@ -320,5 +321,104 @@ describe.skipIf(!SAFE)('payments against Postgres', () => {
     expect(of('refund-failed')).toContain(returned.order.id);
     expect(of('paid-twice')).toContain(second!.id);
     expect(of('paid-twice')).not.toContain(first.order.id);
+  });
+
+  it('learns how a pending refund ended without any webhook', async () => {
+    const { order, pay } = await setup('card');
+    await pay();
+    await svc.refund('admin', order.id, { reason: 'test', revokeAccess: false });
+    const row = await orderRow(order.id);
+    expect(row.refundStatus).toBe('pending');
+    refunds.set(`pay_${order.id}`, [{ id: row.refundId!, amountPaise: order.amountPaise, status: 'processed', createdAt: 1 }]);
+    await watch.followRefunds();
+    expect((await orderRow(order.id)).refundStatus).toBe('pending'); // too fresh to ask
+    await age(order.id, { refundedAt: ago(90), gatewayCheckedAt: null });
+    await watch.followRefunds();
+    expect(await orderRow(order.id)).toMatchObject({ status: 'refunded', refundStatus: 'processed', refundedPaise: order.amountPaise });
+  });
+
+  it('takes the designer share and the coupon use back on a full refund, even when access stays', async () => {
+    const code = await newCoupon();
+    const used = async () => (await h.db.select().from(coupons).where(eq(coupons.code, code)))[0]!.usedCount;
+    const { user, event, order, pay } = await setup('card', code);
+    await pay();
+    await h.db.insert(designerEarnings).values({ designerId: user.id, orderId: order.id, templateKey: 'mkt-x', amountPaise: 1000 });
+    const share = () => h.db.select().from(designerEarnings).where(eq(designerEarnings.orderId, order.id));
+    await svc.refund('admin', order.id, { amountPaise: 100, reason: 'part', revokeAccess: false });
+    expect(await share()).toHaveLength(1);
+    await svc.refund('admin', order.id, { reason: 'rest', revokeAccess: false });
+    expect(await share()).toHaveLength(0);
+    expect(await used()).toBe(0);
+    expect(await grants(event.id)).toHaveLength(1);
+
+    // The bank sends it back: paid again, so the code is used again.
+    refunds.set(`pay_${order.id}`, [{ id: 'rfnd_back', amountPaise: order.amountPaise, status: 'failed', createdAt: 1 }]);
+    await svc.settleRefunds(await orderRow(order.id));
+    expect((await orderRow(order.id)).status).toBe('paid');
+    expect(await used()).toBe(1);
+  });
+
+  it('keeps a payment or refund successful when the mail lookup fails', async () => {
+    const broken = { db: { select: () => ({ from: () => ({ where: () => Promise.reject(new Error('connection lost')) }) }) } };
+    const title = (svc as unknown as { eventTitle(this: unknown, id: string): Promise<string> }).eventTitle;
+    await expect(title.call(broken, 'x')).resolves.toBe('Your invitation');
+  });
+
+  it('sends a receipt again only under the key that stops duplicates', async () => {
+    const { user, order, pay } = await setup('card');
+    await pay();
+    await age(order.id, { paidAt: ago(10) });
+    await watch.ensureReceipts();
+    const keys = sent.filter((m) => m.kind === 'payment.receipt' && m.userId === user.id).map((m) => m.key);
+    expect(keys).toEqual([order.id, order.id]);
+  });
+
+  const dispute = (orderId: string, event: string, status: string) =>
+    svc.handleWebhook(
+      Buffer.from(JSON.stringify({ event: `payment.dispute.${event}`, payload: { dispute: { entity: { id: 'disp_1', payment_id: `pay_${orderId}`, status, reason_code: 'not_received', respond_by: 1_900_000_000 } } } })),
+      'sig',
+    );
+
+  it('records a dispute, and never reopens a decided one on a late webhook', async () => {
+    const { event, order, pay } = await setup('card');
+    await pay();
+    await dispute(order.id, 'created', 'open');
+    expect(await orderRow(order.id)).toMatchObject({ status: 'paid', disputeStatus: 'open', disputeReason: 'not_received', disputeDueAt: new Date(1_900_000_000_000) });
+    await dispute(order.id, 'lost', 'lost');
+    await dispute(order.id, 'created', 'open');
+    expect((await orderRow(order.id)).disputeStatus).toBe('lost');
+    expect(await grants(event.id)).toHaveLength(1);
+  });
+
+  it('tells admins about every money problem once, even two of a kind close together', async () => {
+    const store = new Map<string, string>();
+    const redis = {
+      mget: async (keys: string[]) => keys.map((k) => store.get(k) ?? null),
+      set: async (k: string, v: string, ...rest: unknown[]) => (rest.includes('NX') && store.has(k) ? null : (store.set(k, v), 'OK')),
+    };
+    type Alerts = Array<{ kind: string; data?: { orders: string[] } }>;
+    const ops = new OpsService({} as never, h.db, redis as never, {} as never, { send: async () => undefined } as never, {} as never, watch, {} as never);
+    const run = async () => {
+      const alerts = await (ops as unknown as { checkMoney(): Promise<Alerts> }).checkMoney();
+      for (const a of alerts) await ops.raise(a as never);
+    };
+    const told = async (kind: string, id: string) =>
+      (await h.db.select().from(adminAlerts).where(eq(adminAlerts.kind, kind))).filter((a) => (a.data as { orders: string[] }).orders.includes(id)).length;
+
+    const one = await setup('card');
+    await one.pay();
+    await dispute(one.order.id, 'created', 'open');
+    await run();
+    const two = await setup('card');
+    await two.pay();
+    await dispute(two.order.id, 'created', 'open');
+    const gone = await setup('card');
+    await h.db.update(events).set({ deletedAt: ago(5) }).where(eq(events.id, gone.event.id));
+    await gone.pay();
+    await run();
+    await run();
+    expect(await told('payment-disputed', one.order.id)).toBe(1);
+    expect(await told('payment-disputed', two.order.id)).toBe(1);
+    expect(await told('paid-for-deleted', gone.order.id)).toBe(1);
   });
 });

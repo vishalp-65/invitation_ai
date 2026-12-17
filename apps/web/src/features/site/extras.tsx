@@ -13,7 +13,7 @@ import { guestError, networkError } from './utils';
  * Website extras (Nov 2026): family tree, gift wishlist and wedding-day live mode.
  */
 
-const card = 'rounded-[22px] bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
+const card = 'rounded-[22px] inv-card bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
 const field = 'h-12 w-full rounded-xl border border-black/15 bg-white px-4 text-[16px] text-[#222] outline-none focus:border-[var(--inv-primary)]';
 
 // ---------------- Family tree ----------------
@@ -42,7 +42,7 @@ export function FamilyTreeSection({ section }: { section: SiteSectionOf<'familyt
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={src} alt="" loading="lazy" className="size-24 rounded-full object-cover ring-2 ring-[var(--inv-primary-a28)] sm:size-28" />
                     ) : (
-                      <span className="inv-display grid size-24 place-items-center rounded-full bg-[var(--inv-surface)] text-4xl text-[var(--inv-primary)] ring-2 ring-[var(--inv-primary-a28)] sm:size-28">{initials}</span>
+                      <span className="inv-display grid size-24 place-items-center rounded-full inv-card bg-[var(--inv-surface)] text-4xl text-[var(--inv-primary)] ring-2 ring-[var(--inv-primary-a28)] sm:size-28">{initials}</span>
                     )}
                     <p className="mt-3 font-semibold leading-snug">
                       {m.late && (
@@ -129,7 +129,7 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
                   )}
                 </div>
                 {yours ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--inv-primary)]">
+                  <span role="status" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--inv-primary)]">
                     <Check className="size-4" aria-hidden /> {t('Yours', 'आपका')}
                   </span>
                 ) : taken ? (
@@ -148,7 +148,7 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
                     if (name.trim()) void claim(w.id);
                   }}
                 >
-                  <input className={field} autoComplete="name" autoCapitalize="words" maxLength={100} required placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />
+                  <input autoFocus className={field} autoComplete="name" autoCapitalize="words" maxLength={100} required placeholder={t('Your name', 'आपका नाम')} value={name} onChange={(e) => setName(e.target.value)} />
                   <div className="flex gap-2">
                     <button type="submit" disabled={busy || !name.trim()} className="h-11 flex-1 rounded-full bg-[var(--inv-primary)] font-semibold text-[var(--inv-on-primary)] disabled:opacity-60">
                       {busy ? t('Saving…', 'सेव हो रहा है…') : t('Reserve it for me', 'मेरे नाम कर दें')}
@@ -165,7 +165,7 @@ export function Wishlist({ section }: { section: SiteSectionOf<'gifts'> }) {
         })}
       </ul>
       {error && (
-        <p role="alert" className="mt-3 text-center text-[var(--inv-error)]">
+        <p role="alert" className="mt-3 text-center text-[var(--inv-error-page)]">
           {error}
         </p>
       )}

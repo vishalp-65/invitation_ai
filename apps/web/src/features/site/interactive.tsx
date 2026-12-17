@@ -12,7 +12,7 @@ import { PhotoGrid, Shell, youtubeEmbed } from './sections';
 import { guestError, networkError, postJson as post } from './utils';
 import { Select } from '@/components/ui/select';
 
-const card = 'rounded-[22px] bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
+const card = 'rounded-[22px] inv-card bg-[var(--inv-surface)] text-[var(--inv-on-surface)] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-28px_rgb(0_0_0/0.45)]';
 const field =
   'h-12 w-full rounded-[12px] border-2 inv-line bg-transparent px-3 text-inherit placeholder:opacity-60 focus:border-current focus:outline-none';
 
@@ -115,7 +115,7 @@ function ShagunNote() {
 
   if (done)
     return (
-      <p className="mt-6 inline-flex items-center gap-2 font-semibold">
+      <p role="status" className="mt-6 inline-flex items-center gap-2 font-semibold">
         <Check className="size-4" aria-hidden /> {t('Thank you! The family will see your blessing.', 'धन्यवाद! परिवार को आपका आशीर्वाद दिखेगा।')}
       </p>
     );
@@ -149,7 +149,7 @@ function ShagunNote() {
         }
       }}
     >
-      <input className={field} autoComplete="name" autoCapitalize="words" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name', 'आपका नाम')} aria-label={t('Your name', 'आपका नाम')} />
+      <input autoFocus className={field} autoComplete="name" autoCapitalize="words" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name', 'आपका नाम')} aria-label={t('Your name', 'आपका नाम')} />
       <div className="grid grid-cols-2 gap-2">
         <input
           className={field}

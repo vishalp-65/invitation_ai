@@ -381,6 +381,12 @@ export const orders = pgTable(
     gatewayCheckedAt: timestamp({ withTimezone: true }),
     /** pending | processed | failed, from the gateway, for the latest refund. */
     refundStatus: text().$type<'pending' | 'processed' | 'failed'>(),
+    /** The customer's bank asked for the money back (a chargeback). Razorpay's id for the latest one. */
+    disputeId: text(),
+    disputeStatus: text().$type<'open' | 'under_review' | 'won' | 'lost' | 'closed'>(),
+    disputeReason: text(),
+    /** Evidence must reach Razorpay by then, or the dispute is lost. */
+    disputeDueAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex().on(t.providerOrderId),
