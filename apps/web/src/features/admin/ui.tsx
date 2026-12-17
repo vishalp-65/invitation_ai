@@ -124,7 +124,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           className="!flex-none whitespace-nowrap"
         >
           {o.label}
-          {o.count !== undefined && <span className="ml-1.5 text-xs opacity-60">{o.count}</span>}
+          {o.count !== undefined && <span className="ml-1.5 text-xs font-normal tabular-nums">{o.count}</span>}
         </button>
       ))}
     </div>

@@ -45,6 +45,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CanvasSelection, PhotoMode } from './protocol';
 import { editCount, hasOwnText, patchEdit, resetEdit, resetLayout, writeText } from './edit-map';
@@ -96,10 +97,15 @@ function Swatch({ color, label, active, onClick }: { color: string; label: strin
   );
 }
 
-function ColorInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+/** Opens the colour picker. `filled` shows the colour itself, for a row where each button sets a different one. */
+function ColorInput({ value, onChange, label, filled }: { value: string; onChange: (v: string) => void; label: string; filled?: boolean }) {
   return (
-    <label title={label} className="hit relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed border-ink/30 hover:border-ink/60">
-      <Palette className="size-3.5 text-ink-soft" aria-hidden />
+    <label
+      title={label}
+      className={clsx('hit relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border border-ink/30 hover:border-ink/60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-rani', !filled && 'border-dashed')}
+      style={filled ? { background: value } : undefined}
+    >
+      {!filled && <Palette className="size-3.5 text-ink-soft" aria-hidden />}
       <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0" />
     </label>
   );
@@ -458,9 +464,9 @@ function PageTools({ doc, setDoc, palette, panel, toggle }: { doc: SiteDoc; setD
         {preset?.name ?? (look.primary || look.accent || look.background ? 'Custom colours' : 'Colour themes')}
       </button>
       <div className="flex shrink-0 items-center gap-1.5 px-1 touch:gap-4">
-        <ColorInput value={look.primary ?? palette.primary} onChange={(v) => setDoc((d) => void (d.look.primary = v))} label="Main colour" />
-        <ColorInput value={look.accent ?? palette.accent} onChange={(v) => setDoc((d) => void (d.look.accent = v))} label="Accent colour" />
-        <ColorInput value={look.background ?? palette.background} onChange={(v) => setDoc((d) => void (d.look.background = v))} label="Background colour" />
+        <ColorInput value={look.primary ?? palette.primary} onChange={(v) => setDoc((d) => void (d.look.primary = v))} label="Main colour" filled />
+        <ColorInput value={look.accent ?? palette.accent} onChange={(v) => setDoc((d) => void (d.look.accent = v))} label="Accent colour" filled />
+        <ColorInput value={look.background ?? palette.background} onChange={(v) => setDoc((d) => void (d.look.background = v))} label="Background colour" filled />
       </div>
       <Tip label={look.dark ? 'Light page' : 'Dark page'} aria-pressed={look.dark} onClick={() => setDoc((d) => void (d.look.dark = !d.look.dark))}>
         {look.dark ? <Moon className="size-4" /> : <Sun className="size-4" />}

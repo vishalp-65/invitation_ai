@@ -188,13 +188,13 @@ export function RingChart({ segments, label, value, caption, className }: { segm
   );
 }
 
-/** A table cell shaded by its share (0–1) of the largest value: one hue, light to dark. */
+/** A table cell shaded by its share (0–1) of the largest value: one hue, light to dark. Stops at 72% so the ink stays readable in both themes. */
 export function ShadeCell({ share, title, children }: { share: number; title: string; children: ReactNode }) {
-  const mix = Math.round(4 + Math.min(1, Math.max(0, share)) * 84);
+  const mix = Math.round(4 + Math.min(1, Math.max(0, share)) * 68);
   return (
     <div
       title={title}
-      className={clsx('grid h-8 place-items-center rounded-[2px] text-xs tabular-nums', mix > 78 ? 'text-on-rani' : 'text-ink')}
+      className="grid h-8 place-items-center rounded-[2px] text-xs tabular-nums text-ink"
       style={{ background: `color-mix(in oklab, var(--color-rani) ${mix}%, var(--color-surface))` }}
     >
       {children}
